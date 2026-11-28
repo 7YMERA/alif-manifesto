@@ -20,15 +20,20 @@
 - Simulator rebuilt as a drone-HUD (as in `7ymera.github.io`): corner brackets, numbered step list left, live readout right with "vs today" chips, caption bottom, tags pinned to the 3D city (`ManifestoScene.project`), "Play the story" autoplay (7.5 s/step). Phone/tablet (<=980 px): one stacked panel, no pins.
 - New step 2 **Widen the road**: shophouses demolish, 8 new lanes grow out and fill with cars. Order now: base, widen, bypass2, bypass3, rail.
 
+**Follow-up (same day, second Claude session):**
+- Simulator verified in headless Chrome (real GPU) at 1300x800, 1366x768, 390x844 and 375x667, all 5 steps: no panel overlap, no overflow. Fixes: phone panels stretch full width (steps panel was shrink-wrapped), metric labels stay on one line under 480 px, short phones (<=740 px high) drop eyebrow/legend/progress so the caption fits; "8 new lanes" pin re-anchored to `[11, 1, -60]` (was off-screen); unchanged metric now reads "= same as today".
+- Merdeka 118 patchy glass and TRX triangle marks fixed: new `src/city/landmarkNormals.js` (`orientAndSmooth`) re-winds every triangle outward and builds crease-angle normals (Merdeka 8 deg keeps the diamond facets, TRX 30 deg smooths facade jitter). TRX no longer uses `flatShading`. Merdeka skin now blue-silver `0xb4c3cf`, roughness 0.16.
+- Owner shown a landmark colour sheet; Menara KL pod colour still awaiting their answer.
+
 **Open / next (in priority order):**
-1. Check the widen step and HUD on a real laptop (900 px high) and a phone; the footnote is hidden under 900 px high. Tag pins on widen were re-anchored but not re-screenshotted.
+1. Real-device spot-check (iPhone, laptop GPU) of the simulator; headless checks pass.
 2. Merge when the owner says so. Commit as `git -c user.name=Claude -c user.email=noreply@anthropic.com`. Run `git pull` first (Gemini pushes to `main`).
 3. Gemini's `assets/models/kl_city_map.glb` and `kl_real_roads.json` (real OSM roads) are **not wired into the scene**. Decide: replace `src/city/network.js` roads with them, or leave.
-4. Merdeka 118 glass still looks patchy up close (flipped faces); TRX has faint triangle marks on its glass.
+4. (done) Merdeka 118 / TRX shading, see follow-up above.
 5. Replace SKILL.md in `7YMERA/skills` (`alif-manifesto/SKILL.md` still describes the old 2D simulator and camera). Not edited yet.
 6. KakiLima merge question (owner asked my opinion; see chat): recommendation is **keep separate repos, link them**; KakiLima's own log says 3D effects were rejected for slow phones and it is Next.js 16 with four languages.
 
-**Gotchas added:** road-widen group scales on x about the road edge (x = +-8.8); sidewalks and shop rows are hidden/scaled by `widenT` in `animate()`; tag anchors live in `SCENARIOS[*].tags` in `src/simulator.js`.
+**Gotchas added:** never `flatShading` or plain `computeVertexNormals` on Merdeka/TRX: pass a crease angle to `loadPortfolioModel`; headless screenshots need `--use-angle=d3d11` (SwiftShader is too slow and times out); road-widen group scales on x about the road edge (x = +-8.8); sidewalks and shop rows are hidden/scaled by `widenT` in `animate()`; tag anchors live in `SCENARIOS[*].tags` in `src/simulator.js`.
 
 ## Current state (2026-11-27)
 

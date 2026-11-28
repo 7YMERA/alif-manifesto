@@ -7,6 +7,7 @@ import { placeCity, selectBuildings } from './city/osmCity.js';
 import { buildSkyline, buildBukitNanas } from './city/skyline.js';
 import { cameraPose } from './camera/path.js';
 import { buildCommunity } from './city/community.js';
+import { orientAndSmooth } from './city/landmarkNormals.js';
 import { createPost } from './post.js';
 
 export function createManifestoScene() {
@@ -709,7 +710,8 @@ export function createManifestoScene() {
       body: new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.82, metalness: 0.02 }),   // white concrete shaft
       glass: new THREE.MeshStandardMaterial({ color: 0xb9a070, roughness: 0.3, metalness: 0.5 })      // pod: warm bronze glass (finish not confirmed by sources)
     },
-    merdeka118: { body: stainless(0xc7cdd3), glass: glassOf(0x7ea3b8) },
+    // Merdeka 118: blue-silver glass skin; lower roughness so the clean facets still catch the sky like glass
+    merdeka118: { body: new THREE.MeshStandardMaterial({ color: 0xb4c3cf, roughness: 0.16, metalness: 0.88 }), glass: glassOf(0x7ea3b8) },
     exchange106: { body: stainless(0xc9ced2), glass: glassOf(0x6f91a8) }
   };
 
@@ -719,9 +721,8 @@ export function createManifestoScene() {
     body.side = THREE.DoubleSide;
     glass.side = THREE.DoubleSide;
   });
-  // TRX's faces are flipped at random, so smooth vertex normals come out crumpled; flat shading ignores face direction.
-  LANDMARK_MATERIALS.exchange106.body.flatShading = true;
-  LANDMARK_MATERIALS.exchange106.glass.flatShading = true;
+  // Merdeka 118 and TRX have randomly flipped faces: their normals are rebuilt by orientAndSmooth (see loader below)
+  // instead of flat shading, which showed every facade triangle as its own shade.
   // glass sits on the same surface as the body in the source meshes: pull it forward so it stops z-fighting
   Object.values(LANDMARK_MATERIALS).forEach(({ glass }) => {
     glass.polygonOffset = true;
@@ -730,7 +731,7 @@ export function createManifestoScene() {
   });
 
   const LANDMARK_SCALE = MODEL_SCALE;
-  function loadPortfolioModel(url, x, y, z, rotY, matPair) {
+  function loadPortfolioModel(url, x, y, z, rotY, matPair, creaseDeg = 0) {
     fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -745,9 +746,16 @@ export function createManifestoScene() {
         ].forEach(([key, mat]) => {
           if (!d[key]) return;
           const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-          geo.setIndex(new THREE.BufferAttribute(b64(d[key], Uint16Array), 1));
-          geo.computeVertexNormals();
+          if (creaseDeg) {
+            // re-wind + crease-angle normals (src/city/landmarkNormals.js)
+            const clean = orientAndSmooth(pos, b64(d[key], Uint16Array), creaseDeg);
+            geo.setAttribute('position', new THREE.BufferAttribute(clean.positions, 3));
+            geo.setAttribute('normal', new THREE.BufferAttribute(clean.normals, 3));
+          } else {
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setIndex(new THREE.BufferAttribute(b64(d[key], Uint16Array), 1));
+            geo.computeVertexNormals();
+          }
           // degenerate triangles in the source meshes leave NaN normals: those render as black specks
           const nrm = geo.attributes.normal;
           for (let i = 0; i < nrm.count; i++) {
@@ -768,8 +776,8 @@ export function createManifestoScene() {
 
   loadPortfolioModel('./assets/city/klcc.json', 18, 0, -295, 0.12, LANDMARK_MATERIALS.klcc);
   loadPortfolioModel('./assets/city/menara_kl.json', -62, 10, -262, 0.30, LANDMARK_MATERIALS.menara_kl);
-  loadPortfolioModel('./assets/city/merdeka118.json', -66, 0, -186, Math.PI / 2, LANDMARK_MATERIALS.merdeka118);
-  loadPortfolioModel('./assets/city/exchange106.json', 72, 0, -198, 0.22, LANDMARK_MATERIALS.exchange106);
+  loadPortfolioModel('./assets/city/merdeka118.json', -66, 0, -186, Math.PI / 2, LANDMARK_MATERIALS.merdeka118, 8); // keep the diamond facets sharp
+  loadPortfolioModel('./assets/city/exchange106.json', 72, 0, -198, 0.22, LANDMARK_MATERIALS.exchange106, 30); // smooth the facade jitter
   world.add(klGroup);
 
   // Background skyline: the real KL building fabric (OpenStreetMap, from the portfolio repo), filtered so

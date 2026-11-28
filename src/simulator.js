@@ -34,7 +34,7 @@ const SCENARIOS = {
       ['Shophouses', 'Demolished', 'bad'],
     ],
     tags: [
-      { label: '8 new lanes', state: 'Full', tone: 'bad', at: [14, 1, -22] },
+      { label: '8 new lanes', state: 'Full', tone: 'bad', at: [11, 1, -60] },
       { label: 'Shophouses', state: 'Demolished', tone: 'bad', at: [-30, 2, -14] },
       { label: 'Bypass 1', state: 'Full', tone: 'bad', at: [-16.5, 9, -95] },
     ],
@@ -156,7 +156,8 @@ export function initSimulator(ManifestoScene) {
       if (!el) return;
       const d = now[k] - base[k];
       el.className = 'sim-metric__delta';
-      if (key === 'base' || d === 0) { el.textContent = 'today'; return; }
+      if (key === 'base') { el.textContent = 'today'; return; }
+      if (d === 0) { el.textContent = '= same as today'; return; }
       const better = HIGHER_IS_BETTER[k] ? d > 0 : d < 0;
       el.classList.add(better ? 'is-good' : 'is-bad');
       el.textContent = (better ? '▲ ' : '▼ ') + DELTA_FMT[k](d) + ' vs today';
