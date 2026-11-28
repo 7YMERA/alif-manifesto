@@ -12,7 +12,7 @@
   - `rapidkl_750_bus.glb`, `lrt_train.glb`, `kl_sedan.glb`, `kl_bus_shelter.glb`, `kl_shoplot_row.glb`, `kl_covered_walkway.glb`, `kl_jejantas_bridge.glb`, `green_viaduct_module.glb`, `roadside_flower_planter.glb`, `shared_space_plaza.glb`, `tropical_tree_cluster.glb`.
   - Full dimensions, pivots (`+Y` up, `y=0`, `+Z` forward), and material slots documented in `assets/models/CATALOG.md`.
 
-## 2026-11-28 · Claude handoff: real landmark colours, drone-HUD simulator, road-widening step (branch `claude/optimistic-allen-qal8zv`, not yet on `main`)
+## 2026-11-28 · Claude handoff: real landmark colours, drone-HUD simulator, road-widening step (merged into `main` by fast-forward on 2026-11-28 at owner's "merge")
 
 **Done this session (all on the branch, unmerged; owner said "merge" only for earlier work):**
 - Pulled Gemini's 7 commits (Lenis, GSAP, route drawer, whimsy, OSM map package). `npm run check`, `node --check`, `npm run build` all pass on top of them.
@@ -23,11 +23,11 @@
 **Follow-up (same day, second Claude session):**
 - Simulator verified in headless Chrome (real GPU) at 1300x800, 1366x768, 390x844 and 375x667, all 5 steps: no panel overlap, no overflow. Fixes: phone panels stretch full width (steps panel was shrink-wrapped), metric labels stay on one line under 480 px, short phones (<=740 px high) drop eyebrow/legend/progress so the caption fits; "8 new lanes" pin re-anchored to `[11, 1, -60]` (was off-screen); unchanged metric now reads "= same as today".
 - Merdeka 118 patchy glass and TRX triangle marks fixed: new `src/city/landmarkNormals.js` (`orientAndSmooth`) re-winds every triangle outward and builds crease-angle normals (Merdeka 8 deg keeps the diamond facets, TRX 30 deg smooths facade jitter). TRX no longer uses `flatShading`. Merdeka skin now blue-silver `0xb4c3cf`, roughness 0.16.
-- Owner shown a landmark colour sheet; Menara KL pod colour still awaiting their answer.
+- Owner approved the landmark colours, including Menara KL's bronze pod ("Pod is fine"), and said merge.
 
 **Open / next (in priority order):**
 1. Real-device spot-check (iPhone, laptop GPU) of the simulator; headless checks pass.
-2. Merge when the owner says so. Commit as `git -c user.name=Claude -c user.email=noreply@anthropic.com`. Run `git pull` first (Gemini pushes to `main`).
+2. (done) Merged. For future work: commit as `git -c user.name=Claude -c user.email=noreply@anthropic.com`. Run `git pull` first (Gemini pushes to `main`).
 3. Gemini's `assets/models/kl_city_map.glb` and `kl_real_roads.json` (real OSM roads) are **not wired into the scene**. Decide: replace `src/city/network.js` roads with them, or leave.
 4. (done) Merdeka 118 / TRX shading, see follow-up above.
 5. Replace SKILL.md in `7YMERA/skills` (`alif-manifesto/SKILL.md` still describes the old 2D simulator and camera). Not edited yet.
