@@ -28,7 +28,7 @@
 **Open / next (in priority order):**
 1. Real-device spot-check (iPhone, laptop GPU) of the simulator; headless checks pass.
 2. (done) Merged. For future work: commit as `git -c user.name=Claude -c user.email=noreply@anthropic.com`. Run `git pull` first (Gemini pushes to `main`).
-3. Gemini's `assets/models/kl_city_map.glb` and `kl_real_roads.json` (real OSM roads) are **not wired into the scene**. Decide: replace `src/city/network.js` roads with them, or leave.
+3. (decided 2026-11-28) Owner said **leave** Gemini's real OSM roads (`kl_city_map.glb`, `kl_real_roads.json`, `road_paths.json`) unwired for now; `src/city/network.js` stays. Don't re-ask unless the owner raises it.
 4. (done) Merdeka 118 / TRX shading, see follow-up above.
 5. Replace SKILL.md in `7YMERA/skills` (`alif-manifesto/SKILL.md` still describes the old 2D simulator and camera). Not edited yet.
 6. KakiLima merge question (owner asked my opinion; see chat): recommendation is **keep separate repos, link them**; KakiLima's own log says 3D effects were rejected for slow phones and it is Next.js 16 with four languages.
