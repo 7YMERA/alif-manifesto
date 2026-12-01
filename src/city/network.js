@@ -5,7 +5,7 @@
  * tunnel, merges onto a road as a ramp, or runs off to a horizon node that sits inside the fog.
  * No road may stop in the middle of the city.
  */
-import { MAIN, RING, BASIN } from './layout.js';
+import { MAIN, RING, BASIN, DECK_X, VIADUCT_X } from './layout.js';
 
 const ringPt = (phi) => [RING.cx + RING.r * Math.cos(phi), RING.cz + RING.r * Math.sin(phi)];
 const round = (p) => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
@@ -27,11 +27,11 @@ export const NODES = {
   c2W: { pos: [-470, -96], type: 'horizon' },  c2E: { pos: [470, -96], type: 'horizon' },
   c3W: { pos: [-470, -182], type: 'horizon' }, c3E: { pos: [470, -182], type: 'horizon' },
   // elevated highway: ends are ramps that land on ground roads
-  hwyNearLand: { pos: [-5, 240], type: 'merge' },
-  hwyFarLand:  { pos: [-5, -336], type: 'merge' },
+  hwyNearLand: { pos: [-11.5, 240], type: 'merge' },
+  hwyFarLand:  { pos: [-11.5, -336], type: 'merge' },
   // rail viaduct: both ends dive into tunnels
-  railNearPortal: { pos: [17.8, 292], type: 'tunnel' },
-  railFarPortal:  { pos: [17.8, -236], type: 'tunnel' },
+  railNearPortal: { pos: [VIADUCT_X, 292], type: 'tunnel' },
+  railFarPortal:  { pos: [VIADUCT_X, -236], type: 'tunnel' },
 };
 
 // ── Roads ────────────────────────────────────────────────────────────────────
@@ -53,11 +53,11 @@ export const ROADS = [
   { id: 'c3-w', kind: 'ground', built: 'legacy', w: 11.5, a: 'c3W', b: 'x3', pts: [] },
   { id: 'c3-e', kind: 'ground', built: 'legacy', w: 11.5, a: 'x3', b: 'c3E', pts: [] },
 
-  // elevated highway (Bypass 1): existing deck is x = -16.5, z 74..-242 at y 7.2
+  // elevated highway (Bypass 1): existing deck is x = DECK_X (layout.js), z 74..-242 at y 7.2
   { id: 'hwy-near-ramp', kind: 'elevated', built: 'ribbon', w: 8.4, land: 'hwyNearLand',
-    h: [[-16.5, 7.8, 74], [-16.5, 7.6, 120], [-15, 5.5, 165], [-11.5, 2.5, 200], [-5, 0.12, 240]] },
+    h: [[DECK_X, 7.8, 74], [DECK_X, 7.6, 120], [-21.5, 5.6, 165], [-16.5, 3.0, 203], [-11.5, 0.12, 240]] },
   { id: 'hwy-far-ramp', kind: 'elevated', built: 'ribbon', w: 8.4, land: 'hwyFarLand',
-    h: [[-16.5, 7.8, -242], [-17, 7.5, -264], [-15.5, 5.6, -289], [-11.5, 3.0, -314], [-5, 0.12, -336]] },
+    h: [[DECK_X, 7.8, -242], [-24.5, 7.5, -264], [-21, 5.6, -289], [-15, 3.0, -314], [-11.5, 0.12, -336]] },
 
   // rail: viaduct between two tunnel portals
   { id: 'rail', kind: 'rail', built: 'legacy', w: 5.8, a: 'railNearPortal', b: 'railFarPortal', pts: [] },
@@ -153,7 +153,7 @@ export function validateNetwork() {
     const landing = r.h[r.h.length - 1];
     const np = NODES[r.land].pos;
     if (Math.hypot(landing[0] - np[0], landing[2] - np[1]) > 0.5) problems.push(`ramp ${r.id} does not end at node ${r.land}`);
-    if (Math.abs(r.h[0][1] - 7.8) > 0.01 || Math.abs(r.h[0][0] + 16.5) > 0.01) problems.push(`ramp ${r.id} does not start on the existing deck`);
+    if (Math.abs(r.h[0][1] - 7.8) > 0.01 || Math.abs(r.h[0][0] - DECK_X) > 0.01) problems.push(`ramp ${r.id} does not start on the existing deck`);
     if (landing[1] > 1) problems.push(`ramp ${r.id} lands at height ${landing[1]} (should reach the ground)`);
     const d = clearanceFromRoads(landing[0], landing[2]);
     if (d > 0.5) problems.push(`ramp ${r.id} lands ${d.toFixed(1)} units off any road`);

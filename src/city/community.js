@@ -65,7 +65,7 @@ export function buildCommunity() {
   const park = new THREE.Group();
 
   // ── Pocket park + basketball court, left of the boulevard in the gap between shop rows ──
-  park.position.set(-36, 0, -79);   // court x -50..-22: clear of the highway deck and its piers
+  park.position.set(-50, 0, -79);   // court x -50..-22: clear of the highway deck and its piers
   const lawn = new THREE.Mesh(new THREE.BoxGeometry(34, 0.16, 22), std(0x4aa05f, 0.95, 0));
   lawn.position.y = 0.08;
   lawn.receiveShadow = true;

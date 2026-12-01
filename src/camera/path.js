@@ -7,7 +7,7 @@
  * towards each landmark in turn (the "highlights") and back, with smooth bell-shaped weights.
  */
 import * as THREE from 'three';
-import { LANDMARKS } from '../city/layout.js';
+import { LANDMARKS, DECK_X, VIADUCT_X } from '../city/layout.js';
 
 const lm = Object.fromEntries(LANDMARKS.map(([id, x, z]) => [id, [x, z]]));
 
@@ -95,8 +95,8 @@ export function collisions(obstacles = [], steps = 800) {
     const tag = `s=${s.toFixed(3)} at (${pos.x.toFixed(0)}, ${pos.y.toFixed(0)}, ${pos.z.toFixed(0)})`;
     if (pos.y < 3) found.push(`${tag}: too close to the ground`);
     // elevated highway deck (x -21..-12, y 5.5..9.5) and the viaduct (x 14.5..21.2, y 7..10.5)
-    if (pos.z < 80 && pos.z > -250 && pos.y > 5.5 && pos.y < 9.5 && pos.x > -21 && pos.x < -12) found.push(`${tag}: inside the highway deck`);
-    if (pos.z < 80 && pos.z > -250 && pos.y > 7 && pos.y < 10.5 && pos.x > 14.5 && pos.x < 21.2) found.push(`${tag}: inside the rail viaduct`);
+    if (pos.z < 80 && pos.z > -250 && pos.y > 5.5 && pos.y < 9.5 && pos.x > DECK_X - 4.5 && pos.x < DECK_X + 4.5) found.push(`${tag}: inside the highway deck`);
+    if (pos.z < 80 && pos.z > -250 && pos.y > 7 && pos.y < 10.5 && pos.x > VIADUCT_X - 3.3 && pos.x < VIADUCT_X + 3.4) found.push(`${tag}: inside the rail viaduct`);
     LANDMARKS.forEach(([id, lx, lz]) => {
       const [r, top] = LANDMARK_BODY[id];
       if (Math.hypot(pos.x - lx, pos.z - lz) < r + 10 && pos.y < top + 8) found.push(`${tag}: too near ${id}`);

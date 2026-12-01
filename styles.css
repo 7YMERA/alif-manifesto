@@ -2120,3 +2120,11 @@ body.play-page .jam-sim__sticky { position: relative; top: 0; }
   body.play-page .sim-corner, body.play-page .jam-sim__note { display: none; }
   body.play-page .jam-sim__insight { font-size: 0.78rem; min-height: 0; }
 }
+
+/* phones: a slimmer title block, so the pins and the 3D have room */
+@media (max-width: 720px) {
+  .goal-stage__head { padding: 70px 16px 40px; }
+  .goal-stage__title { font-size: clamp(28px, 8vw, 38px); margin: 8px 0 6px; line-height: 1.02; }
+  .goal-stage__sub { font-size: 0.84rem; line-height: 1.3; max-width: 32ch; }
+  .goal-stage .signature-badge, .goal-stage .eyebrow { font-size: 0.64rem; padding: 3px 9px; }
+}

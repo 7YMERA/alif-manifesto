@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { X, STOPS, CROSS } from './layout.js';
+import { X, STOPS, CROSS, HOME_X } from './layout.js';
 import { makeFacadeMaterial } from './backdrop.js';
 
 /**
@@ -14,7 +14,7 @@ export function homePlacements() {
   const out = [];
   [-1, 1].forEach((side) => STOPS.forEach((sz) => {
     if (side > 0 && (sz === -122 || sz === -163)) return;
-    for (let k = -1; k <= 1; k++) out.push({ x: side * (X.walkOutStop + 5.4), z: sz + k * 8.4, side });
+    for (let k = -1; k <= 1; k++) out.push({ x: side * HOME_X, z: sz + k * 8.4, side });
   }));
   return out;
 }

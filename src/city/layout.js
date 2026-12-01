@@ -58,6 +58,8 @@ export const X = {
 X.carLaneC = [X.carInner + _c.carLane / 2, X.carInner + _c.carLane * 1.5];   // 2.15, 5.45
 X.kerbC = (X.carOuter + X.kerbOuter) / 2;                    // 7.3
 X.busC = (X.kerbOuter + X.busOuter) / 2;                     // 9.75
+X.busRide = X.busC + 0.35;     // buses ride on the bay side of the lane centre (the Bus is 2.8 m wide)
+X.bikeRide = X.kerbOuter + 0.5;  // motorbikes ride hard on the inner side, 0.3 m clear of a bus
 X.bikeIn = X.busOuter;                                       // 12.0
 X.bikeC = X.bikeIn + _c.bikeTrack / 2;                       // 13.1
 X.walkIn = X.bikeIn + _c.bikeTrack;                          // 14.2
@@ -67,8 +69,12 @@ X.bayOut = X.busOuter + _c.bay;                              // 15.2
 X.bayC = (X.bayIn + X.bayOut) / 2;                           // 13.6
 X.bikeCStop = X.bayOut + _c.bikeTrack / 2;                   // 16.3 (track behind a bay)
 X.walkOutStop = X.bayOut + _c.bikeTrack + _c.walk;           // 21.4
-export const DECK_X = -16.5;      // elevated highway centre (its piers stand in the verge)
-export const VIADUCT_X = 17.8;    // LRT viaduct centre
+// The elevated highway and the LRT viaduct stand just beyond the widest verge (the one behind a bay), so no pier is ever in the
+// bike track, the kaki lima or a bay. Their piers are 1.2 m clear of the verge edge.
+export const DECK_X = -(X.walkOutStop + 2.4);     // -23.8
+export const VIADUCT_X = X.walkOutStop + 2.4;     //  23.8
+export const SHOP_X = X.walkOutStop + 15;          // shophouse rows stand behind them (36.4)
+export const HOME_X = X.walkOutStop + 11.4;        // homes behind the stops (32.8)
 /** Bus stops (same z on both sides, clear of the cross streets, the jejantas at -46 / -142 and the raised zebra at -70). */
 export const STOPS = [-30, -122, -163, -208];
 /** Is z inside a bay (including its tapers)? Returns 0..1, 1 on the straight part. */

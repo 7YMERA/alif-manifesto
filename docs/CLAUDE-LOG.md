@@ -2,6 +2,13 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Phase 2 leftovers: motion test, deck and viaduct moved, play page, phone Goal 1
+
+- Motion test: `window.__lane.sim(n)` (debug builds) steps the scene n x 50 ms with rendering off. 40 s of Goal 1 at t 0.85, sampled every 0.5 s: 19 full bay cycles, dwell 4 s, no bus stuck, 0 overlaps; min gaps: bus-bus 1.6 m, bus-motorbike 0.11 m. (First run found motorbikes crossing a bus that curved into its bay; bikes now ride the inner side of the lane at all times.)
+- `DECK_X` / `VIADUCT_X` (layout.js) = +-23.8: just beyond the widest verge, so no pier stands in the bike track, kaki lima or a bay. Derived from them: highway deck, rails, piers, ramps (their ends now land at x -11.5), vine modules, LRT beam/piers/portals/station, Bike & Ride hubs, the what-if promenade, camera collision boxes, pins. Shops stand at `SHOP_X` 36.4, homes at `HOME_X` 32.8, the pocket park moved to x -50, the station plaza starts at x 28.
+- play.html checked on all 5 scenarios, desktop and phone; sim tags and the widen step re-anchored to the new road.
+- Phone Goal 1: slimmer head block; a pin is hidden if its label or anchor would touch the hold button.
+
 ## 2026-12-01 · Phase 2: the leftmost bus + motorbike lane, bus bays, homes
 
 - **One cross-section** in `src/city/layout.js` (`CROSS`, `X`, `STOPS`, `bayAt`, `bikeTrackX`), per direction from the median: 1.0 m median kerb, 2 x 3.3 m car lanes, 0.4 m separator, **4.5 m bus + motorbike lane (outermost = leftmost for the driver)**, then 2.2 m raised bike track and 4 m kaki lima; at stops a 3.2 m bay is cut into the verge and the bike track and kaki lima step out behind it. Road slab, lane paint, kerbs, posts, road text, verge, bike track ribbon, bays, crossing slab/zebra/signals/stop lines, shelters, poles, boards, hubs and the cars' lane x all derive from it. Left-hand traffic checked: -z traffic on the -x side everywhere.

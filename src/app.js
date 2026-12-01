@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ManifestoAudio } from './audio.js';
 import { WIDEN_STEPS } from './scenarioCopy.js';
+import { DECK_X, VIADUCT_X, HOME_X, SHOP_X } from './city/layout.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -419,13 +420,13 @@ export function initApp(ManifestoScene) {
   // ── Goal stages: full-screen 3D moments with pins and "Hold to see 2026" ─────────────────────────
   const GOAL_PINS = {
     skyline: [
-      { label: 'Sky & sunlight back', at: [-16.5, 9, -80], tone: 'ok' },
-      { label: 'Shops facing a living street', at: [-25.5, 3.5, -62], tone: 'ok' },
-      { label: 'Room for trees, stalls & people', at: [-16.5, 1.2, -50], tone: 'ok' }
+      { label: 'Sky & sunlight back', at: [DECK_X, 9, -80], tone: 'ok' },
+      { label: 'Shops facing a living street', at: [-(SHOP_X - 5), 3.5, -62], tone: 'ok' },
+      { label: 'Room for trees, stalls & people', at: [DECK_X, 1.2, -50], tone: 'ok' }
     ],
     highways: [
-      { label: 'Still busy: cars & trucks on top', at: [-16.5, 9.2, -60], tone: 'rail' },
-      { label: 'Vines & flowers on every pier', at: [-16.5, 3.4, -70], tone: 'ok' },
+      { label: 'Still busy: cars & trucks on top', at: [DECK_X, 9.2, -60], tone: 'rail' },
+      { label: 'Vines & flowers on every pier', at: [DECK_X, 3.4, -70], tone: 'ok' },
       { label: 'No new mega-highways', at: [-30, 1.5, -48], tone: 'bad' }
     ],
     stops: [
@@ -448,9 +449,9 @@ export function initApp(ManifestoScene) {
       { label: 'Leftmost lane: buses & motorbikes', at: [9.75, 0.5, -62], tone: 'rail' },
       { label: 'Bus bay at every stop', at: [13.6, 0.4, -30], tone: 'ok' },
       { label: 'Motorbikes pass a stopped bus', at: [11.5, 0.9, -38], tone: 'rail' },
-      { label: 'Homes right behind the stop', at: [27, 6, -30], tone: 'ok' },
+      { label: 'Homes right behind the stop', at: [HOME_X, 6, -30], tone: 'ok' },
       { label: 'Cars keep their own lanes', at: [3.8, 0.8, -60], tone: 'off' },
-      { label: 'Bike & Ride: park, then take the bus', at: [22, 6, -64], tone: 'ok' }
+      { label: 'Bike & Ride: park, then take the bus', at: [VIADUCT_X, 6, -64], tone: 'ok' }
     ],
     station: [
       { label: 'Grand station', at: [40, 10, -128], tone: 'rail' },
@@ -485,7 +486,7 @@ export function initApp(ManifestoScene) {
       if (pinsEl) pinsEl.appendChild(d);
       return { el: d, at: pn.at, anchor: pn.anchor || null, shown: false, flip: false, bw: 160, bh: 34 };
     });
-    return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins, headEls: Array.from(el.querySelectorAll('.signature-badge, .eyebrow, .goal-stage__title, .goal-stage__sub')), hx0: 0, hy0: 0, hx1: 0, hy1: 0 };
+    return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins, headEls: Array.from(el.querySelectorAll('.signature-badge, .eyebrow, .goal-stage__title, .goal-stage__sub')), hx0: 0, hy0: 0, hx1: 0, hy1: 0, bx0: 0, by0: 0, bx1: 0, by1: 0 };
   });
   // where the Before/After dock takes over: a little way into the 2036 card (the stages made the page longer)
   let endAt = 0.86;
@@ -499,6 +500,8 @@ export function initApp(ManifestoScene) {
       x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
     }
     g.hx0 = x0 - 8; g.hy0 = y0 - 8; g.hx1 = x1 + 8; g.hy1 = y1 + 8;
+    const hb = g.el.querySelector('.goal-hold');
+    if (hb) { const r = hb.getBoundingClientRect(); g.bx0 = r.left - 10; g.by0 = r.top - 10; g.bx1 = r.right + 10; g.by1 = r.bottom + 10; }
   }
   function measurePins() {
     goalStages.forEach((g) => g.pins.forEach((p) => {
@@ -600,7 +603,9 @@ export function initApp(ManifestoScene) {
             let flip = q.x > w - (phone ? 190 : 340);
             if (labelOff(p, q.x, w, flip)) flip = !flip;
             if (labelHits(g, p, q.x, q.y, flip)) flip = !flip;
-            if ((q.x > g.hx0 && q.x < g.hx1 && q.y > g.hy0 && q.y < g.hy1) || labelHits(g, p, q.x, q.y, flip) || labelOff(p, q.x, w, flip)) show = false;
+            const lx0 = flip ? q.x - 26 - p.bw : q.x + 26, lx1 = lx0 + p.bw, ly0 = q.y - 24 - p.bh, ly1 = q.y - 24;
+            const onHold = (lx1 > g.bx0 && lx0 < g.bx1 && ly1 > g.by0 && ly0 < g.by1) || (q.x > g.bx0 && q.x < g.bx1 && q.y > g.by0 && q.y < g.by1);
+            if ((q.x > g.hx0 && q.x < g.hx1 && q.y > g.hy0 && q.y < g.hy1) || labelHits(g, p, q.x, q.y, flip) || labelOff(p, q.x, w, flip) || onHold) show = false;
             else if (flip !== p.flip) { p.flip = flip; p.el.classList.toggle('flip', flip); }
           }
           if (show) {   // never stack one label on another

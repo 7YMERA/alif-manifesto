@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createGoldenHourPMREM } from './mirage/env.js';
 import { buildGroundRoads, buildHighwayRamps, applyHorizonFade, deckRibbonGeometry } from './city/roadMesh.js';
-import { BASIN, MODEL_SCALE, CROSS, X, STOPS, DECK_X, VIADUCT_X, bayAt, bikeTrackX } from './city/layout.js';
+import { BASIN, MODEL_SCALE, CROSS, X, STOPS, DECK_X, VIADUCT_X, SHOP_X, bayAt, bikeTrackX } from './city/layout.js';
 import { buildBackdropMesh } from './city/backdrop.js';
 import { buildHomes } from './city/homes.js';
 import { cameraPose } from './camera/path.js';
@@ -391,18 +391,18 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const highwayGroup = new THREE.Group();
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.86 });
   const hwyDeck = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.05, 316), concreteMat);
-  hwyDeck.position.set(-16.5, 7.2, -84);
+  hwyDeck.position.set(DECK_X, 7.2, -84);
   hwyDeck.castShadow = true;
   hwyDeck.receiveShadow = true;
   highwayGroup.add(hwyDeck);
 
   const hwyAsphaltMat = asphaltMat.clone();
   const hwyAsphalt = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.12, 316), hwyAsphaltMat);
-  hwyAsphalt.position.set(-16.5, 7.75, -84);
+  hwyAsphalt.position.set(DECK_X, 7.75, -84);
   hwyAsphalt.receiveShadow = true;
   highwayGroup.add(hwyAsphalt);
 
-  [-20.6, -12.4].forEach((rx) => {
+  [DECK_X - 4.1, DECK_X + 4.1].forEach((rx) => {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.65, 316), concreteMat);
     rail.position.set(rx, 8.05, -84);
     highwayGroup.add(rail);
@@ -412,7 +412,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const pzs = []; for (let pz = 64; pz >= -232; pz -= 28) pzs.push(pz);
     const piers = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.95, 1.15, 7.2, 12), concreteMat, pzs.length);
     const pm4 = new THREE.Matrix4();
-    pzs.forEach((pz, i) => { pm4.makeTranslation(-16.5, 3.6, pz); piers.setMatrixAt(i, pm4); });
+    pzs.forEach((pz, i) => { pm4.makeTranslation(DECK_X, 3.6, pz); piers.setMatrixAt(i, pm4); });
     piers.castShadow = true;
     piers.frustumCulled = false;
     highwayGroup.add(piers);   // one draw call for the deck's 11 piers
@@ -437,7 +437,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     0xdadfe5, 0x3b4856, 0x9aa5b1, 0x1e4c8a, 0xb8352e,
     0xc4a46c, 0x2b333d, 0x4b7466, 0xe8e4dc
   ];
-  const HWY_X = -16.5;
+  const HWY_X = DECK_X;
   const JAM_LANES = [-2.4, 0, 2.4];          // lane offsets from the deck centre
   const JAM_Z_FROM = 52, JAM_Z_TO = -128, JAM_STEP = 5.6;
   const JAM_ROWS = Math.floor((JAM_Z_FROM - JAM_Z_TO) / JAM_STEP) + 1;
@@ -532,7 +532,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const widenDashMat = new THREE.MeshBasicMaterial({ color: 0xe3dfd5 });
   const widenSides = [-1, 1].map((sd, k) => {
     const g = new THREE.Group();
-    g.position.set(sd * 8.8, 0, 0);               // scaled in x about the old road edge, so the lanes grow outward
+    g.position.set(sd * X.busOuter, 0, 0);          // scaled in x about the carriageway edge, so the new lanes grow outward over the verge
     const road = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.12, 300), asphaltMat);
     road.position.set(sd * 6.6, 0.06, -90);
     road.receiveShadow = true;
@@ -717,38 +717,38 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const rapidRedMat = new THREE.MeshStandardMaterial({ color: 0xd92332, roughness: 0.45 });
 
   const viaductBeam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.25, 446), viaductMat);
-  viaductBeam.position.set(17.8, 8.4, 27); // z 250 to -196
+  viaductBeam.position.set(VIADUCT_X, 8.4, 27); // z 250 to -196
   viaductBeam.castShadow = true;
   railGroup.add(viaductBeam);
 
   const viaductTrim = new THREE.Mesh(new THREE.BoxGeometry(5.96, 0.26, 446), rapidBlueMat);
-  viaductTrim.position.set(17.8, 8.95, 27);
+  viaductTrim.position.set(VIADUCT_X, 8.95, 27);
   railGroup.add(viaductTrim);
 
   for (let rz = 244; rz >= -188; rz -= 24) {
     const rPier = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 8.4, 10), viaductMat);
-    rPier.position.set(17.8, 4.2, rz);
+    rPier.position.set(VIADUCT_X, 4.2, rz);
     rPier.castShadow = true;
     railGroup.add(rPier);
   }
 
   // Underground tunnel portal before KLCC (z = -196 -> -236)
   const tunnelRamp = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.25, 42), viaductMat);
-  tunnelRamp.position.set(17.8, 4.2, -216);
+  tunnelRamp.position.set(VIADUCT_X, 4.2, -216);
   tunnelRamp.rotation.x = 0.207;
   railGroup.add(tunnelRamp);
 
   const portalArch = new THREE.Mesh(new THREE.BoxGeometry(7.4, 5.2, 6.0), viaductMat);
-  portalArch.position.set(17.8, 2.5, -236);
+  portalArch.position.set(VIADUCT_X, 2.5, -236);
   railGroup.add(portalArch);
 
   // Shah Alam end: the viaduct dives underground too (z 250 -> 292), so it never just stops
   const tunnelRampNear = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.25, 42), viaductMat);
-  tunnelRampNear.position.set(17.8, 4.2, 271);
+  tunnelRampNear.position.set(VIADUCT_X, 4.2, 271);
   tunnelRampNear.rotation.x = -0.207;
   railGroup.add(tunnelRampNear);
   const portalNear = new THREE.Mesh(new THREE.BoxGeometry(7.4, 5.2, 6.0), viaductMat);
-  portalNear.position.set(17.8, 2.5, 292);
+  portalNear.position.set(VIADUCT_X, 2.5, 292);
   railGroup.add(portalNear);
 
   // LRT Station Canopy at z = -102
@@ -756,16 +756,16 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.BoxGeometry(8.6, 0.45, 34),
     new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.38, metalness: 0.4 })
   );
-  stRoof.position.set(17.8, 12.6, -102);
+  stRoof.position.set(VIADUCT_X, 12.6, -102);
   stRoof.castShadow = true;
   railGroup.add(stRoof);
   const stAccent = new THREE.Mesh(new THREE.BoxGeometry(8.75, 0.16, 34.1), rapidRedMat);
-  stAccent.position.set(17.8, 12.35, -102);
+  stAccent.position.set(VIADUCT_X, 12.35, -102);
   railGroup.add(stAccent);
   [-3.6, 3.6].forEach((cx) => {
     for (let cz = -116; cz <= -88; cz += 7) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 3.8, 8), viaductMat);
-      col.position.set(17.8 + cx, 10.6, cz);
+      col.position.set(VIADUCT_X + cx, 10.6, cz);
       railGroup.add(col);
     }
   });
@@ -780,7 +780,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     train.add(coach);
     trainCoaches.push(coach);
   }
-  train.position.set(17.8, 9.05, -20);
+  train.position.set(VIADUCT_X, 9.05, -20);
   railGroup.add(train);
   railGroup.visible = false;
   world.add(railGroup);
@@ -881,8 +881,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // =========================================================================
 
   const heroBus = new THREE.Group();
-  heroBus.userData = { st: 0, bayI: -1, dwell: 0, leave: 0 };
-  heroBus.position.set(-X.busC, 0.12, 48.5);
+  heroBus.userData = { dir: -1, st: 0, bayI: -1, dwell: 0, leave: 0 };
+  heroBus.position.set(-X.busRide, 0.12, 48.5);
   heroBus.rotation.y = Math.PI;
   world.add(heroBus);
 
@@ -1018,12 +1018,12 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const pave = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.88 });
     surfaces.use('paving', pave, 3.0, (m) => { m.color.setHex(0xd6cbb8).multiplyScalar(1.5); });
     const strip = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.1, 316), pave);
-    strip.position.set(-16.5, 0.06, -84);
+    strip.position.set(DECK_X, 0.06, -84);
     strip.receiveShadow = true;
     promenade.add(strip);
     if (treeScene) {
       for (let z = 46; z > -230; z -= 18) {
-        [-12.9, -20.1].forEach((x, k) => {
+        [DECK_X + 3.6, DECK_X - 3.6].forEach((x, k) => {
           const t = prepGLB(treeScene, 6.2, (z + k) * 0.5);
           t.position.set(x, 0.1, z);
           promenade.add(t);
@@ -1042,7 +1042,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     [-24, -38, -52, -66, -80, -94, -110, -126].forEach((z, i) => {
       const g = new THREE.Group();
       g.scale.setScalar(1.45);
-      g.position.set(i % 2 ? -19.2 : -13.8, 0.1, z);
+      g.position.set(DECK_X + (i % 2 ? -2.7 : 2.7), 0.1, z);
       g.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2;
       const table = new THREE.Mesh(tableGeo, tableMat); table.castShadow = true;
       const canopy = new THREE.Mesh(canopyGeo, new THREE.MeshStandardMaterial({ color: canopyCols[i % 5], roughness: 0.7 }));
@@ -1055,7 +1055,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const benchGeo = new THREE.BoxGeometry(0.6, 0.45, 2.0); benchGeo.translate(0, 0.32, 0);
     for (let i = 0; i < 14; i++) {
       const b = new THREE.Mesh(benchGeo, tableMat);
-      b.position.set(i % 2 ? -17.6 : -15.4, 0.1, 30 - i * 21);
+      b.position.set(DECK_X + (i % 2 ? -1.1 : 1.1), 0.1, 30 - i * 21);
       b.castShadow = true;
       promenade.add(b);
     }
@@ -1064,7 +1064,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       for (let i = 0; i < 16; i++) {
         const o = clonePed(pedScene, names[i % names.length]);
         if (!o) continue;
-        promPeds.push({ obj: o, kind: 'walk', z0: -22 - i * 11, dir: i % 2 ? 1 : -1, x: -16.5 + (((i * 0.43) % 1) - 0.5) * 5.2, ph: (i * 0.137) % 1 });
+        promPeds.push({ obj: o, kind: 'walk', z0: -22 - i * 11, dir: i % 2 ? 1 : -1, x: DECK_X + (((i * 0.43) % 1) - 0.5) * 5.2, ph: (i * 0.137) % 1 });
       }
     }
     if (cycleScene) {
@@ -1073,15 +1073,15 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         o.userData.base = 1; o.userData.tint = CYCLE_CLOTHES[i % 4];
         o.scale.setScalar(0.001); o.visible = false;
         world.add(o);
-        promPeds.push({ obj: o, kind: 'ride', z0: -30 - i * 38, dir: i % 2 ? 1 : -1, x: -16.5 + (i % 2 ? 1.2 : -1.2), ph: i * 0.25, base: o.userData.base });
+        promPeds.push({ obj: o, kind: 'ride', z0: -30 - i * 38, dir: i % 2 ? 1 : -1, x: DECK_X + (i % 2 ? 1.2 : -1.2), ph: i * 0.25, base: o.userData.base });
       }
     }
   }
   function buildStory({ busScene, pedScene, cycleScene, treeScene }) {
     buildPromenade({ treeScene, pedScene, cycleScene });
     if (busScene) {
-      makeStopBus(busScene, X.busC, 1, STOPS[0]);     // stops stage: the first stop on the right (pulls into its bay)
-      makeStopBus(busScene, -X.busC, -1, STOPS[0]);   // jalan stage: students board at the first stop on the left
+      makeStopBus(busScene, X.busRide, 1, STOPS[0]);     // stops stage: the first stop on the right (pulls into its bay)
+      makeStopBus(busScene, -X.busRide, -1, STOPS[0]);   // jalan stage: students board at the first stop on the left
     }
     if (pedScene) {
       // waiting at the right-hand stop
@@ -1258,7 +1258,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       for (let b = 0; b < 6; b++) {
         const dir = b % 2 === 0 ? -1 : 1;
         const eb = makeProxy(dir < 0 ? Math.PI : 0);
-        eb.position.set(dir * X.busC, 0.12, -210 + b * 46);
+        eb.position.set(dir * X.busRide, 0.12, -210 + b * 46);
         eb.scale.setScalar(0.001);
         eb.visible = false;
         eb.userData = { dir, speed: 14 + (b % 2) * 2, z0: eb.position.z, st: 0, bayI: -1, dwell: 0, leave: 0 };
@@ -1311,7 +1311,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const vTpl = prepGLB(viaductScene, 0, Math.PI / 2);
       for (let vz = 36; vz >= -216; vz -= 28) {   // one greened module per pier (the deck's piers stand every 28 m)
         const mod = makeProxy();
-        mod.position.set(-16.5, 0.7, vz);
+        mod.position.set(DECK_X, 0.7, vz);
         mod.visible = false;
         highwayGroup.add(mod);
         viaductModules.push(mod);
@@ -1351,13 +1351,13 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       // about half of the old rows: the ones that frame the opening, plus a few; the rest make way for homes at the stops
       [44, 16, -56, -140].forEach((sz) => {
         const leftShop = makeProxy(0);
-        leftShop.position.set(-27.2, 0.0, sz);
+        leftShop.position.set(-SHOP_X, 0.0, sz);
         world.add(leftShop);
         shopRowMeshes.push(leftShop);
 
-        if (sz === 16 || sz === -56) return;                 // the Bike & Ride hubs stand here on the right
+        if (sz === -56) return;                              // the bus interchange stands here on the right
         const rightShop = makeProxy(Math.PI);
-        rightShop.position.set(27.2, 0.0, sz);
+        rightShop.position.set(SHOP_X, 0.0, sz);
         world.add(rightShop);
         rightShop.userData.stationRow = HIDDEN_SHOP_ROWS.includes(sz);   // swapped for the station plaza in 2036
         shopRowMeshes.push(rightShop);
@@ -1490,7 +1490,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       // Nudged to x 17.0 so the 9.27 m footprint stays clear of the shophouse row starting at x 22.
       [16, -64].forEach((hz) => {   // between the viaduct piers (every 24 m), clear of the cross streets and the stops
         const hub = makeProxy();
-        hub.position.set(VIADUCT_X + 4.2, 0.0, hz);   // under the viaduct, beyond the bike track and kaki lima
+        hub.position.set(VIADUCT_X, 0.0, hz);   // directly under the viaduct, beyond the verge
         hub.scale.setScalar(0.001);
         hub.visible = false;
         world.add(hub);
@@ -1553,10 +1553,11 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           const bikeTint = i % 3 === 0 ? BIKE_COLS[((i / 3) + (dir > 0 ? 2 : 0)) % BIKE_COLS.length] : 0xd92332;
           const z0 = ((u % LANE_PERIOD) + LANE_PERIOD) % LANE_PERIOD - 245;
           // motorbikes ride either side of the lane centre, so they can pass a bus (even one stopped in the lane) without touching it
-          bike.position.set(dir * X.busC + (i % 2 ? 1.75 : -1.75), 0.12, z0);
+          const bikePref = -1.85 + (i % 2) * 0.04;     // the inner side of the lane (away from the bay): bikes pass a bus in the lane or in its bay
+          bike.position.set(dir * X.bikeRide, 0.12, z0);
           bike.scale.setScalar(0.001);
           bike.visible = false;
-          bike.userData = { dir, z0, tint: bikeTint };
+          bike.userData = { dir, z0, tint: bikeTint, pref: bikePref, off: bikePref };
           world.add(bike);
           laneBikes.push(bike);
         }
@@ -1624,16 +1625,16 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(7.5, 2.6, -2),                      // stops: low, sidewalk-height 3/4 view of the first stop
     new THREE.Vector3(3, 8, -21),                         // bridges: 3/4 view of the z -46 footbridge from the sidewalk side
     new THREE.Vector3(-6.5, 2.8, -3),                     // jalan: along the left bus lane and bike track
-    new THREE.Vector3(-7.5, 4.6, -12)];                   // skyline: slightly low 3/4 view along the corridor
+    new THREE.Vector3(-3.2, 4.6, -12)];                   // skyline: slightly low 3/4 view along the corridor
   const GOAL_LOOK = [new THREE.Vector3(12.5, 0.8, -36), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0, -76), new THREE.Vector3(-114, 0, 36),
     new THREE.Vector3(-12, 20, -55),
-    new THREE.Vector3(-17, 6.2, -112),
+    new THREE.Vector3(DECK_X, 6.2, -112),
     new THREE.Vector3(16.5, 1.5, -30),
     new THREE.Vector3(7, 3.8, -47),
     new THREE.Vector3(-15, 1.4, -32),
     new THREE.Vector3(-19, 5.2, -82)];
-  const SKY_END_POS = new THREE.Vector3(-9.8, 2.6, -16);
-  const SKY_END_LOOK = new THREE.Vector3(-21, 4.2, -70);
+  const SKY_END_POS = new THREE.Vector3(-3.2, 2.8, -16);
+  const SKY_END_LOOK = new THREE.Vector3(DECK_X - 4, 4.2, -70);
   const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
   const tmpGoalLook = new THREE.Vector3();
@@ -1748,7 +1749,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   function stepLaneBus(b, dir, step, dts, stopMode, instant) {
     const u = b.userData;
     const z = b.position.z;
-    const xl = dir * X.busC, xb = dir * X.bayC;
+    const xl = dir * X.busRide, xb = dir * X.bayC;
     let adv = step;
     if (u.st === 0) {
       let bi = -1, bd = 1e9;
@@ -1902,7 +1903,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   let debugCam = null;
   if (new URLSearchParams(window.location.search).has('debug')) {
     window.__stage = { scene, camera, renderer, setCam: (a) => { debugCam = a; } };
-    window.__lane = { corridorBuses, laneBikes, busBays, heroBus, STOPS };   // for screenshot scripts: pose a bus in its bay
+    window.__lane = { corridorBuses, laneBikes, busBays, heroBus, STOPS,
+      /** advance the simulation by n frames of 50 ms with rendering off (headless fps is far too low to watch motion live) */
+      sim: (n) => { skipRender = true; for (let i = 0; i < n; i++) animate(lastTime + 50); skipRender = false; lastTime = performance.now(); } };   // lastTime is put back on the real clock   // for screenshot scripts: pose a bus in its bay
   }
 
   const projTmp = new THREE.Vector3();
@@ -1982,8 +1985,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // Scheduled by _animateOuter below, which also pauses it while the canvas is off-screen.
   function animate(now) {
     if (!window.__ff) window.__ff = performance.now();   // first-frame marker (used by the load measurements)
-    const wallDt = Math.min((now - lastTime) / 1000, 0.5); // real elapsed time, for the simulator's timed steps
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    const wallDt = Math.max(0, Math.min((now - lastTime) / 1000, 0.5)); // real elapsed time, for the simulator's timed steps
+    const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));   // never negative (a clock that stepped back would blow the damping up)
     const elapsed = now * 0.001;
     lastTime = now;
 
@@ -2280,14 +2283,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (!laneOn && busBays['-1'].some(Boolean) || !laneOn && busBays['1'].some(Boolean)) {   // lane switched off: forget every bay state
       [-1, 1].forEach((dd) => busBays[dd].fill(null));
       heroBus.userData.st = 0;
-      corridorBuses.forEach((eb) => { eb.userData.st = 0; eb.position.x = eb.userData.dir * X.busC; });
+      corridorBuses.forEach((eb) => { eb.userData.st = 0; eb.position.x = eb.userData.dir * X.busRide; });
     }
     if (laneOn) {
-      heroBus.position.x = heroBus.userData.st ? heroBus.position.x : -X.busC;
+      heroBus.position.x = heroBus.userData.st ? heroBus.position.x : -X.busRide;
       stepLaneBus(heroBus, -1, laneStep, dt * speedMult, stopMode, instant);
       if (heroBus.position.z < -245) heroBus.position.z += LANE_PERIOD;
     } else if (morphFactor < 0.22) {
-      heroBus.position.set(-X.busC, 0.12, 48.5);
+      heroBus.position.set(-X.busRide, 0.12, 48.5);
       heroBus.userData.st = 0;
     } else {
       heroBus.position.z -= lerp(3.0, 16.0, morphFactor) * dt * speedMult;
@@ -2320,6 +2323,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         bk.scale.setScalar(laneVis);
         const ln = bk.userData.dir < 0 ? laneL : laneR;
         const bkStep = laneStep * 1.12;      // motorbikes are a little quicker than the buses
+        bk.position.x = bk.userData.dir * X.bikeRide;   // always the inner side of the lane: a bus curving out into its bay never crosses a bike
         if (ln) crossAdvance(bk, bk.userData.dir, bkStep, ln, stopMode, instant); else bk.position.z += bk.userData.dir * bkStep;
         if (bk.position.z > 64) bk.position.z -= LANE_PERIOD;
         if (bk.position.z < -245) bk.position.z += LANE_PERIOD;
@@ -2386,7 +2390,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       else if (c < 13) travel = 0;
       else { const u = (c - 13) / 7; travel = 55 * u * u; }
       sb.obj.position.z = sb.zStop + sb.dir * travel;
-      sb.obj.position.x = lerp(sb.dir * X.busC, sb.dir * X.bayC, smooth01(clamp(1 - Math.abs(travel) / BAY_APPROACH, 0, 1)));   // curves into the bay
+      sb.obj.position.x = lerp(sb.dir * X.busRide, sb.dir * X.bayC, smooth01(clamp(1 - Math.abs(travel) / BAY_APPROACH, 0, 1)));   // curves into the bay
       sb.obj.scale.setScalar(k);
       sb.dwell = c >= 7 && c < 13 ? (c - 7) / 6 : (c >= 13 ? 1 : 0);
       // keep the lane clear of anything the bus would drive through
@@ -2589,6 +2593,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
 
     const frameMs = wallDt * 1000;
+    if (skipRender) return;
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     camProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -2606,6 +2611,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   }
 
   // ?perf=1: dev-only readout (fps over 1 s, draw calls per frame incl. shadow + post passes, triangles, geometries, textures)
+  let skipRender = false;
   let perfFrame = null;
   let perfBox = null;
   if (new URLSearchParams(window.location.search).get('perf') === '1') {

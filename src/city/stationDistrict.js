@@ -9,7 +9,7 @@ import * as THREE from 'three';
 // All positions are scene units (metres). The cross streets at z -96 and -182 (11.5 wide) bound the site.
 export const STATION_AT = { x: 62, z: -128 };
 export const INTERCHANGE_AT = { x: 41.5, z: -62 };
-export const PLAZA = { x0: 23, x1: 39, z0: -153, z1: -103 };
+export const PLAZA = { x0: 28, x1: 39, z0: -153, z1: -103 };
 // shop rows on the +x side that stand in the way in 2026 and are replaced by the plaza in 2036
 export const HIDDEN_SHOP_ROWS = [-112, -140];
 
@@ -115,7 +115,7 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   if (treeScene) {
     // proxies (position / rotation / growth); the instanced draw is registered with the scene (one set for all 10 trees)
     for (let r = 0; r < 5; r++) {
-      [27.5, 35].forEach((x, c) => {
+      [31.2, 36].forEach((x, c) => {
         const t = new THREE.Group();
         t.rotation.y = (r * 2 + c) * 0.7;
         t.position.set(x, 0.1, PLAZA.z1 - 7 - r * 9.5);
@@ -131,7 +131,7 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   benchGeo.translate(0, 0.32, 0);
   for (let r = 0; r < 5; r++) {
     const b = new THREE.Mesh(benchGeo, benchMat);
-    b.position.set(31.2, 0.1, PLAZA.z1 - 11.7 - r * 9.5);
+    b.position.set(33.6, 0.1, PLAZA.z1 - 11.7 - r * 9.5);
     b.castShadow = true;
     plaza.add(b);
   }

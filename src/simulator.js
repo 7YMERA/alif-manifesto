@@ -9,6 +9,7 @@
  */
 
 import { ManifestoAudio } from './audio.js';
+import { DECK_X, VIADUCT_X, SHOP_X } from './city/layout.js';
 
 const SCENARIOS = {
   base: {
@@ -19,9 +20,9 @@ const SCENARIOS = {
       ['Shoplots', 'Open', 'ok'],
     ],
     tags: [
-      { label: 'Bypass 1 (existing)', state: 'Full', tone: 'bad', at: [-16.5, 9, -40] },
+      { label: 'Bypass 1 (existing)', state: 'Full', tone: 'bad', at: [DECK_X, 9, -40] },
       { label: 'Ground road', state: 'Crawling', tone: 'bad', at: [0, 1, -70] },
-      { label: 'Shophouses', state: 'Open', tone: 'ok', at: [-27, 7, -40] },
+      { label: 'Shophouses', state: 'Open', tone: 'ok', at: [-SHOP_X, 7, -40] },
     ],
     metrics: { pph: 1800, journey: 40, noise: 82, shops: 70 },
     insight: `<mark class="hl hl--red">Cars cause congestion. Not people.</mark> Each car is one or two people taking up a whole lane. Bypass 1 is full, the ground roads crawl, and the RapidKL 750 bus is stuck in the same jam: <mark class="hl hl--blue">18 km in 40 minutes</mark>.`,
@@ -35,8 +36,8 @@ const SCENARIOS = {
     ],
     tags: [
       { label: '8 new lanes', state: 'Full', tone: 'bad', at: [11, 1, -60] },
-      { label: 'Shophouses', state: 'Demolished', tone: 'bad', at: [-30, 2, -14] },
-      { label: 'Bypass 1', state: 'Full', tone: 'bad', at: [-16.5, 9, -95] },
+      { label: 'Shophouses', state: 'Demolished', tone: 'bad', at: [-SHOP_X, 2, -14] },
+      { label: 'Bypass 1', state: 'Full', tone: 'bad', at: [DECK_X, 9, -95] },
     ],
     metrics: { pph: 2000, journey: 40, noise: 86, shops: 25 },
     insight: `The other classic answer: <mark class="hl hl--red">knock down the buildings beside the road and add lanes</mark>. The shophouses and the kaki lima that lined it are gone. The new lanes fill with the extra cars they invite, so it is <mark class="hl hl--red">just as jammed, with nothing left beside it</mark>. Widen a road and the jam widens with it.`,
@@ -51,7 +52,7 @@ const SCENARIOS = {
     tags: [
       { label: 'Bypass 2 flyovers', state: 'Full', tone: 'bad', at: [4, 24, -40] },
       { label: 'Ground road', state: 'Emptying', tone: 'bad', at: [0, 1, -70] },
-      { label: 'Shophouses', state: 'Closing', tone: 'bad', at: [-27, 7, -40] },
+      { label: 'Shophouses', state: 'Closing', tone: 'bad', at: [-SHOP_X, 7, -40] },
     ],
     metrics: { pph: 2100, journey: 40, noise: 86, shops: 40 },
     insight: `Bypass 2 swings left and right over the shophouses. Drivers move up onto the flyover, so <mark class="hl hl--red">the regular road empties and the shops lose their passing trade</mark>. For a while it flows, then it fills too. More road invites more cars (Duranton &amp; Turner, 2011).`,
@@ -66,7 +67,7 @@ const SCENARIOS = {
     tags: [
       { label: 'Flyovers, 3 levels', state: 'Full', tone: 'bad', at: [6, 36, -48] },
       { label: 'Ground road', state: 'Empty', tone: 'bad', at: [0, 1, -70] },
-      { label: 'Shophouses', state: 'Shuttered', tone: 'bad', at: [-27, 7, -40] },
+      { label: 'Shophouses', state: 'Shuttered', tone: 'bad', at: [-SHOP_X, 7, -40] },
     ],
     metrics: { pph: 2200, journey: 41, noise: 89, shops: 12 },
     insight: `Now that the flyovers exist, <mark class="hl hl--red">nobody uses the regular roads</mark>. The shoplots die. It is too loud to work beside a speeding highway. <mark class="hl hl--red">In the end nobody wants to live, work or run a business here.</mark> And the flyovers are still full. There is no last bypass.`,
@@ -80,9 +81,9 @@ const SCENARIOS = {
       ['Mass rail', 'Running', 'rail'],
     ],
     tags: [
-      { label: 'Mass rail', state: 'Running', tone: 'rail', at: [17.8, 11, -170] },
+      { label: 'Mass rail', state: 'Running', tone: 'rail', at: [VIADUCT_X, 11, -170] },
       { label: 'Streets', state: 'Flowing', tone: 'ok', at: [0, 1, -70] },
-      { label: 'Shophouses', state: 'Open', tone: 'ok', at: [-27, 7, -40] },
+      { label: 'Shophouses', state: 'Open', tone: 'ok', at: [-SHOP_X, 7, -40] },
     ],
     metrics: { pph: 12800, journey: 20, noise: 64, shops: 88 },
     insight: `<mark class="hl hl--blue">Mass transit fixes congestion because it takes the cars off the road</mark>, and it brings people to the shopfronts instead of over them. Streets, shops and homes stay alive. <mark class="hl hl--blue">It is not too late for Malaysia.</mark> Stop the bypasses and build the line.`,
