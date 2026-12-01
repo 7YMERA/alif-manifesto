@@ -1870,3 +1870,154 @@ mark.hl.hl--green.is-lit {
 @media (min-width: 980px) {
   .promise-path__list { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ── Goal stages: a full-screen 3D moment per goal (no card), with pins and "Hold to see 2026" ───────── */
+.goal-stage {
+  position: relative;
+  height: 220vh;
+  margin: 0 calc(-1 * max(18px, 3vw)) 0;   /* full bleed inside the padded column */
+  pointer-events: none;
+}
+.goal-stage__sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+/* soft scrim behind the head only, so white type reads on any part of the city */
+.goal-stage__head {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(760px, 100%);
+  padding: 120px max(24px, 3vw) 118px;
+  background: radial-gradient(ellipse 100% 100% at 0% 100%, rgba(10, 18, 32, 0.82) 0%, rgba(10, 18, 32, 0.6) 42%, rgba(10, 18, 32, 0.22) 74%, rgba(10, 18, 32, 0) 100%);
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.5s ease, transform 0.6s var(--ease);
+}
+.goal-stage.is-active .goal-stage__head { opacity: 1; transform: none; }
+.goal-stage__title {
+  margin: 12px 0 10px;
+  max-width: 14ch;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(34px, 5.2vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  text-wrap: balance;
+}
+.goal-stage__sub {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(0.98rem, 1.35vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+.goal-stage .eyebrow {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green);
+}
+.goal-stage mark.hl {
+  background: #fff;
+  color: var(--blue);
+  text-shadow: none;
+  padding: 0 0.18em;
+  font-size: 1em;
+}
+.goal-stage mark.hl--red { background: #fff; color: var(--red-text); }
+.goal-stage mark.hl--green { background: #fff; color: var(--green); }
+
+.goal-stage__year {
+  position: absolute;
+  top: 84px;
+  right: 22px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(252, 249, 243, 0.94);
+  border: 1px solid rgba(16, 25, 38, 0.16);
+  box-shadow: var(--shadow-float);
+  font-family: var(--f-mono);
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.goal-stage__year b { color: var(--muted); }
+.goal-stage.is-active .goal-stage__year { opacity: 1; }
+.goal-stage.is-2036 .goal-stage__year b:last-child { color: var(--blue); }
+.goal-stage.is-held .goal-stage__year b:first-child { color: var(--red); }
+
+/* hold to see 2026 */
+.goal-hold {
+  position: absolute;
+  right: 18px;
+  bottom: 74px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-family: var(--f-body);
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(0, 71, 171, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.85);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.35s ease, transform 0.35s var(--ease), background 0.2s ease;
+}
+.goal-stage.is-active .goal-hold { opacity: 1; transform: none; pointer-events: auto; }
+.goal-hold:hover { background: var(--blue-bright); }
+.goal-hold:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.goal-hold[aria-pressed="true"] { background: var(--red); box-shadow: 0 8px 26px rgba(217, 35, 50, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.85); }
+
+/* pins: the sim-tag language, pinned to things in the city */
+.goal-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.goal-pins .sim-tag { opacity: 0; }
+.goal-pins .sim-tag.is-shown { opacity: 1; }
+.goal-pins .sim-tag__box { padding: 5px 11px 6px; }
+.goal-pins .sim-tag__box b { font-size: 0.86rem; }
+
+@media (max-width: 720px) {
+  .goal-stage { height: 200vh; }
+  .goal-stage__head {
+    top: 0;
+    bottom: auto;
+    width: 100%;
+    padding: 78px 18px 64px;
+    background: linear-gradient(to bottom, rgba(10, 18, 32, 0.78) 0%, rgba(10, 18, 32, 0.52) 62%, rgba(10, 18, 32, 0) 100%);
+  }
+  .goal-stage__title { max-width: 16ch; }
+  .goal-stage__sub { max-width: 30ch; }
+  .goal-stage__year { display: none; }
+  .goal-hold { right: auto; left: 50%; bottom: 150px; transform: translate(-50%, 10px); }
+  .goal-stage.is-active .goal-hold { transform: translateX(-50%); }
+  .goal-pins .sim-tag__box b { font-size: 0.78rem; }
+  .goal-pins .sim-tag__box { padding: 4px 8px 5px; white-space: normal; width: max-content; max-width: 150px; }
+  /* the card follows the stage directly; the stage gives the breathing room */
+  .goal-stage + .blog-section { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goal-stage__head, .goal-stage__year, .goal-hold { transition: none; transform: none; }
+}
+/* a rail link that would span a stage is hidden; the cards stay linked by the route drawer */
+.rail-link:has(+ .goal-stage) { display: none; }

@@ -2,6 +2,17 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Goal stages: full-screen 3D moment per goal
+
+- Owner: "I need it to be very obvious what my goal is." Each goal now has a card-free full-screen STAGE before its detail card: `#goal-1` (lane), `#goal-2` (station), `#goal-3` (crossing), 220vh (200vh phone), `.goal-stage__sticky` 100svh and transparent. Head block (badge, big white title, sub) bottom-left on desktop and top on phone, with a soft scrim and no card. Cards `#phase-1..3` stay after the stages (they are still the route-drawer stops; stages are NOT in the drawer; `HUD_CHAPTERS` has them with `stop:` pointing to the card).
+- `app.js`: per-stage progress `t` (cached tops, measured on resize/load/fonts) -> `ManifestoScene.setGoalProgress(key, t)`. `laneFactor` / `stationFactor` / new `crossFactor` targets are smoothstep(0.12, 0.55-0.60, t) (ratio override first, then intro lock, then "hold"). Bike & Ride follows `laneFactor`. The Before/After dock threshold (`endAt`) is now measured from `#phase-4` because the page got longer. The station gaze highlight was removed from `camera/path.js` (the stage camera replaces it).
+- Camera: `GOAL_POS/GOAL_LOOK` in `scene.js` blend in while 0.04 < t < 0.96 (`1 - exp(-2.2 dt)`), phones pull back 25% (not the crossing, which sits just past the z -46 footbridge) and lift 4 m.
+- Pins: `GOAL_PINS` in `app.js`, built once per stage with the `.sim-tag` CSS; positioned each frame with `ManifestoScene.project`, shown when the factor > 0.6, max 3 on phones, kept off the title.
+- "Hold to see 2026": `.goal-hold` (pointer + Space/Enter) -> `setGoalHold(key, on)` forces that factor to 0.
+- Crossing: raised zebra at z -70 grows with `crossFactor`; sedans, buses, motorbikes and cyclists brake to stop lines (-62.5 southbound, -77.5 northbound), queue without overlap (respaced once when the stop begins; under reduced motion anything sitting on the zebra is moved behind its line), cars show red and the posts walk-green. `kl_pedestrians.glb` walkers cross at 1.1 m/s; a few stroll on the Goal 2 plaza (stationFactor > 0.7).
+- Rail links that would span a stage are hidden (`.rail-link:has(+ .goal-stage)`, and skipped in `drawRailLinks`).
+- Known: headless run is ~1.5 fps so live braking was only checked in reduced-motion (instant queue) shots; phone lane/station views depend on the pulled-back pose.
+
 ## 2026-12-01 · Goal 2 in 3D: grand station district
 
 - `src/city/stationDistrict.js`, driven by `stationFactor` (smoothstep(0.46, 0.58, scroll), with the ratio override). The station sits at (62, -128), between the z -96 and z -182 cross streets.

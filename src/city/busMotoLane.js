@@ -161,6 +161,11 @@ export function createRaisedCrossings() {
   const headGeo = new THREE.BoxGeometry(0.26, 0.55, 0.42);
   headGeo.translate(0, 2.3 + 0.12, 0);
   const lampGeo = new THREE.BoxGeometry(0.04, 0.24, 0.24);
+  const redMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
+  redMat.color.multiplyScalar(1.5);                           // car signal: red while people cross
+  const redGeo = new THREE.BoxGeometry(0.2, 0.2, 0.04);
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lineGeo = new THREE.BoxGeometry(7.9, 0.02, 0.4);
   const m4 = new THREE.Matrix4();
 
   RAISED_CROSSINGS.forEach((zc) => {
@@ -185,7 +190,16 @@ export function createRaisedCrossings() {
       const lamp = new THREE.Mesh(lampGeo, greenMat);
       lamp.position.set(px - sx * 0.14, 2.42 - 0.12 + 0.0, pz);
       g.add(pole, head, lamp);
+      [-1, 1].forEach((sz) => {                              // red facing the traffic on both approaches
+        const rl = new THREE.Mesh(redGeo, redMat);
+        rl.position.set(px, 2.5 - 0.12 + 0.05, pz + sz * 0.22);
+        g.add(rl);
+      });
     });
+    // stop lines: southbound traffic stops 4 m before the slab on its approach, northbound likewise
+    const l1 = new THREE.Mesh(lineGeo, lineMat); l1.position.set(-4.35, 0.03, 7.5);
+    const l2 = new THREE.Mesh(lineGeo, lineMat); l2.position.set(4.35, 0.03, -7.5);
+    g.add(l1, l2);
     group.add(g);
     group.userData.pads = group.userData.pads || [];
     group.userData.pads.push(g);

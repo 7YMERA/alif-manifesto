@@ -196,8 +196,11 @@ export function initApp(ManifestoScene) {
     { id: 'frustration',         year: '2026', stage: 'RapidKL 750 · 40 min', line: 'red' },
     { id: 'jam-simulator',       year: '2026', stage: 'Why widening fails',   line: 'red' },
     { id: 'highways-reimagined', year: '2027', stage: 'Fix 1 · Highways',     line: 'green' },
+    { id: 'goal-1',              year: '2027', stage: '★ Goal 1 · Bus + motorbike lane', line: 'blue', stop: 'phase-1' },
     { id: 'phase-1',             year: '2027', stage: '★ Bus + motorbike lane', line: 'blue' },
+    { id: 'goal-2',              year: '2029', stage: '★ Goal 2 · Station cities', line: 'red', stop: 'phase-2' },
     { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
+    { id: 'goal-3',              year: '2031', stage: 'Safe, not lucky',      line: 'green', stop: 'phase-3' },
     { id: 'phase-3',             year: '2031', stage: 'Fix 4 · Safe, not lucky', line: 'green' },
     { id: 'phase-4',             year: '2036', stage: '2036 · One morning',   line: 'blue' },
     { id: 'city-showcase',       year: '2036', stage: '2036 · Shared KL',     line: 'gold' }
@@ -319,7 +322,7 @@ export function initApp(ManifestoScene) {
     if (yearHudYear) yearHudYear.textContent = active.year;
     setYearHudStage(active.stage);
     if (yearHudFill) yearHudFill.style.transform = `scaleX(${Math.max(0.04, progress).toFixed(3)})`;
-    syncActiveRouteStop(active.id);
+    syncActiveRouteStop(active.stop || active.id);
   }
 
   // Timelapse Transformation Controls (2026 <-> 2036)
@@ -405,6 +408,135 @@ export function initApp(ManifestoScene) {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 
+  // ── Goal stages: full-screen 3D moments with pins and "Hold to see 2026" ─────────────────────────
+  const GOAL_PINS = {
+    lane: [
+      { label: 'Bus + motorbike lane, walled off', at: [2.4, 0.5, -60], tone: 'rail' },
+      { label: 'Cars stay in their lanes', at: [5.4, 1, -45], tone: 'off' },
+      { label: 'Bike & Ride: park, then take the bus', at: [17, 6, -56], tone: 'ok' },
+      { label: 'Separate bike lane', at: [-7.1, 0.5, -52], tone: 'ok' }
+    ],
+    station: [
+      { label: 'Grand station', at: [40, 10, -128], tone: 'rail' },
+      { label: 'Plaza, was a car park', at: [31, 1, -128], tone: 'ok' },
+      { label: 'Bus interchange, step-free', at: [38, 4, -62], tone: 'rail' },
+      { label: 'Homes & shops, 10-minute walk', at: [72, 32, -62], tone: 'ok' },
+      { label: 'Komuter every few minutes', at: [74.2, 5, -128], tone: 'rail' }
+    ],
+    crossing: [
+      { label: 'Raised zebra at street level', at: [0, 0.3, -70], tone: 'ok' },
+      { label: 'Cars wait. Every time.', at: [5.4, 1.3, -80.4], tone: 'bad' },
+      { label: 'Long green for seniors & kids', at: [-9.7, 2.6, -66], tone: 'ok' }
+    ]
+  };
+  const phoneQuery = window.matchMedia('(max-width: 720px)');
+  const goalStages = Array.from(document.querySelectorAll('.goal-stage')).map((el) => {
+    const key = el.dataset.goal;
+    const pinsEl = el.querySelector('.goal-pins');
+    const pins = (GOAL_PINS[key] || []).map((pn) => {
+      const d = document.createElement('div');
+      d.className = `sim-tag sim-tag--${pn.tone}`;
+      d.innerHTML = `<i class="sim-tag__line"></i><div class="sim-tag__box"><b></b></div>`;
+      d.querySelector('b').textContent = pn.label;
+      if (pinsEl) pinsEl.appendChild(d);
+      return { el: d, at: pn.at, shown: false, flip: false };
+    });
+    return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins };
+  });
+  // where the Before/After dock takes over: a little way into the 2036 card (the stages made the page longer)
+  let endAt = 0.86;
+  const endCard = document.getElementById('phase-4');
+  function measureStages() {
+    const sy = window.scrollY || window.pageYOffset || 0;
+    if (endCard) {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const r = endCard.getBoundingClientRect();
+      endAt = Math.min(0.97, Math.max(0.5, (r.top + sy + r.height * 0.15 - window.innerHeight * 0.3) / max));
+    }
+    goalStages.forEach((g) => {
+      g.top = g.el.getBoundingClientRect().top + sy;
+      g.h = g.el.offsetHeight;
+    });
+  }
+  window.addEventListener('resize', measureStages, { passive: true });
+  window.addEventListener('load', measureStages);
+  window.addEventListener('pageshow', measureStages);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureStages);
+
+  function updateGoalStages(scrollTop, gated) {
+    const vh = window.innerHeight;
+    for (let i = 0; i < goalStages.length; i++) {
+      const g = goalStages[i];
+      const span = Math.max(1, g.h - vh);
+      const t = gated ? 0 : Math.max(0, Math.min(1, (scrollTop - g.top) / span));
+      const active = !gated && scrollTop + vh > g.top && scrollTop < g.top + g.h;
+      g.t = t;
+      if (g.active !== active) {
+        g.active = active;
+        g.el.classList.toggle('is-active', active);
+      }
+      if (ManifestoScene && ManifestoScene.setGoalProgress) ManifestoScene.setGoalProgress(g.key, t);
+    }
+    if (!pinRaf && goalStages.some((g) => g.active)) pinRaf = requestAnimationFrame(pinLoop);
+  }
+
+  let pinRaf = 0;
+  function pinLoop() {
+    pinRaf = 0;
+    const w = window.innerWidth, h = window.innerHeight;
+    const phone = phoneQuery.matches;
+    let any = false;
+    for (let i = 0; i < goalStages.length; i++) {
+      const g = goalStages[i];
+      if (!g.active) {
+        if (g.pins.length && g.pins[0].shown) g.pins.forEach((p) => { p.shown = false; p.el.classList.remove('is-shown'); });
+        continue;
+      }
+      any = true;
+      const factor = ManifestoScene && ManifestoScene.getGoalFactor ? ManifestoScene.getGoalFactor(g.key) : 0;
+      const live = factor > 0.6 && !g.held && g.t > 0.05 && g.t < 0.97;
+      const max = phone ? 3 : g.pins.length;
+      for (let j = 0; j < g.pins.length; j++) {
+        const p = g.pins[j];
+        let show = false;
+        if (live && j < max && ManifestoScene && ManifestoScene.project) {
+          const q = ManifestoScene.project(p.at[0], p.at[1], p.at[2]);
+          show = q.ok && q.x > 28 && q.x < w - 28 && q.y > 104 && q.y < h - (phone ? 210 : 150);
+          if (show && (phone ? q.y < 250 : (q.x < 545 && q.y > h - 440))) show = false;   // keep pins off the title
+          if (show) {
+            const flip = q.x > w - (phone ? 190 : 340);
+            if (flip !== p.flip) { p.flip = flip; p.el.classList.toggle('flip', flip); }
+            p.el.style.transform = `translate3d(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px, 0)`;
+          }
+        }
+        if (show !== p.shown) { p.shown = show; p.el.classList.toggle('is-shown', show); }
+      }
+      g.el.classList.toggle('is-2036', factor > 0.5);
+    }
+    if (any) pinRaf = requestAnimationFrame(pinLoop);
+  }
+
+  // "Hold to see 2026": while pressed, that goal's scene snaps back to the 2026 state
+  goalStages.forEach((g) => {
+    const btn = g.el.querySelector('.goal-hold');
+    if (!btn) return;
+    const label = btn.querySelector('.goal-hold__label');
+    const set = (on) => {
+      if (g.held === on) return;
+      g.held = on;
+      btn.setAttribute('aria-pressed', String(on));
+      g.el.classList.toggle('is-held', on);
+      if (label) label.textContent = on ? 'Showing 2026 \u00b7 release for 2036' : 'Hold to see 2026';
+      if (ManifestoScene && ManifestoScene.setGoalHold) ManifestoScene.setGoalHold(g.key, on);
+    };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} set(true); });
+    ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, () => set(false)));
+    btn.addEventListener('blur', () => set(false));
+    btn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(true); } });
+    btn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(false); } });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+
   function updateScroll() {
     const gated = document.body.classList.contains('is-gated');
     if (gated) {
@@ -413,6 +545,7 @@ export function initApp(ManifestoScene) {
         if (ManifestoScene.setCompareRatio) ManifestoScene.setCompareRatio(null);
       }
       ManifestoAudio.setProgress(0);
+      updateGoalStages(0, true);
       if (progressBar) progressBar.style.width = '0%';
       if (scrollCue) scrollCue.classList.remove('is-shown');
       if (backToTopBtn) backToTopBtn.classList.remove('is-shown');
@@ -426,14 +559,15 @@ export function initApp(ManifestoScene) {
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const progress = Math.max(0, Math.min(1, scrollTop / maxScroll));
 
+    updateGoalStages(scrollTop, false);
     if (ManifestoScene) {
       ManifestoScene.setScrollProgress(progress);
-      if (progress < 0.84 && ManifestoScene.setCompareRatio) {
+      if (progress < endAt - 0.02 && ManifestoScene.setCompareRatio) {
         ManifestoScene.setCompareRatio(null);
       }
     }
 
-    if (progress < 0.86) {
+    if (progress < endAt) {
       const audioPretty = Math.max(0, Math.min(1, (progress - 0.25) / 0.50));
       ManifestoAudio.setProgress(audioPretty);
       updateYearHud(progress, null);
@@ -445,13 +579,13 @@ export function initApp(ManifestoScene) {
     if (yearHud) {
       const showHud = progress > 0.02;
       yearHud.classList.toggle('is-shown', showHud);
-      if (!showHud || document.body.classList.contains('is-sim') || (progress > 0.86 && window.innerWidth <= 720)) {
+      if (!showHud || document.body.classList.contains('is-sim') || (progress > endAt && window.innerWidth <= 720)) {
         closeRouteDrawer({ restoreFocus: false });
       }
     }
 
     if (compareDock) {
-      const atEnd = progress > 0.86;
+      const atEnd = progress > endAt;
       compareDock.classList.toggle('is-shown', atEnd);
       document.body.classList.toggle('is-compare', atEnd);
       if (!atEnd) {
@@ -478,6 +612,7 @@ export function initApp(ManifestoScene) {
   };
   window.addEventListener('scroll', queueUpdate, { passive: true });
   window.addEventListener('resize', queueUpdate, { passive: true });
+  measureStages();
   updateScroll();
   syncLenis();
 
@@ -520,7 +655,7 @@ export function initApp(ManifestoScene) {
     document.querySelectorAll('.rail-link').forEach((link) => {
       const prev = link.previousElementSibling;
       const next = link.nextElementSibling;
-      if (!prev || !next) return;
+      if (!prev || !next || next.classList.contains('goal-stage')) return;   // hidden: it would span a stage
       const box = link.getBoundingClientRect();
       const a = prev.getBoundingClientRect();
       const b = next.getBoundingClientRect();

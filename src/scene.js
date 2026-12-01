@@ -18,6 +18,9 @@ export function createManifestoScene() {
     return {
       setScrollProgress: () => {},
       setCompareRatio: () => {},
+      setGoalProgress: () => {},
+      setGoalHold: () => {},
+      getGoalFactor: () => 0,
       triggerBusDeparture: () => {}
     };
   }
@@ -910,11 +913,12 @@ export function createManifestoScene() {
     loadGLB('./assets/models/kl_station_old.glb'),
     loadGLB('./assets/models/kl_station_grand.glb'),
     loadGLB('./assets/models/kl_tod_blocks.glb'),
-    loadGLB('./assets/models/kl_bus_interchange.glb')
+    loadGLB('./assets/models/kl_bus_interchange.glb'),
+    loadGLB('./assets/models/kl_pedestrians.glb')
   ]).then(([
     busScene, lrtScene, sedanScene, shelterScene, viaductScene,
     treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene, bikeScene, hubScene, cycleScene,
-    stOldScene, stGrandScene, stTodScene, stInterScene
+    stOldScene, stGrandScene, stTodScene, stInterScene, pedScene
   ]) => {
     if (lrtScene) {
       trainCoaches.forEach((coach) => {
@@ -1249,6 +1253,9 @@ export function createManifestoScene() {
       world.add(plaza);
       sharedPlaza = plaza;
     }
+
+    if (pedScene) placePedestrians(pedScene);
+    buildTrafficLists();
   });
 
   // =========================================================================
@@ -1256,6 +1263,122 @@ export function createManifestoScene() {
   // =========================================================================
 
   // Camera path, gaze highlights and field of view live in src/camera/path.js (checked by tools/check-city.mjs).
+
+  // ── Goal stages (full-screen 3D moments driven by src/app.js) ─────────────────────────────────────
+  const GOAL_KEYS = ['lane', 'station', 'crossing'];
+  const goalT = [0, 0, 0];            // stage progress 0..1
+  const goalHold = [false, false, false];   // "Hold to see 2026"
+  const goalBlend = [0, 0, 0];
+  const GOAL_POS = [new THREE.Vector3(-6, 11, -18), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-2, 9.5, -54)];
+  const GOAL_LOOK = [new THREE.Vector3(3, 0, -78), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0.3, -72)];
+  const GOAL_PULL = [0.25, 0.25, 0];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
+  const tmpGoalPos = new THREE.Vector3();
+  const tmpGoalLook = new THREE.Vector3();
+  const tmpGoalDir = new THREE.Vector3();
+  let crossFactor = 0;
+  let crossStopWas = false;
+
+  // ── Pedestrians: the raised zebra at z -70 and the Goal 2 plaza ──────────────────────────────────────
+  const crossPeds = [];   // walking across the zebra along x
+  const platPeds = [];    // strolling on the station plaza along z
+  const PED_CROSS_Z = -70;
+  const PED_NAMES = ['Ped_Grandmother', 'Ped_Child', 'Ped_Student', 'Ped_Worker', 'Ped_Wheelchair', 'Ped_Parent_Stroller'];
+  function placePedestrians(gltfScene) {
+    const mk = (name) => {
+      const src = gltfScene.getObjectByName(name);
+      if (!src) return null;
+      const o = src.clone(true);
+      o.position.set(0, 0, 0);
+      o.rotation.set(0, 0, 0);
+      o.scale.setScalar(0.001);
+      o.visible = false;
+      o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      world.add(o);
+      return o;
+    };
+    // [name, direction along x, z, start x] - grandmother + child side by side, wheelchair user, two more
+    [
+      ['Ped_Grandmother', 1, -68.6, -3.0], ['Ped_Child', 1, -69.5, -3.0],
+      ['Ped_Wheelchair', -1, -70.9, 3.5], ['Ped_Student', -1, -72.2, 7.5],
+      ['Ped_Worker', 1, -71.6, -7.5]
+    ].forEach(([n, dir, z, x0]) => {
+      const o = mk(n);
+      if (o) crossPeds.push({ obj: o, dir, z, x0, x: x0 });
+    });
+    // plaza strollers (z range of the plaza, x between the tree rows)
+    [
+      ['Ped_Parent_Stroller', 1, 29.4, -112], ['Ped_Grandmother', -1, 33.2, -120], ['Ped_Student', 1, 33.0, -131],
+      ['Ped_Worker', -1, 29.2, -138], ['Ped_Child', 1, 30.6, -146], ['Ped_Wheelchair', -1, 31.8, -108]
+    ].forEach(([n, dir, x, z0]) => {
+      const o = mk(n);
+      if (o) { o.position.set(x, 0.1, z0); platPeds.push({ obj: o, dir, z: z0 }); }
+    });
+  }
+
+  // ── Traffic that stops for pedestrians at the raised zebra (crossFactor) ─────────────────────────────
+  const STOP_LINE_SOUTH = -62.5;   // traffic moving -z stops here (4 m before the slab edge at -66.5)
+  const STOP_LINE_NORTH = -77.5;   // traffic moving +z stops here (4 m before the slab edge at -73.5)
+  const trafficLanes = [];         // arrays of vehicles that share a lane
+  function buildTrafficLists() {
+    trafficLanes.length = 0;
+    const cars = [-5.4, 5.4].map((lx) => jamCars.filter((c) => Math.abs(c.position.x - lx) < 0.5));
+    cars.forEach((a) => { a.forEach((c) => { c.userData.half = 2.15; }); trafficLanes.push(a); });
+    [-1, 1].forEach((dir) => {
+      const grp = [];
+      if (dir < 0) { heroBus.userData.half = 5.9; grp.push(heroBus); }
+      corridorBuses.forEach((b) => { if (b.userData.dir === dir) { b.userData.half = 5.8; grp.push(b); } });
+      laneBikes.forEach((b) => { if (b.userData.dir === dir) { b.userData.half = 1.0; grp.push(b); } });
+      trafficLanes.push(grp);
+      const cy = cyclists.filter((c) => c.userData.dir === dir);
+      cy.forEach((c) => { c.userData.half = 0.9; });
+      trafficLanes.push(cy);
+    });
+  }
+  function sortFrontFirst(a, b) { return b.userData.prog - a.userData.prog; }
+  /** Once, when the stop begins: shuffle each lane's vehicles back so nothing overlaps in the queue. */
+  function respaceLanes() {
+    trafficLanes.forEach((lane) => {
+      const d = lane.length && lane[0].userData.dir;
+      const vis = lane.filter((v) => v.visible);
+      if (reducedMotion) {   // nothing will drive on, so anything sitting on the zebra is placed behind its stop line
+        vis.forEach((v) => {
+          const front = v.position.z + d * v.userData.half, rear = v.position.z - d * v.userData.half;
+          const lo = Math.min(front, rear), hi = Math.max(front, rear);
+          if (hi > -74.5 && lo < -65.5) v.position.z = d < 0 ? STOP_LINE_SOUTH + v.userData.half + 0.3 : STOP_LINE_NORTH - v.userData.half - 0.3;
+        });
+      }
+      vis.forEach((v) => { v.userData.prog = d * v.position.z; });
+      vis.sort(sortFrontFirst);
+      for (let i = 1; i < vis.length; i++) {
+        const lead = vis[i - 1], v = vis[i];
+        const maxProg = lead.userData.prog - (lead.userData.half + v.userData.half + 1.4);
+        if (v.userData.prog > maxProg) { v.userData.prog = maxProg; v.position.z = d * maxProg; }
+      }
+    });
+  }
+  /** Moves one vehicle forward by up to `want` metres: brakes for the stop line and keeps clear of the one ahead. */
+  function crossAdvance(v, d, want, lane, stopping, instant) {
+    const half = v.userData.half;
+    let dist = want;
+    if (stopping) {
+      const front = v.position.z + d * half;
+      const rem = d < 0 ? front - STOP_LINE_SOUTH : STOP_LINE_NORTH - front;   // metres to the line (negative: already past it)
+      if (rem >= -0.5) {
+        if (instant) dist = 300;
+        else dist *= Math.max(0.06, Math.min(1, rem / 16));
+        dist = Math.min(dist, Math.max(0, rem));
+        for (let i = 0; i < lane.length; i++) {
+          const o = lane[i];
+          if (o === v || !o.visible) continue;
+          const ahead = (o.position.z - v.position.z) * d;
+          if (ahead <= 0) continue;
+          const gap = ahead - half - o.userData.half - 1.2;
+          if (gap < dist) dist = gap > 0 ? gap : 0;
+        }
+      }
+    }
+    v.position.z += d * dist;
+  }
 
   let scrollProgress = 0;
   let smoothScroll = 0;
@@ -1324,6 +1447,19 @@ export function createManifestoScene() {
     },
     setCompareRatio(val) {
       compareRatio = val === null ? null : clamp(val, 0, 1);
+    },
+    /** Progress 0..1 through a goal stage ('lane' | 'station' | 'crossing'), from src/app.js. */
+    setGoalProgress(key, t) {
+      const i = GOAL_KEYS.indexOf(key);
+      if (i >= 0) goalT[i] = clamp(t, 0, 1);
+    },
+    /** "Hold to see 2026": forces that goal back to its 2026 state while held. */
+    setGoalHold(key, on) {
+      const i = GOAL_KEYS.indexOf(key);
+      if (i >= 0) goalHold[i] = !!on;
+    },
+    getGoalFactor(key) {
+      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : 0;
     },
     /** Screen position of a world point, for HUD labels pinned to things in the city. */
     project(x, y, z) {
@@ -1504,13 +1640,21 @@ export function createManifestoScene() {
     greenFactor = lerp(greenFactor, targetGreen, damp);
     morphFactor = lerp(morphFactor, targetMorph, damp);
     prettyFactor = lerp(prettyFactor, targetPretty, damp);
-    const targetLane = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.36, 0.46, s));
+    // Goal stages (src/app.js): each goal builds as its full-screen stage scrolls by; "Hold to see 2026" forces it back.
+    const targetLane = lockedIntro || goalHold[0] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.55, goalT[0]));
     laneFactor = lerp(laneFactor, targetLane, damp);
     busMotoLane.setFactor(laneFactor);
-    const targetHub = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.40, 0.50, s));
-    hubFactor = lerp(hubFactor, targetHub, damp);
-    const targetStation = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.46, 0.58, s));
+    hubFactor = smoothstep(0.30, 0.75, laneFactor);   // Bike & Ride follows the lane
+    const targetStation = lockedIntro || goalHold[1] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[1]));
     stationFactor = lerp(stationFactor, targetStation, damp);
+    const targetCross = lockedIntro || goalHold[2] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.55, goalT[2]));
+    crossFactor = lerp(crossFactor, targetCross, damp);
+    // the raised zebra: traffic stops for people (crossFactor), with a respace once so the queue never overlaps
+    const stopMode = crossFactor > 0.45;
+    const needRespace = stopMode && !crossStopWas;
+    crossStopWas = stopMode;
+    const crossKeep = smoothstep(0.1, 0.4, crossFactor);
+    const instant = reducedMotion;
     if (stationDistrict) stationDistrict.update(stationFactor);
     stationShopFade = 1 - smoothstep(0.4, 0.8, stationFactor);
 
@@ -1572,14 +1716,16 @@ export function createManifestoScene() {
       cy.visible = cycleVis > 0.04;
       if (cy.visible) {
         cy.scale.setScalar(cycleVis);
-        cy.position.z += cy.userData.dir * 5.5 * dt * speedMult;
+        const cl = trafficLanes[cy.userData.dir < 0 ? 3 : 5];
+        if (cl) crossAdvance(cy, cy.userData.dir, 5.5 * dt * speedMult, cl, stopMode, instant);
+        else cy.position.z += cy.userData.dir * 5.5 * dt * speedMult;
         if (cy.position.z > 58) cy.position.z -= CYCLE_PERIOD;
         if (cy.position.z < -245) cy.position.z += CYCLE_PERIOD;
       } else if (cycleVis <= 0.001) {
         cy.position.z = cy.userData.z0;
       }
     });
-    raisedCrossings.setGrowth(smoothstep(0.35, 0.65, morphFactor));
+    raisedCrossings.setGrowth(smoothstep(0.05, 0.45, crossFactor));
 
     const shelterGrowth = smoothstep(0.20, 0.58, morphFactor);
     busShelters.forEach((sh) => {
@@ -1605,24 +1751,30 @@ export function createManifestoScene() {
     // outer car lanes crawl while the walled lane flows; they free up once the street has transformed
     const crawl = ratio !== null ? lerp(0.12, 1, ratio) : lerp(0.12, 1, smoothstep(0.55, 0.75, s));
     const laneVanish = 1 - smoothstep(0.1, 0.5, laneFactor);
-    jamCars.forEach((car) => {
+    for (let ci = 0; ci < jamCars.length; ci++) {
+      const car = jamCars[ci];
       let carVis = car.userData.keepIn2036 ? 1 : clamp(1 - morphFactor * 1.4, 0.001, 1);
       if (car.userData.inLane) carVis = Math.max(0.001, carVis * laneVanish);
+      else if (car.userData.rank < 0.55) carVis = Math.max(carVis, crossKeep);   // a queue worth stopping
       car.scale.setScalar(carVis);
       car.visible = carVis > 0.03 && car.userData.rank >= deadGround; // flyovers exist: nobody uses the regular roads
-      if (car.visible && trafficFlow > 0.02) {
-        car.position.z += car.userData.dir * car.userData.speed * 2.4 * trafficFlow * crawl * dt * speedMult;
+      if (car.visible && (trafficFlow > 0.02 || stopMode)) {
+        const d = car.userData.dir;
+        const want = car.userData.speed * 2.4 * Math.max(trafficFlow, stopMode ? 1 : 0) * crawl * dt * speedMult;
+        if (!car.userData.inLane && trafficLanes.length) crossAdvance(car, d, want, trafficLanes[d < 0 ? 0 : 1], stopMode, instant);
+        else car.position.z += d * want;
         if (car.position.z < -245) car.position.z = 58;
         if (car.position.z > 58) car.position.z = -245;
       }
-    });
+    }
 
     // Walled lane: hero bus, corridor buses and motorbikes share one speed per side so they never overlap.
     const laneOn = laneFactor > 0.01;
     const laneStep = 15 * smoothstep(0.05, 0.5, laneFactor) * dt * speedMult;
+    const laneL = trafficLanes[2], laneR = trafficLanes[4];
     if (laneOn) {
       heroBus.position.x = -2.4;
-      heroBus.position.z -= laneStep;
+      if (laneL) crossAdvance(heroBus, -1, laneStep, laneL, stopMode, instant); else heroBus.position.z -= laneStep;
       if (heroBus.position.z < -245) heroBus.position.z += LANE_PERIOD;
     } else if (morphFactor < 0.22) {
       heroBus.position.set(-2.4, 0.12, 48.5);
@@ -1638,7 +1790,8 @@ export function createManifestoScene() {
       if (eb.visible) {
         eb.scale.setScalar(extraBusScale);
         if (laneOn) {
-          eb.position.z += eb.userData.dir * laneStep;
+          const ln = eb.userData.dir < 0 ? laneL : laneR;
+          if (ln) crossAdvance(eb, eb.userData.dir, laneStep, ln, stopMode, instant); else eb.position.z += eb.userData.dir * laneStep;
           if (eb.position.z > 64) eb.position.z -= LANE_PERIOD;
           if (eb.position.z < -245) eb.position.z += LANE_PERIOD;
         } else {
@@ -1655,13 +1808,43 @@ export function createManifestoScene() {
       bk.visible = laneVis > 0.04;
       if (bk.visible) {
         bk.scale.setScalar(laneVis);
-        bk.position.z += bk.userData.dir * laneStep;
+        const ln = bk.userData.dir < 0 ? laneL : laneR;
+        if (ln) crossAdvance(bk, bk.userData.dir, laneStep, ln, stopMode, instant); else bk.position.z += bk.userData.dir * laneStep;
         if (bk.position.z > 64) bk.position.z -= LANE_PERIOD;
         if (bk.position.z < -245) bk.position.z += LANE_PERIOD;
       } else if (!laneOn) {
         bk.position.z = bk.userData.z0;
       }
     });
+
+    if (needRespace) respaceLanes();   // after this frame's visibility, so every queued vehicle is counted
+
+    // pedestrians on the zebra (crossFactor) and on the station plaza (stationFactor)
+    const pedVis = smoothstep(0.45, 0.6, crossFactor);
+    for (let pi = 0; pi < crossPeds.length; pi++) {
+      const p = crossPeds[pi];
+      p.obj.visible = pedVis > 0.02;
+      if (!p.obj.visible) { p.x = p.x0; continue; }
+      p.x += p.dir * 1.1 * dt * speedMult;
+      if (p.x > 9.2) p.x -= 18.4;
+      if (p.x < -9.2) p.x += 18.4;
+      const edge = clamp((9.2 - Math.abs(p.x)) / 1.6, 0, 1);
+      p.obj.scale.setScalar(Math.max(0.001, pedVis * edge));
+      p.obj.position.set(p.x, 0.24 + Math.abs(Math.sin(elapsed * 7 + pi)) * 0.025 * speedMult, p.z);
+      p.obj.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    }
+    const platVis = smoothstep(0.7, 0.85, stationFactor);
+    for (let pi = 0; pi < platPeds.length; pi++) {
+      const p = platPeds[pi];
+      p.obj.visible = platVis > 0.02;
+      if (!p.obj.visible) continue;
+      p.z += p.dir * 0.6 * dt * speedMult;
+      if (p.z > -104) p.z = -150;
+      if (p.z < -150) p.z = -104;
+      p.obj.scale.setScalar(Math.max(0.001, platVis));
+      p.obj.position.z = p.z;
+      p.obj.rotation.y = p.dir > 0 ? 0 : Math.PI;
+    }
 
     const railLift = smoothstep(0.20, 0.64, morphFactor);
     railGroup.visible = railLift > 0.02;
@@ -1693,6 +1876,24 @@ export function createManifestoScene() {
     if (simBlend > 0.002) {
       tmpPos.lerp(simPos, simBlend);
       tmpLook.lerp(simLook, simBlend);
+    }
+    // goal stages: a calm glide from the path into each goal's own shot and back out
+    const goalRate = reducedMotion ? 1 : 1 - Math.exp(-2.2 * wallDt);
+    for (let gi = 0; gi < 3; gi++) {
+      const want = !lockedIntro && !simOn && goalT[gi] > 0.04 && goalT[gi] < 0.96 ? 1 : 0;
+      goalBlend[gi] = lerp(goalBlend[gi], want, goalRate);
+      if (goalBlend[gi] > 0.002) {
+        tmpGoalPos.copy(GOAL_POS[gi]);
+        tmpGoalLook.copy(GOAL_LOOK[gi]);
+        if (camera.aspect < 0.85) {   // portrait: pull back a quarter along the view and lift so it frames
+          tmpGoalDir.subVectors(tmpGoalLook, tmpGoalPos);
+          tmpGoalPos.addScaledVector(tmpGoalDir, -GOAL_PULL[gi]);
+          tmpGoalPos.y += 4;
+        }
+        const k = smoothstep(0, 1, goalBlend[gi]);
+        tmpPos.lerp(tmpGoalPos, k);
+        tmpLook.lerp(tmpGoalLook, k);
+      }
     }
 
     if (introState === 'waiting') {
