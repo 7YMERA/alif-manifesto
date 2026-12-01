@@ -880,6 +880,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const coveredWalkways = [];
   const jejantasBridges = [];
   const jejantasMats = [];
+  const bridgeHangers = [];
+  let hangersHidden = false;
   const JEJANTAS_GRIME = new THREE.Color(0x4f4b44);
   const JEJANTAS_CLEAN = new THREE.Color(0xe8e4da);
   let jejantasApplied = -1;
@@ -1002,19 +1004,24 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         });
       }
     }
-    const canopyCols = [0xd92332, 0x0047ab, 0xffb259, 0x0e7c59];
+    const canopyCols = [0x0047ab, 0x0e7c59, 0xffb259, 0xd92332, 0xd6cbb8];
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, toneMapped: false });
+    lampMat.color.multiplyScalar(1.7);
+    const lampGeo = new THREE.BoxGeometry(0.5, 0.12, 0.5);
     const tableMat = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.75 });
     const postMat = new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: 0.6 });
     const tableGeo = new THREE.BoxGeometry(1.7, 0.95, 0.8); tableGeo.translate(0, 0.475, 0);
     const postGeo = new THREE.BoxGeometry(0.07, 2.3, 0.07); postGeo.translate(0, 1.15, 0);
     const canopyGeo = new THREE.BoxGeometry(2.4, 0.1, 1.9);
-    [-26, -50, -62, -82, -98, -118, -140, -162].forEach((z, i) => {
+    [-24, -38, -52, -66, -80, -94, -110, -126].forEach((z, i) => {
       const g = new THREE.Group();
+      g.scale.setScalar(1.45);
       g.position.set(i % 2 ? -19.2 : -13.8, 0.1, z);
       g.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2;
       const table = new THREE.Mesh(tableGeo, tableMat); table.castShadow = true;
-      const canopy = new THREE.Mesh(canopyGeo, new THREE.MeshStandardMaterial({ color: canopyCols[i % 4], roughness: 0.7 }));
+      const canopy = new THREE.Mesh(canopyGeo, new THREE.MeshStandardMaterial({ color: canopyCols[i % 5], roughness: 0.7 }));
       canopy.position.y = 2.35; canopy.castShadow = true;
+      const lamp = new THREE.Mesh(lampGeo, lampMat); lamp.position.y = 2.22; g.add(lamp);
       [[-1.05, -0.8], [1.05, -0.8], [-1.05, 0.8], [1.05, 0.8]].forEach(([px, pz]) => { const p = new THREE.Mesh(postGeo, postMat); p.position.set(px, 0, pz); g.add(p); });
       g.add(table, canopy);
       promenade.add(g);
@@ -1028,7 +1035,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
     if (pedScene) {
       const names = ['Ped_Student', 'Ped_Worker', 'Ped_Grandmother', 'Ped_Child', 'Ped_Parent_Stroller', 'Ped_Wheelchair'];
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 16; i++) {
         const o = clonePed(pedScene, names[i % names.length]);
         if (!o) continue;
         promPeds.push({ obj: o, kind: 'walk', z0: -22 - i * 11, dir: i % 2 ? 1 : -1, x: -16.5 + (((i * 0.43) % 1) - 0.5) * 5.2, ph: (i * 0.137) % 1 });
@@ -1437,6 +1444,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const seen = new Map();
       jejantasBridges.forEach((jb) => jb.traverse((o) => {
         if (!o.isMesh) return;
+        if (/Crown|Vine|Bloom/.test(o.name)) bridgeHangers.push(o);   // the dangling greenery hides while the what-if street is shown
         const swap = (m) => {
           if (!m || !m.isMeshStandardMaterial) return m;
           if (!seen.has(m)) {
@@ -1539,16 +1547,18 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(32, 44, 92),                       // widen: the simulator camera takes over (see simBlend)
     new THREE.Vector3(-1.5, 6.6, -57),                    // highways: close 3/4 view of the elevated deck and piers
     new THREE.Vector3(9.0, 2.4, -25),                     // stops: low, sidewalk-height 3/4 view of the z -36 stop
-    new THREE.Vector3(11.8, 7.4, -23),                    // bridges: 3/4 view of the z -46 footbridge from the sidewalk side
+    new THREE.Vector3(3, 8, -21),                         // bridges: 3/4 view of the z -46 footbridge from the sidewalk side
     new THREE.Vector3(-7.6, 2.8, -45),                    // jalan: along the green bike lane
     new THREE.Vector3(-7.5, 4.6, -12)];                   // skyline: slightly low 3/4 view along the corridor
   const GOAL_LOOK = [new THREE.Vector3(3, 0, -78), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0, -76), new THREE.Vector3(-114, 0, 36),
     new THREE.Vector3(-12, 20, -55),
     new THREE.Vector3(-17, 6.2, -112),
     new THREE.Vector3(10.6, 1.3, -38),
-    new THREE.Vector3(0, 4.6, -46),
+    new THREE.Vector3(7, 3.8, -47),
     new THREE.Vector3(-9.8, 1.4, -80),
     new THREE.Vector3(-19, 5.2, -82)];
+  const SKY_END_POS = new THREE.Vector3(-9.8, 2.6, -16);
+  const SKY_END_LOOK = new THREE.Vector3(-21, 4.2, -70);
   const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
   const tmpGoalLook = new THREE.Vector3();
@@ -1847,7 +1857,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     // the highway only turns green once its own chapter (47-52%) arrives.
     const targetGreen = lockedIntro || goalHold[5] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[5]));   // the #stage-highways stage greens the highway
     const targetMorph = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.30, 0.80, s));
-    const targetPretty = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.30, 0.82, s));
+    // stage-local lift for the 'what if' stage: sky, fog and light lean toward the 2036 look, then return to normal
+    const skyPretty = (lockedIntro || ratio !== null || goalHold[9]) ? 0 : 0.85 * smoothstep(0.1, 0.6, goalT[9]) * (1 - smoothstep(0.97, 1.0, goalT[9]));
+    const targetPretty = lockedIntro ? 0 : (ratio !== null ? ratio : Math.max(smoothstep(0.30, 0.82, s), skyPretty));
 
     // Induced-demand stack: each bypass rises, opens, then floods with traffic.
     const jamMode = simOn && !simRail;
@@ -1898,7 +1910,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (widenT !== prevWiden) sunLight.shadow.needsUpdate = true;
 
     // Consequences of the flyovers: regular roads empty out and the shoplots beside them die.
-    const wantDeadGround = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.6 : 0) : (spagStage ? 1 - neverBuiltFactor : 0);
+    const wantDeadGround = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.6 : 0) : (spagStage ? 1 - 0.12 * neverBuiltFactor : 0);
     const wantShopDead = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.5 : 0) : (spagStage ? 1 - neverBuiltFactor : 0);
     const deathRate = reducedMotion ? 1 : 1 - Math.exp(-0.9 * wallDt);
     deadGround = lerp(deadGround, wantDeadGround, deathRate);
@@ -2002,6 +2014,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       }
       highwayGroup.visible = gk < 0.97;
     }
+    if (hangersHidden !== spagStage) {
+      hangersHidden = spagStage;
+      for (let hi = 0; hi < bridgeHangers.length; hi++) bridgeHangers[hi].visible = !hangersHidden;
+    }
     const vScale = Math.max(0.001, greenFactor);
     viaductModules.forEach((mod) => {
       mod.visible = greenFactor > 0.02 && neverBuiltFactor < 0.97;
@@ -2035,7 +2051,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       h.visible = hubFactor > 0.02;
       if (h.visible) { h.scale.set(1, Math.max(0.001, hubFactor), 1); }
     });
-    const cycleVis = smoothstep(0.45, 0.62, morphFactor);
+    const skyLife = smoothstep(0.5, 0.9, neverBuiltFactor);   // light flow, buses and cyclists in the 'what if' street
+    const cycleVis = Math.max(smoothstep(0.45, 0.62, morphFactor), skyLife);
     cyclists.forEach((cy) => {
       cy.visible = cycleVis > 0.04;
       if (cy.visible) {
@@ -2058,8 +2075,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     });
 
     const treeGrowth = smoothstep(0.16, 0.65, morphFactor);
+    const bridgeStage = goalT[7] > 0.04 && goalT[7] < 0.96;
     treeClusters.forEach((tr) => {
-      tr.visible = treeGrowth > 0.02;
+      tr.visible = treeGrowth > 0.02 && !(bridgeStage && tr.position.z < -16 && tr.position.z > -64);
       if (tr.visible) tr.scale.setScalar(Math.max(0.001, treeGrowth));
     });
 
@@ -2123,7 +2141,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
 
     const laneVis = smoothstep(0.15, 0.7, laneFactor);
-    const extraBusScale = Math.max(smoothstep(0.20, 0.58, morphFactor), laneVis);
+    const extraBusScale = Math.max(smoothstep(0.20, 0.58, morphFactor), laneVis, skyLife);
     corridorBuses.forEach((eb) => {
       eb.visible = extraBusScale > 0.04;
       if (eb.visible) {
@@ -2338,6 +2356,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           tmpGoalDir.subVectors(tmpGoalLook, tmpGoalPos);
           tmpGoalPos.addScaledVector(tmpGoalDir, -GOAL_PULL[gi]);
           tmpGoalPos.y += 4;
+        }
+        if (gi === 9) {   // the what-if camera drifts from the spaghetti to the promenade where the deck stood
+          tmpGoalPos.lerp(SKY_END_POS, neverBuiltFactor);
+          tmpGoalLook.lerp(SKY_END_LOOK, neverBuiltFactor);
         }
         const k = smoothstep(0, 1, goalBlend[gi]);
         tmpPos.lerp(tmpGoalPos, k);
