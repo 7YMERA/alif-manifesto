@@ -44,7 +44,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 ### The three signature goals (they must be impossible to miss)
 1. **One lane for buses & motorbikes.**
-   - The idea: a walled, shared lane out of car traffic, extending the Federal Highway motorcycle-lane idea. The real aim is that nobody is *forced* to ride a motorbike.
+   - The idea (owner's design, Phase 2): Malaysia drives on the LEFT, so the bus + motorbike lane is the **leftmost (outermost) lane of each direction**, like the Federal Highway's motorcycle lane but widened to 4.5 m so buses fit. Motorbikes pass a slow or stopped bus inside the lane. At every stop the bus curves into a 3.2 m **bay** cut into the verge, right in front of homes, dwells ~4 s and rejoins. The cross-section lives ONLY in `src/city/layout.js` (`CROSS`, `X`, `STOPS`, `bikeTrackX`); never hard-code lane x values. The real aim is that nobody is *forced* to ride a motorbike.
    - Includes Dutch-style **Bike & Ride** parking (bikes first, a separate motorbike bay) and separate protected bike lanes.
 2. **A city around every station, not a highway.**
    - Grand stations: a modern tropical roof plus white heritage arches.

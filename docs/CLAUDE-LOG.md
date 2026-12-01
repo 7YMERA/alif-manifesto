@@ -2,6 +2,18 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Phase 2: the leftmost bus + motorbike lane, bus bays, homes
+
+- **One cross-section** in `src/city/layout.js` (`CROSS`, `X`, `STOPS`, `bayAt`, `bikeTrackX`), per direction from the median: 1.0 m median kerb, 2 x 3.3 m car lanes, 0.4 m separator, **4.5 m bus + motorbike lane (outermost = leftmost for the driver)**, then 2.2 m raised bike track and 4 m kaki lima; at stops a 3.2 m bay is cut into the verge and the bike track and kaki lima step out behind it. Road slab, lane paint, kerbs, posts, road text, verge, bike track ribbon, bays, crossing slab/zebra/signals/stop lines, shelters, poles, boards, hubs and the cars' lane x all derive from it. Left-hand traffic checked: -z traffic on the -x side everywhere.
+- 2026 has car lanes in all three lanes per side; in 2036 the outer one becomes the cobalt bus lane (cars in it vanish as before). The hero bus now stands in the outer lane.
+- **Bus bays:** `stepLaneBus` (scene.js) gives every lane bus a state machine: slow down inside 24 m of a stop, curve into the bay, dwell 4 s (scaled to scene speed), rejoin only when the lane behind is clear; one bus per bay; buses never overlap (gap rule between buses sharing lateral space). Motorbikes ride either side of the lane centre (+-1.75 m), so they pass a bus in the lane or one in its bay. Bike-track cyclists follow the track's jog behind each bay.
+- **Stops:** 4 per direction at z -30, -122, -163, -208 (clear of cross streets, the footbridges at -46/-142 and the raised zebra at -70). Shelter, 2026 pole-and-puddle, arrival board and waiting people derive from `STOPS`.
+- **Shophouses cut roughly in half** (16 -> 10 rows; the rest make way for the Bike & Ride hubs and homes). **Homes** (`src/city/homes.js`, two instanced draws) stand behind the stops, except at the station plaza. Bike & Ride hubs moved to x 22, z 16 / -64.
+- Copy: Goal 1 stage sub and the `#phase-1` paragraph now describe the Federal Highway style lane; pins re-anchored; Goal 1 camera now looks at the right-hand bay.
+- Phase 1 follow-up: the background blocks now vary (calm palette of whites, sandstone, clay, muted greens and blues, rare cobalt; heights 12-45 m with a few towers; a darker warm roof per block; per-block window tone), still ONE instanced draw call.
+- Not done: the optional underpass at the z -96 cross street; the old highway deck (x -16.5) and LRT viaduct (x 17.8) stay where they were, so their piers stand in the new verge.
+- Perf after Phase 2 (1440x900): opening 240 calls / 440k tris, goal 1 291 / 547k, goal 2 161 / 200k, goal 3 194 / 143k, finale 146 / 174k; phone finale 101 / 117k.
+
 ## 2026-12-01 · Phase 1 of the owner's "lighter, straighter city": performance, ground, straight road, fewer buildings
 
 Owner feedback: "the lag is crazy", "the ground is like a stretched ground.png", "remove buildings, leave just the Twin Towers on the right, extend the road straight". Owner decision (overrides the old rule): KLCC is the ONLY landmark; Menara KL, Merdeka 118, Exchange 106 / TRX, Bukit Nanas and the real-KL OSM city are removed.

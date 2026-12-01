@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CROSS, X } from './layout.js';
 
 /**
  * Fix 2 in 3D: the centre bus lanes become a walled "BAS & MOTOSIKAL" lane (low concrete kerbs,
@@ -11,6 +12,7 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+// Dimensions all come from CROSS / X in layout.js (the leftmost lane of each direction is the bus + motorbike lane).
 export const LANE_Z_MAX = 60;
 export const LANE_Z_MIN = -240;
 export const CROSS_STREETS = [-12, -96, -182];
@@ -81,7 +83,7 @@ export function createBusMotoLane() {
   const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.9 });
   const kerbs = new THREE.Group();
   group.add(kerbs);
-  [[-3.95, 0.30], [3.95, 0.30], [0, 0.5]].forEach(([x, w]) => {
+  [[-X.kerbC, CROSS.kerb], [X.kerbC, CROSS.kerb], [0, CROSS.median]].forEach(([x, w]) => {
     segs.forEach(([a, b]) => {
       const geo = new THREE.BoxGeometry(w, 0.32, a - b);
       geo.translate(0, 0.16, 0);
@@ -97,7 +99,7 @@ export function createBusMotoLane() {
   segs.forEach(([a, b]) => {
     for (let z = Math.floor(a / 6) * 6; z >= b + 0.5; z -= 6) {
       if (z > a - 0.5) continue;
-      postPos.push(-3.95, z, 3.95, z);
+      postPos.push(-X.kerbC, z, X.kerbC, z);
     }
   });
   const postGeo = new THREE.BoxGeometry(0.12, 0.62, 0.12);
@@ -117,13 +119,13 @@ export function createBusMotoLane() {
     map: decalTexture(), transparent: true, opacity: 0, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
   });
-  const decalGeo = new THREE.PlaneGeometry(2.5, 5.0);
+  const decalGeo = new THREE.PlaneGeometry(3.4, 6.8);
   const decals = new THREE.Group();
   decals.position.y = 0.15 - 0.12;
   group.add(decals);
   for (let z = 40; z > LANE_Z_MIN; z -= 36) {
     if (gaps.some(([c, h]) => Math.abs(z - c) < h + 3.5)) continue;
-    [-2.4, 2.4].forEach((x) => {
+    [-X.busC, X.busC].forEach((x) => {
       const d = new THREE.Mesh(decalGeo, decalMat);
       d.rotation.set(-Math.PI / 2, 0, x < 0 ? 0 : Math.PI);   // text reads along each lane's direction of travel
       d.position.set(x, 0, z);
@@ -152,9 +154,9 @@ export function createRaisedCrossings() {
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x2b2f35, roughness: 0.6, metalness: 0.3 });
   const greenMat = new THREE.MeshBasicMaterial({ color: 0x3dff8a });
   greenMat.color.multiplyScalar(1.6);                       // glow through the bloom
-  const slabGeo = new THREE.BoxGeometry(18, 0.12, 7);
+  const slabGeo = new THREE.BoxGeometry(X.busOuter * 2, 0.12, 7);
   slabGeo.translate(0, 0.06, 0);
-  const barGeo = new THREE.BoxGeometry(0.75, 0.03, 5.6);
+  const barGeo = new THREE.BoxGeometry(0.8, 0.03, 5.6);
   barGeo.translate(0, 0.12 + 0.015, 0);
   const poleGeo = new THREE.BoxGeometry(0.12, 2.5, 0.12);
   poleGeo.translate(0, 1.25 + 0.12, 0);
@@ -165,7 +167,7 @@ export function createRaisedCrossings() {
   redMat.color.multiplyScalar(1.5);                           // car signal: red while people cross
   const redGeo = new THREE.BoxGeometry(0.2, 0.2, 0.04);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const lineGeo = new THREE.BoxGeometry(7.9, 0.02, 0.4);
+  const lineGeo = new THREE.BoxGeometry(X.busOuter - X.carInner, 0.02, 0.4);
   const m4 = new THREE.Matrix4();
 
   RAISED_CROSSINGS.forEach((zc) => {
@@ -174,15 +176,16 @@ export function createRaisedCrossings() {
     const slab = new THREE.Mesh(slabGeo, slabMat);
     slab.receiveShadow = true;
     g.add(slab);
-    const bars = new THREE.InstancedMesh(barGeo, barMat, 13);
-    for (let i = 0; i < 13; i++) {
-      m4.makeTranslation(-8.4 + i * 1.4, 0, 0);
+    const nBars = 17;
+    const bars = new THREE.InstancedMesh(barGeo, barMat, nBars);
+    for (let i = 0; i < nBars; i++) {
+      m4.makeTranslation(-11.2 + i * 1.4, 0, 0);
       bars.setMatrixAt(i, m4);
     }
     bars.instanceMatrix.needsUpdate = true;
     g.add(bars);
     [-1, 1].forEach((sx) => {
-      const px = sx * 9.7, pz = 3.9;
+      const px = sx * (X.walkIn + 0.4), pz = 3.9;      // signals stand on the verge at the edge of the bike track
       const pole = new THREE.Mesh(poleGeo, poleMat);
       pole.position.set(px, -0.12, pz);
       const head = new THREE.Mesh(headGeo, poleMat);
@@ -197,8 +200,8 @@ export function createRaisedCrossings() {
       });
     });
     // stop lines: southbound traffic stops 4 m before the slab on its approach, northbound likewise
-    const l1 = new THREE.Mesh(lineGeo, lineMat); l1.position.set(-4.35, 0.03, 7.5);
-    const l2 = new THREE.Mesh(lineGeo, lineMat); l2.position.set(4.35, 0.03, -7.5);
+    const l1 = new THREE.Mesh(lineGeo, lineMat); l1.position.set(-(X.busOuter + X.carInner) / 2, 0.03, 7.5);
+    const l2 = new THREE.Mesh(lineGeo, lineMat); l2.position.set((X.busOuter + X.carInner) / 2, 0.03, -7.5);
     g.add(l1, l2);
     group.add(g);
     group.userData.pads = group.userData.pads || [];

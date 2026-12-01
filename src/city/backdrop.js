@@ -6,7 +6,16 @@ import { freeSpace } from './clearance.js';
  * instanced mesh (one draw call, no shadows). Placement is deterministic and pure (tools/check-city.mjs proves no block
  * overlaps a road, ramp, the station or Goal 3 sites, or KLCC).
  */
-const PALETTE = [0xf1ede4, 0xe6dccb, 0xd9d4c6, 0xc9d4c8, 0xbcc9d6, 0xe9e3d3, 0xcdbfa6, 0xf6f4ee, 0xb6c4b0, 0xc2cfdc, 0x0047ab, 0xd6cbb8];
+// calm palette: whites, sandstone, clay, muted greens and blues, a few cobalt accents (weights repeat entries)
+const PALETTE = [
+  0xf4f1ea, 0xece6d8, 0xf7f5f0,                   // whites
+  0xdcc9a4, 0xcdb48a, 0xd9c7a3, 0xe3d3b4,         // sandstone
+  0xc89d7c, 0xd0a98a,                             // clay
+  0xa9bfa0, 0x8fae9a, 0xb9cdb0, 0x7fa08c,         // muted greens
+  0xa3b9cd, 0x86a0bb, 0x6f8fa9, 0xb8c8d6, 0x93aebf, // muted blues
+  0x5f9ea0,                                       // teal
+  0x0047ab,                                       // cobalt accent (rare)
+];
 const CLEAR = 5;   // gap kept between a block and anything else, metres
 
 function rng(seed) {
@@ -33,10 +42,12 @@ export function backdropBlocks() {
         const zz = z + (r() - 0.5) * 20;
         const reach = Math.hypot(w, d) / 2;
         if (freeSpace(x, zz) < reach + CLEAR) continue;
-        const tall = col > 1 ? 0.45 : 0.15;                      // a little taller further out
-        const h = 12 + Math.pow(r(), 1.5) * 33 * (0.6 + tall);
-        const color = PALETTE[Math.floor(r() * (r() < 0.12 ? PALETTE.length : PALETTE.length - 2))];
-        out.push({ x, z: zz, w, d, h: Math.min(45, h), color });
+        // lots of low blocks, some mid-rise, a few towers up to 45 m (a little taller further out)
+        const u = r();
+        const h = u < 0.55 ? 12 + r() * 9 : u < 0.88 ? 21 + r() * 12 : 33 + r() * 12 + (col > 1 ? 0 : -4);
+        const cob = r() < 0.045;
+        const color = cob ? 0x0047ab : PALETTE[Math.floor(r() * (PALETTE.length - 1))];
+        out.push({ x, z: zz, w: w * (h > 33 ? 0.8 : 1), d: d * (h > 33 ? 0.8 : 1), h: Math.min(45, h), color });
       }
     }
   }
@@ -58,23 +69,37 @@ function windowTexture() {
   return t;
 }
 
-/** One InstancedMesh for the whole backdrop. Facades use a tiny generated window texture in world-space UVs. */
-export function buildBackdropMesh() {
-  const blocks = backdropBlocks();
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  geo.translate(0, 0.5, 0);
+/** Facade material for instanced boxes: window texture in world-space UVs, a darker warm roof, per-block tone. Needs instanceColor. */
+export function makeFacadeMaterial() {
   const mat = new THREE.MeshStandardMaterial({ map: windowTexture(), color: 0xffffff, roughness: 0.82, metalness: 0.02 });
   mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTop; varying float vHash;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vTop; varying float vHash;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // the roof is its own colour (darker, warmer); every block's windows get a slightly different tone
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.2 * vHash), diffuseColor.rgb * vec3(0.5, 0.44, 0.4) + vec3(0.03, 0.015, 0.0), vTop);`);
     shader.vertexShader = shader.vertexShader.replace(
       '#include <uv_vertex>',
       `#ifdef USE_UV
         vec4 bdW = modelMatrix * instanceMatrix * vec4( position, 1.0 );
         vec3 bdN = abs( normal );
+        vTop = bdN.y > 0.5 ? 1.0 : 0.0;
+        vHash = fract( sin( instanceMatrix[3].x * 12.9898 + instanceMatrix[3].z * 78.233 ) * 43758.5453 );
         vUv = bdN.y > 0.5 ? vec2( 0.04, 0.04 ) : ( bdN.x > bdN.z ? vec2( bdW.z / 3.4, bdW.y / 3.6 ) : vec2( bdW.x / 3.4, bdW.y / 3.6 ) );
       #endif`
     );
   };
   mat.customProgramCacheKey = () => 'backdropWuv';
+  return mat;
+}
+
+/** One InstancedMesh for the whole backdrop. Facades use a tiny generated window texture in world-space UVs. */
+export function buildBackdropMesh() {
+  const blocks = backdropBlocks();
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  geo.translate(0, 0.5, 0);
+  const mat = makeFacadeMaterial();
   const mesh = new THREE.InstancedMesh(geo, mat, blocks.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   blocks.forEach((b, i) => {

@@ -51,10 +51,11 @@ Plain HTML5, Vanilla CSS, Vanilla JS (ES modules) + Three.js `0.128.0` from npm,
 | `src/audio.js` | Scroll-driven Web Audio soundscape plus optional LRT pledge chime, tactile transit tick, and Bus 750 horn SFX. |
 | `src/whimsy.js` | Witness Pledge celebration (chime + self-cleaning RapidKL confetti burst), Share Manifesto button & toast (mobile Web Share / desktop clipboard fallback), micro-SFX wiring, and `H` Bus 750 jam-horn easter egg. |
 | `src/whimsy.css` | Styles for `.creed-actions`, `.share-btn`, `.share-toast` (clears `#compare-dock`), CTA sheen sweep, RapidKL-palette confetti burst, and reduced-motion parity. |
-| `src/city/layout.js` | Shared constants: boulevard (straight to z -760), KLCC (the only landmark), corridor, station and Goal 3 districts. Pure data. |
+| `src/city/layout.js` | The street cross-section (`CROSS`, `X`, `STOPS`: single source of truth for every lane x), plus shared constants: boulevard (straight to z -760), KLCC (the only landmark), corridor, station and Goal 3 districts. Pure data. |
 | `src/city/network.js` | The road network as a graph (nodes + roads). Every road ends at another road, a tunnel portal, a ramp landing, or a horizon node. Pure data. |
 | `src/city/roadMesh.js` | Builds ground roads (lane-marked strips that fade into the haze), curved deck ramps and piers from the network. |
 | `src/city/backdrop.js` | The background city: ~165 instanced low mid-rise blocks (one draw call), placed clear of roads, ramps and the story sites. |
+| `src/city/homes.js` | Terrace houses behind the bus stops (two instanced draws), placed from the cross-section in `layout.js`. |
 | `src/city/mergeModel.js` | Folds each loaded glTF into one mesh per material (or one vertex-coloured mesh for flat-colour models). |
 | `src/city/instancedSet.js` | Draws many clones of one model as a few instanced calls, with per-chunk and per-instance frustum culling. |
 | `src/city/clearance.js` | How much free space there is around a point (roads, ramps, landmark plots, corridor). Pure data. |

@@ -429,10 +429,10 @@ export function initApp(ManifestoScene) {
       { label: 'No new mega-highways', at: [-30, 1.5, -48], tone: 'bad' }
     ],
     stops: [
-      { label: 'Shade & seats', at: [10.4, 3.2, -36], tone: 'ok' },
-      { label: 'Live arrival times', at: [11.6, 2.5, -31.5], tone: 'rail' },
+      { label: 'Shade & seats', at: [20.6, 3.0, -30], tone: 'ok' },
+      { label: 'Live arrival times', at: [20.8, 2.6, -25], tone: 'rail' },
       { label: 'Safe crossing to the other side', at: [4, 0.3, -12], tone: 'ok' },
-      { label: 'Was: a pole and a puddle', at: [9.6, 0.3, -40], tone: 'bad' }
+      { label: 'Was: a pole and a puddle', at: [17.9, 0.4, -28.7], tone: 'bad' }
     ],
     bridges: [
       { label: 'Low, with a lift', at: [13.7, 6, -46], tone: 'ok' },
@@ -440,15 +440,17 @@ export function initApp(ManifestoScene) {
       { label: 'Clean & maintained', at: [0, 6.6, -46], tone: 'rail' }
     ],
     jalan: [
-      { label: 'Buses every evening & weekend', at: [-10.4, 3.2, -76], tone: 'rail' },
-      { label: 'Protected bike lanes to class & the mall', at: [-7.1, 0.5, -64], tone: 'ok' },
-      { label: 'No lift from a parent needed', at: [-11.4, 1.8, -73], tone: 'ok' }
+      { label: 'Buses every evening & weekend', at: [-13.6, 3.2, -30], tone: 'rail' },
+      { label: 'Protected bike lanes to class & the mall', at: [-13.1, 0.5, -52], tone: 'ok' },
+      { label: 'No lift from a parent needed', at: [-18.4, 1.8, -30], tone: 'ok' }
     ],
     lane: [
-      { label: 'Bus + motorbike lane, walled off', at: [2.4, 0.5, -60], tone: 'rail' },
-      { label: 'Cars stay in their lanes', at: [5.4, 1, -45], tone: 'off' },
-      { label: 'Bike & Ride: park, then take the bus', at: [17, 6, -56], tone: 'ok' },
-      { label: 'Separate bike lane', at: [-7.1, 0.5, -52], tone: 'ok' }
+      { label: 'Leftmost lane: buses & motorbikes', at: [9.75, 0.5, -62], tone: 'rail' },
+      { label: 'Bus bay at every stop', at: [13.6, 0.4, -30], tone: 'ok' },
+      { label: 'Motorbikes pass a stopped bus', at: [11.5, 0.9, -38], tone: 'rail' },
+      { label: 'Homes right behind the stop', at: [27, 6, -30], tone: 'ok' },
+      { label: 'Cars keep their own lanes', at: [3.8, 0.8, -60], tone: 'off' },
+      { label: 'Bike & Ride: park, then take the bus', at: [22, 6, -64], tone: 'ok' }
     ],
     station: [
       { label: 'Grand station', at: [40, 10, -128], tone: 'rail' },
@@ -466,9 +468,9 @@ export function initApp(ManifestoScene) {
     ],
     crossing: [
       { label: 'Raised zebra at street level', at: [0, 0.3, -70], tone: 'ok' },
-      { label: 'Cars wait. Every time.', at: [5.4, 1.3, -80.4], tone: 'bad' },
-      { label: 'Taught in driving school: pedestrians first', at: [5.4, 1.4, -77], anchor: 'lplate', tone: 'ok' },
-      { label: 'Long green for seniors & kids', at: [-9.7, 2.6, -66], tone: 'ok' }
+      { label: 'Cars wait. Every time.', at: [5.45, 1.3, -80.4], tone: 'bad' },
+      { label: 'Taught in driving school: pedestrians first', at: [5.45, 1.4, -77], anchor: 'lplate', tone: 'ok' },
+      { label: 'Long green for seniors & kids', at: [-14.6, 2.6, -66], tone: 'ok' }
     ]
   };
   const phoneQuery = window.matchMedia('(max-width: 720px)');
