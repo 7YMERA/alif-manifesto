@@ -2,6 +2,17 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Story rewrite + two signature goals
+
+- Page copy rewritten as 5 acts with the voter as hero: Act 1 `#opening`/`#frustration`, Act 2 `#jam-simulator`, Act 3 fixes (`#highways-reimagined` Fix 1, `#phase-1` Fix 2, `#phase-2` Fix 3, `#phase-3` Fix 4), Act 4 `#phase-4` (7:40 a.m. in 2036 + charter), Act 5 `.promise-path` (career path, moved out of the old Line 01/02/03 chapters).
+- Signature goals: (1) bus + motorbike shared lane = `#phase-1`; (2) station-area revamp = `#phase-2`. Both use `.blog-section--signature` (gold `#FFB259` top ribbon + glow) and `.signature-badge`; charter cards 0 and 1 use `.charter-card--signature` (gold ring, works in grid and 3D deck). The stylesheet has no dark theme; `.blog-section` had no ribbon before, so the signature class adds the only one.
+- Gate: new `.bus-intro-headline` / `.bus-intro-goals`, button `Start the commute`. New live clock `#time-here` (starts once when the gate opens, `startTimeHere()` in `src/app.js`, no aria-live).
+- HUD stages and years renamed in `HUD_CHAPTERS` (phase-1 2027, phase-2 2029, phase-3 2031); route drawer labels updated in `index.html`; meta/OG/Twitter descriptions and `SHARE_TEXT` mention both goals.
+- Pledge button copy: `I'm in. Add my name` / `✓ You're in · Hold me to this in 2036`.
+- Section ids, order, `.rail-link` dividers and charter markup unchanged. `#phase-4` grew (vignette + `.promise-path`), so the page is ~10% taller and scroll fractions shift slightly; the finale and Before/After dock still trigger (checked in headless Chromium, 1440x900 and 390x844).
+- Owner follow-up, same day: Fix 3 now names the Federal Highway corridor (homes, offices, malls already there; bus stops are "a pole and a puddle") and adds a bus-stop item. Fix 4 headline is the owner's line **"Cross the road and feel safe, not lucky"**, with protected bike lanes and evening/weekend buses so young people can jalan-jalan without a car. Keep these lines.
+- Next (owner asked to *visualise* the goals): show both signature goals in the 3D scene, not just in copy. The sim sub is already hidden on phones and short laptops by existing CSS.
+
 ## 2026-11-28 · Blender 5.3 Real-World KL OSM Map & Hero Asset Package (`2d5a756`, `d3573b0`)
 
 - **Standalone Real-World KL OSM Map (`2d5a756`):**
@@ -57,7 +68,7 @@ Nothing in progress. Both `7YMERA/alif-manifesto` (`main` at `ebe6b4a`, plus thi
 
 ## Map (path → what)
 
-- `index.html` — `Press to Go` intro gate, top bar, OG/Twitter `1200×630` card meta, interactive `#year-hud` + 9-stop `#route-drawer`, 7 chapters (`00`–`06`), keyboard-accessible Charter cards & 3D Deck, `.creed-actions` (`#pledge-btn` + `#share-btn`), `#share-toast`, 3D Induced Demand simulator panel, full-bleed `#city-showcase`, Before/After timelapse dock.
+- `index.html` — `Press to Go` intro gate, top bar, OG/Twitter `1200×630` card meta, interactive `#year-hud` + 9-stop `#route-drawer`, 9 sections in 5 acts (see 2026-12-01 entry), keyboard-accessible Charter cards & 3D Deck, `.creed-actions` (`#pledge-btn` + `#share-btn`), `#share-toast`, 3D Induced Demand simulator panel, full-bleed `#city-showcase`, Before/After timelapse dock.
 - `styles.css` — RapidKL Cobalt Blue (`#0047AB`), Signal Red (`#D92332`), Tropical Emerald (`#0E7C59`) design system; compact alternating 455 px cards; rail-map connectors; Klang Valley Route Drawer; `>= 44px` tap targets (`.view-pill`, `.btn`, `.deck-dot`, `.route-stop`); high-contrast `:focus-visible`; staggered `.animate-on-scroll`; mobile compositing trim; `.no-webgl` fallback.
 - `src/main.js` — Boots `createManifestoScene`, `initApp`, `initWhimsy`, `initSimulator`.
 - `src/scene.js` — Three.js KL corridor, intro bus departure, traffic/train/walkers, bypass spaghetti stacks, sunlit 2036 breeze motes, portrait FOV pullback, reactive reduced motion, `webglcontextlost`/`restored`, true RAF cancel/restart.

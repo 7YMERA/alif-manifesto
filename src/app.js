@@ -105,8 +105,24 @@ export function initApp(ManifestoScene) {
     });
   }
 
+  // Live "time here" clock in #opening: starts once when the gate opens.
+  const timeHere = document.getElementById('time-here');
+  let clockStarted = false;
+  function startTimeHere() {
+    if (clockStarted || !timeHere) return;
+    clockStarted = true;
+    const t0 = Date.now();
+    const tick = () => {
+      const secs = Math.floor((Date.now() - t0) / 1000);
+      timeHere.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
   window.onBusIntroStart = () => {
     if (busOverlay) busOverlay.classList.add('is-hidden');
+    startTimeHere();
     syncSoundBtn(ManifestoAudio.start());
     ManifestoAudio.setProgress(0);
     setTimeout(() => {
@@ -131,6 +147,7 @@ export function initApp(ManifestoScene) {
     document.body.classList.add('no-webgl');
     document.body.classList.remove('is-gated');
     if (busOverlay) busOverlay.classList.add('is-hidden');
+    startTimeHere();
   }
 
   if (busTrigger) busTrigger.addEventListener('click', startFromBus);
@@ -175,15 +192,15 @@ export function initApp(ManifestoScene) {
 
   // ── Kinetic Year & Transit Line HUD + Klang Valley Route Drawer ────────
   const HUD_CHAPTERS = [
-    { id: 'opening',             year: '2026',      stage: 'Shah Alam Gridlock',   line: 'red' },
-    { id: 'frustration',         year: '2026',      stage: 'RapidKL 750 · 40 min', line: 'red' },
-    { id: 'jam-simulator',       year: '2026',      stage: 'Induced Demand Test',  line: 'red' },
-    { id: 'highways-reimagined', year: '2027',      stage: 'Greened Highways',     line: 'green' },
-    { id: 'phase-1',             year: '2026–2027', stage: 'Line 01 · Foundation', line: 'blue' },
-    { id: 'phase-2',             year: '2028–2029', stage: 'Line 02 · Buses & Rail', line: 'red' },
-    { id: 'phase-3',             year: '2030–2031', stage: 'Line 03 · Shared Spaces', line: 'green' },
-    { id: 'phase-4',             year: '2036',      stage: '2036 · All Lines Merge', line: 'blue' },
-    { id: 'city-showcase',       year: '2036',      stage: '2036 · Shared KL',     line: 'gold' },
+    { id: 'opening',             year: '2026', stage: 'Shah Alam gridlock',   line: 'red' },
+    { id: 'frustration',         year: '2026', stage: 'RapidKL 750 · 40 min', line: 'red' },
+    { id: 'jam-simulator',       year: '2026', stage: 'Why widening fails',   line: 'red' },
+    { id: 'highways-reimagined', year: '2027', stage: 'Fix 1 · Highways',     line: 'green' },
+    { id: 'phase-1',             year: '2027', stage: '★ Bus + motorbike lane', line: 'blue' },
+    { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
+    { id: 'phase-3',             year: '2031', stage: 'Fix 4 · Safe, not lucky', line: 'green' },
+    { id: 'phase-4',             year: '2036', stage: '2036 · One morning',   line: 'blue' },
+    { id: 'city-showcase',       year: '2036', stage: '2036 · Shared KL',     line: 'gold' }
   ].map((c) => ({ ...c, el: document.getElementById(c.id) }));
 
   function isRouteDrawerOpen() {
@@ -475,8 +492,8 @@ export function initApp(ManifestoScene) {
     function renderStamp() {
       pledgeBtn.classList.toggle('is-stamped', stamped);
       pledgeBtn.textContent = stamped
-        ? '✓ Witnessed · Hold Me To This in 2036'
-        : 'Witness This 10-Year Pledge';
+        ? '✓ You\'re in · Hold me to this in 2036'
+        : 'I\'m in. Add my name';
     }
 
     renderStamp();

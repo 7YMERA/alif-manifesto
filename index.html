@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Alif Najmi · 10-Year Civic Manifesto (2026–2036)</title>
-  <meta name="description" content="Muhammad Alif Najmi's interactive 3D Malaysian civic manifesto (2026–2036): from car-centric congestion and stuck RapidKL 750 buses to enforced bus lanes, railways, greened highways, and vibrant shared spaces.">
+  <meta name="description" content="Muhammad Alif Najmi's interactive 3D Malaysian civic manifesto (2026–2036): two signature goals: one lane for buses and motorbikes out of car traffic, and a city built around every station.">
   <meta property="og:title" content="Alif Najmi · A Country Built for People, Not Just Highways">
-  <meta property="og:description" content="Click to explore an interactive 3D showcase of Malaysia's mobility future — RapidKL buses, LRT/MRT railways, greened concrete, and walkable shared spaces by 2036.">
+  <meta property="og:description" content="Two signature goals for 2036: a shared lane for buses and motorbikes, and a city beside every train station. Explore it in 3D.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_MY">
   <meta property="og:image" content="./assets/og-card.png">
@@ -16,7 +16,7 @@
   <meta name="theme-color" content="#0047ab">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Alif Najmi · A Country Built for People, Not Just Highways">
-  <meta name="twitter:description" content="An interactive 3D civic manifesto for Malaysia, 2026–2036: bus lanes, rail, greened highways and shaded sidewalks.">
+  <meta name="twitter:description" content="Two signature goals for 2036: a shared lane for buses and motorbikes, and a city beside every train station.">
   <meta name="twitter:image" content="./assets/og-card.png">
   <link rel="icon" type="image/png" href="./assets/icons/github-avatar.png">
 
@@ -31,12 +31,14 @@
   <!-- Opening Gate: Click the 3D RapidKL 750 Bus or Press to Go -->
   <div class="bus-intro-overlay" id="bus-intro-overlay" aria-live="polite">
     <div class="bus-intro-top">
-      <span class="bus-intro-eyebrow">Muhammad Alif Najmi · 2026–2036 Civic Manifesto</span>
+      <span class="bus-intro-eyebrow">Muhammad Alif Najmi · A plan for 2026–2036</span>
     </div>
 
     <div class="bus-intro-bottom">
+      <p class="bus-intro-headline">18 km. 40 minutes. Every morning.</p>
+      <p class="bus-intro-goals">Two fixes: <b>a lane for buses &amp; motorbikes</b> and <b>a city around every station</b>.</p>
       <button class="bus-intro-pill" id="bus-intro-trigger" type="button">
-        <span>Press to Go</span>
+        <span>Start the commute</span>
         <span aria-hidden="true">&rarr;</span>
       </button>
     </div>
@@ -106,7 +108,7 @@
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">00</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">2026 Gridlock</span>
+            <span class="route-stop__label">The reality</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -115,7 +117,7 @@
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">01</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">RapidKL 750</span>
+            <span class="route-stop__label">The 750</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -124,52 +126,52 @@
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">Sim</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">Induced Demand</span>
+            <span class="route-stop__label">Why widening fails</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
         <li>
           <button type="button" class="route-stop" data-target="#highways-reimagined" data-line="green">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">02</span>
+            <span class="route-stop__code">Fix 1</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">Green Highways</span>
+            <span class="route-stop__label">Highways</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
         <li>
           <button type="button" class="route-stop" data-target="#phase-1" data-line="blue">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">Line 01</span>
+            <span class="route-stop__code">★</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">2026–2027</span>
+            <span class="route-stop__label">Bus + motorbike lane</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
         <li>
           <button type="button" class="route-stop" data-target="#phase-2" data-line="red">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">Line 02</span>
+            <span class="route-stop__code">★</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">2028–2029</span>
+            <span class="route-stop__label">Station cities</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
         <li>
           <button type="button" class="route-stop" data-target="#phase-3" data-line="green">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">Line 03</span>
+            <span class="route-stop__code">Fix 4</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">2030–2031</span>
+            <span class="route-stop__label">Safe, not lucky</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
         <li>
           <button type="button" class="route-stop" data-target="#phase-4" data-line="blue">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">06</span>
+            <span class="route-stop__code">2036</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
-            <span class="route-stop__label">2036 Charter</span>
+            <span class="route-stop__label">One morning</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -196,7 +198,7 @@
       <span class="year-hud__dot" id="year-hud-dot" aria-hidden="true"></span>
       <span class="year-hud__year" id="year-hud-year">2026</span>
       <span class="year-hud__sep" aria-hidden="true"></span>
-      <span class="year-hud__stage" id="year-hud-stage" data-real-stage="Shah Alam Gridlock">Shah Alam Gridlock</span>
+      <span class="year-hud__stage" id="year-hud-stage" data-real-stage="Shah Alam gridlock">Shah Alam gridlock</span>
       <svg class="year-hud__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="18 15 12 9 6 15"></polyline>
       </svg>
@@ -228,43 +230,47 @@
     <div class="hero-spacer" aria-hidden="true"></div>
 
     <article class="blog-column">
-      <!-- 00 · THE REALITY · 2026 -->
+      <!-- ACT 1 · 00 · THE REALITY -->
       <section class="blog-section blog-section--left animate-on-scroll" data-spotlight id="opening" aria-labelledby="hero-title">
         <div class="section-meta">
-          <span class="eyebrow eyebrow--red">00 · The Reality · 2026</span>
+          <span class="eyebrow eyebrow--red">00 · 2026 · The reality</span>
           <span class="meta-tag">Shah Alam &rarr; KL</span>
         </div>
-        <h1 id="hero-title" data-split-reveal>Every morning moves at the speed of <mark class="hl hl--red">gridlock</mark>.</h1>
+        <h1 id="hero-title" data-split-reveal>You know <mark class="hl hl--red">this morning</mark>.</h1>
         <p>
-          I am Muhammad Alif Najmi. Right now, walking even 1 km in Selangor feels punishing — bare concrete,
-          broken sidewalks, and endless tail lights stretching toward Kuala Lumpur.
+          Tail lights from Shah Alam to Kuala Lumpur. A sidewalk that ends in a drain. A crossing timed for cars,
+          not for your grandmother. Nobody takes the bus to jalan-jalan. None of this is bad luck. It was designed, which means it can be redesigned.
         </p>
+        <p class="live-clock"><span aria-hidden="true">⏱</span> You've been here <b id="time-here">0:00</b>. Someone on the 750 just lost the same.</p>
       </section>
 
-      <!-- 01 · THE INTERSECTION · RAPIDKL 750 -->
+      <!-- ACT 1 · 01 · THE 750 -->
       <section class="blog-section blog-section--right animate-on-scroll" data-spotlight id="frustration" aria-labelledby="frustration-title">
         <div class="section-meta">
-          <span class="eyebrow eyebrow--red">01 · The Intersection</span>
-          <span class="meta-tag">RapidKL 750 · 18 km</span>
+          <span class="eyebrow eyebrow--red">01 · The 750</span>
+          <span class="meta-tag">Measured · 18 km</span>
         </div>
-        <h2 id="frustration-title" data-split-reveal>Even <mark class="hl hl--red">RapidKL 750</mark> is trapped in the same jam.</h2>
+        <h2 id="frustration-title" data-split-reveal>Even <mark class="hl hl--red">the bus</mark> is stuck in it.</h2>
         <p>
-          Section 13, Shah Alam to Mid Valley is <strong>18 km in 40 minutes (2.22 min/km)</strong>.
-          You can add a bus every second — if it shares congestion with cars, what's the point?
+          I timed RapidKL 750 from Section 13, Shah Alam to Mid Valley: <strong>18 km in 40 minutes</strong>.
+          The bus isn't the problem. It's sharing a lane with cars.
         </p>
+        <blockquote class="audit-quote">"You can add a bus every second, but if it still shares congestion with cars, what's the point?"</blockquote>
 
         <div class="audit-compare" role="group" aria-label="RapidKL 750 commute comparison">
           <div class="audit-col audit-col--jam">
-            <div class="audit-tag">Today · Shared Jam</div>
+            <div class="audit-tag">Today · shared lane</div>
             <div class="audit-big" data-count-to="40" data-suffix=" min">40 min</div>
             <div class="audit-sub">2.22 min/km · 27 km/h</div>
           </div>
           <div class="audit-col audit-col--vision">
-            <div class="audit-tag">2036 · Enforced Lane</div>
+            <div class="audit-tag">Own lane · projection*</div>
             <div class="audit-big" data-count-to="22" data-suffix=" min">22 min</div>
             <div class="audit-sub">1.22 min/km · 49 km/h</div>
           </div>
         </div>
+        <p class="audit-gain"><strong>≈140 hours a year back</strong> for one daily rider.*</p>
+        <p class="footnote">*Projection, not measured: 49 km/h average in a lane free of cars. 18 min saved × 2 trips × 230 workdays.</p>
       </section>
 
 
@@ -278,9 +284,9 @@
         <div class="sim-tags" id="sim-tags" aria-hidden="true"></div>
 
         <header class="sim-title">
-          <span class="eyebrow eyebrow--red">Interactive Simulator &middot; 5 steps</span>
-          <h2 class="jam-sim__title" id="sim-title">The <mark class="hl hl--red">Induced Demand</mark> Test</h2>
-          <p class="jam-sim__sub"><strong>People do not cause congestion. Cars do.</strong> Pick a step on the left, or press play. The labels on the city and the numbers on the right show what changes.</p>
+          <span class="eyebrow eyebrow--red">Act 2 &middot; Try it yourself</span>
+          <h2 class="jam-sim__title" id="sim-title">Why <mark class="hl hl--red">another lane</mark> won't fix it</h2>
+          <p class="jam-sim__sub"><strong>People do not cause congestion. Cars do.</strong> Every new lane fills with new cars, usually within a few years. Researchers have measured it: driving grows roughly in step with new road space (Duranton &amp; Turner, 2011). Pick a step or press play.</p>
         </header>
 
         <aside class="sim-steps sim-panel" aria-label="Simulator steps">
@@ -340,154 +346,168 @@
 
     <article class="blog-column blog-column--after">
 
-      <!-- 02 · PRAGMATIC URBANISM · KEEP & GREEN HIGHWAYS -->
+      <!-- FIX 1 · KEEP & GREEN HIGHWAYS -->
       <section class="blog-section blog-section--right animate-on-scroll" data-spotlight id="highways-reimagined" aria-labelledby="highways-title">
         <div class="section-meta">
-          <span class="eyebrow eyebrow--green">02 · Pragmatic Urbanism</span>
-          <span class="meta-tag">Keep &amp; Decorate</span>
+          <span class="eyebrow eyebrow--green">Fix 1 · Highways</span>
+          <span class="meta-tag">Keep &amp; green</span>
         </div>
-        <h2 id="highways-title" data-split-reveal>Destroy highways? <mark class="hl hl--red">NO.</mark> Decorate them with <mark class="hl hl--green">flowers &amp; greenery</mark>.</h2>
+        <h2 id="highways-title" data-split-reveal>Keep the highways. <mark class="hl hl--red">Stop building</mark> new ones. Make the old ones <mark class="hl hl--green">beautiful</mark>.</h2>
         <p>
-          What has already been built stays active with cars and trucks moving on top. We simply
-          <strong>stop building new urban mega-highways</strong>, and wrap existing grey concrete in
-          tropical vines, trees, and vibrant Malaysian flowers that cool the street and naturally
-          <strong>absorb, reflect and disperse harsh traffic noise</strong>.
+          What's built stays busy, with cars and trucks on top. No new urban mega-highways. The grey concrete gets
+          wrapped in tropical vines, trees and flowers that cool the street and soften the noise.
         </p>
       </section>
 
-      <!-- 03 · PHASE I (2026–2027) -->
-      <section class="blog-section blog-section--left animate-on-scroll" data-spotlight id="phase-1" aria-labelledby="p1-title">
+      <!-- FIX 2 · SIGNATURE GOAL 1 · BUSES & MOTORBIKES -->
+      <section class="blog-section blog-section--left blog-section--signature animate-on-scroll" data-spotlight id="phase-1" aria-labelledby="p1-title">
         <div class="section-meta">
-          <span class="eyebrow">LINE 01 · 2026–2027</span>
-          <span class="meta-tag">Foundation Line</span>
+          <span class="eyebrow">Fix 2 · Buses &amp; motorbikes</span>
+          <span class="signature-badge">★ Signature goal 1 of 2</span>
         </div>
-        <h2 id="p1-title" data-split-reveal>Build <mark class="hl">financial independence</mark> &amp; master real systems.</h2>
-        <p>Steady baby steps first — so future public service is clean, skilled, and unbought.</p>
+        <h2 id="p1-title" data-split-reveal>One lane for <mark class="hl">buses &amp; motorbikes</mark>. Out of the car jam.</h2>
+        <p>The Federal Highway already gives motorcycles their own lane. Take that idea further: buses and motorbikes share a separated lane, so neither is stuck behind cars. No new road needed. We re-mark the space we already have.</p>
 
         <ol class="milestone-list">
           <li>
-            <span class="milestone-code">STN 1A · INDEPENDENCE</span>
-            <strong>Financial Base &amp; Discipline</strong>
-            <span>Build a clean, self-reliant career in systems and engineering so advocacy is never compromised by money.</span>
+            <span class="milestone-code">Why it works</span>
+            <strong>Two problems, one lane</strong>
+            <span>The 750 stops crawling with cars, and riders stop weaving between them. Car lanes stay as they are.</span>
           </li>
           <li>
-            <span class="milestone-code">STN 1B · SYSTEMS</span>
-            <strong>Enterprise &amp; Data Fluency</strong>
-            <span>Master requirements, data, and execution skills that Malaysian public administration needs.</span>
+            <span class="milestone-code">Safety</span>
+            <strong>Designed for riders</strong>
+            <span>Motorcyclists are most of Malaysia's road deaths. A walled lane with a speed cap and bus-stop bays lets riders pass a stopped bus safely.</span>
           </li>
           <li>
-            <span class="milestone-code">STN 1C · KAKILIMA</span>
-            <strong>Grassroots Sidewalk Civic Tech</strong>
-            <span>Grow <a href="https://kakilima-iota.vercel.app" target="_blank" rel="noopener">KakiLima</a> to spotlight broken walkways and connect everyday Malaysians.</span>
+            <span class="milestone-code">Enforcement</span>
+            <strong>Defended, not just painted</strong>
+            <span>Kerbs, cameras and bus priority at traffic lights, so cars stay out and the lane keeps moving.</span>
           </li>
-          <li class="milestone-next" aria-hidden="true">Interchange &rarr; Line 02 · 2028–2029</li>
+          <li class="milestone-next" aria-hidden="true">Next &rarr; Fix 3 · Station cities</li>
         </ol>
       </section>
 
       <div class="rail-link" data-from="blue" aria-hidden="true"></div>
 
-      <!-- 04 · PHASE II (2028–2029) -->
-      <section class="blog-section blog-section--right animate-on-scroll" data-spotlight id="phase-2" aria-labelledby="p2-title">
+      <!-- FIX 3 · SIGNATURE GOAL 2 · STATION CITIES -->
+      <section class="blog-section blog-section--right blog-section--signature animate-on-scroll" data-spotlight id="phase-2" aria-labelledby="p2-title">
         <div class="section-meta">
-          <span class="eyebrow eyebrow--red">LINE 02 · 2028–2029</span>
-          <span class="meta-tag">Mobility &amp; NGO Line</span>
+          <span class="eyebrow eyebrow--red">Fix 3 · Stations</span>
+          <span class="signature-badge">★ Signature goal 2 of 2</span>
         </div>
-        <h2 id="p2-title" data-split-reveal>Join NGOs. Fight loudly for <mark class="hl hl--red">buses &amp; rail</mark>.</h2>
-        <p>Connecting formal policy mastery with grassroots Malaysian transit coalitions.</p>
+        <h2 id="p2-title" data-split-reveal>Put a <mark class="hl hl--red">city</mark> beside the station, not a highway.</h2>
+        <p>The Federal Highway corridor already has homes, offices and malls. What it lacks is a decent way to reach them. KTM stations hide behind traffic noise and car parks, and the bus stops are a pole and a puddle. People ride what they can walk to and wait at comfortably. So build the neighbourhood around the station, and give every stop some dignity.</p>
 
         <ol class="milestone-list milestone-list--red">
           <li>
-            <span class="milestone-code">STN 2A · MASTER'S</span>
-            <strong>Pursue a Master's Degree</strong>
-            <span>Deepen formal mastery of public policy, urban transport systems, and railway economics.</span>
+            <span class="milestone-code">Bus stops</span>
+            <strong>Stops you'd actually wait at</strong>
+            <span>Shade, seats, lights, live arrival times, and a safe crossing to the other side.</span>
           </li>
           <li>
-            <span class="milestone-code">STN 2B · TRANSIT NGOS</span>
-            <strong>Organize for Buses &amp; Rail</strong>
-            <span>Push with Malaysian coalitions for enforced bus lanes, reliable KTM Komuter, LRT, MRT &amp; ETS rail.</span>
+            <span class="milestone-code">Homes &amp; shops</span>
+            <strong>A 10-minute walk to everything</strong>
+            <span>Homes, shops, clinics and schools around the platform, with trees shielding the highway side. The station car park becomes a neighbourhood.</span>
           </li>
           <li>
-            <span class="milestone-code">STN 2C · FIRST &amp; LAST MILE</span>
-            <strong>Seamless Station Access</strong>
-            <span>Link shaded kaki lima and feeder buses straight into rail stations so no car is needed.</span>
+            <span class="milestone-code">The walk</span>
+            <strong>Shaded all the way</strong>
+            <span>Covered kaki lima and feeder buses from the platform to your door, so nobody needs a car for the first or last kilometre.</span>
           </li>
-          <li class="milestone-next" aria-hidden="true">Interchange &rarr; Line 03 · 2030–2031</li>
+          <li>
+            <span class="milestone-code">The trains</span>
+            <strong>Often enough to stop checking</strong>
+            <span>Frequent LRT and MRT, a KTM Komuter you can rely on, and ETS between towns.</span>
+          </li>
+          <li class="milestone-next" aria-hidden="true">Next &rarr; Fix 4 · Safe streets &amp; bikes</li>
         </ol>
       </section>
 
       <div class="rail-link" data-from="red" aria-hidden="true"></div>
 
-      <!-- 05 · PHASE III (2030–2031) -->
+      <!-- FIX 4 · STREETS -->
       <section class="blog-section blog-section--left animate-on-scroll" data-spotlight id="phase-3" aria-labelledby="p3-title">
         <div class="section-meta">
-          <span class="eyebrow eyebrow--green">LINE 03 · 2030–2031</span>
-          <span class="meta-tag">Community &amp; Influence</span>
+          <span class="eyebrow eyebrow--green">Fix 4 · Streets &amp; bikes</span>
+          <span class="meta-tag">Safe, not lucky</span>
         </div>
-        <h2 id="p3-title" data-split-reveal><mark class="hl hl--green">Shared spaces</mark> where communities grow &amp; feel safe.</h2>
-        <p>Fewer private cars, more buses and rail, plus shade trees and flowers that soak up and scatter sound, make for quieter, calmer, safer neighbourhoods for families.</p>
+        <h2 id="p3-title" data-split-reveal>Cross the road and feel <mark class="hl hl--green">safe</mark>, not <mark class="hl hl--red">lucky</mark>.</h2>
+        <p>Today, crossing a road in Selangor is a gamble you win by luck. Fewer cars, slower speeds and proper crossings make it a walk again. And once the street is safe, young people can finally go out without a car.</p>
 
         <ol class="milestone-list milestone-list--green">
           <li>
-            <span class="milestone-code">STN 3A · PUBLIC VOICE</span>
-            <strong>National Influence on Walkable Malaysia</strong>
-            <span>Expose car-centric budgets and prove complete streets transform daily life.</span>
+            <span class="milestone-code">Kaki lima</span>
+            <strong>Continuous shaded sidewalks</strong>
+            <span>Unbroken, tree-shaded walkways across Selangor, with no drains to jump.</span>
           </li>
           <li>
-            <span class="milestone-code">STN 3B · THE ARENA</span>
-            <strong>Enter Governance or Political Organizing</strong>
-            <span>"Becoming a politician fits me better — loud about what's broken, holding the pen to fix it."</span>
+            <span class="milestone-code">Crossings</span>
+            <strong>Elderly-first</strong>
+            <span>Raised zebras, longer green lights and kerb ramps, for seniors, wheelchair users and children.</span>
           </li>
-          <li class="milestone-next" aria-hidden="true">Lines merge &rarr; 2036</li>
+          <li>
+            <span class="milestone-code">Bike lanes</span>
+            <strong>Protected and connected</strong>
+            <span>Bike lanes walled off from cars and linked to stations and stops, so a student can ride to class or the mall safely.</span>
+          </li>
+          <li>
+            <span class="milestone-code">Jalan-jalan</span>
+            <strong>A bus that's fun to take</strong>
+            <span>Frequent evening and weekend buses, so students head out with friends, explore and join in, without waiting for someone with a car.</span>
+          </li>
+          <li class="milestone-next" aria-hidden="true">All fixes meet &rarr; 2036</li>
         </ol>
       </section>
 
       <div class="rail-link rail-link--fan" aria-hidden="true"></div>
 
-      <!-- 06 · 2036 CHARTER -->
+      <!-- ACTS 4 & 5 · 2036 ONE MORNING -->
       <section class="blog-section blog-section--wide blog-section--last animate-on-scroll" data-spotlight id="phase-4" aria-labelledby="p4-title">
         <div class="section-meta">
-          <span class="eyebrow">06 · 2036 · All Lines Converge</span>
+          <span class="eyebrow">2036 · One morning</span>
           <div class="charter-view-switch" role="group" aria-label="Charter layout view">
             <button type="button" class="view-pill is-active" data-charter-view="grid" aria-pressed="true">Grid</button>
             <button type="button" class="view-pill" data-charter-view="deck" aria-pressed="false">3D Deck</button>
           </div>
         </div>
-        <h2 id="p4-title" data-split-reveal>2036: a Kuala Lumpur &amp; Malaysia built for <mark class="hl">everyone</mark>.</h2>
+        <h2 id="p4-title" data-split-reveal>7:40 a.m., Section 13, <mark class="hl">2036</mark>.</h2>
         <p>
-          Keep scrolling past this charter for the unobstructed 3D Kuala Lumpur finale — and scrub or
-          play the live <strong>2026 &rarr; 2036 Timelapse</strong> below.
+          You walk to the stop under trees. The 750 slides past the traffic in its own lane, motorbikes beside it, and
+          reaches Mid Valley in <strong>22 minutes</strong>. Or you take the Komuter: the station is now the middle of
+          a neighbourhood, not the edge of a highway. On Saturday, your younger cousin takes the bus to the mall with friends and cycles home on a protected lane. Across the road, your mother crosses on a single green light.
         </p>
 
         <div class="charter-grid" id="charter-grid" role="group" aria-label="Six-point people's mobility and civic manifesto">
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="0" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0047ab;">
-            <div class="charter-num">PILLAR 01 · RAIL BACKBONE</div>
-            <h3>Railways as the National Backbone</h3>
-            <p>High-frequency LRT, MRT, reliable KTM Komuter, and intercity ETS rail connecting towns nationwide with seamless fare and walkway integration.</p>
+          <div class="charter-card animate-on-scroll charter-card--signature" data-spotlight data-pillar="0" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0047ab;">
+            <div class="charter-num">★ SIGNATURE GOAL 1</div>
+            <h3>Buses &amp; motorbikes share a lane</h3>
+            <p>A separated lane out of car traffic, on roads we already have.</p>
           </div>
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="1" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #d92332;">
-            <div class="charter-num">PILLAR 02 · BUS PRIORITY</div>
-            <h3>Enforced Bus Lanes Over New Highways</h3>
-            <p>Halt urban mega-highway rubber-stamping. Physically enforce dedicated bus corridors like RapidKL 750 so buses beat private cars every morning.</p>
+          <div class="charter-card animate-on-scroll charter-card--signature" data-spotlight data-pillar="1" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #d92332;">
+            <div class="charter-num">★ SIGNATURE GOAL 2</div>
+            <h3>A city around every station</h3>
+            <p>Good bus stops, and homes and shops within a 10-minute walk of the platform.</p>
           </div>
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="2" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
-            <div class="charter-num">PILLAR 03 · KAKI LIMA</div>
-            <h3>Green Existing Concrete &amp; Shaded Kaki Lima</h3>
-            <p>Keep existing highways but wrap concrete pillars in tropical greenery, and build continuous tree-shaded sidewalks across Selangor and Malaysia.</p>
+          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="2" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0047ab;">
+            <div class="charter-num">RAIL</div>
+            <h3>Trains often enough to stop checking</h3>
+            <p>Frequent LRT, MRT and Komuter, with ETS between towns.</p>
           </div>
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="3" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #d98218;">
-            <div class="charter-num">PILLAR 04 · SAFE CROSSINGS</div>
-            <h3>Elderly-First Safe Crossings</h3>
-            <p>Raised zebra crossings, generous pedestrian signal timings, and curb ramps so seniors, wheelchair users, and children cross without fear.</p>
+          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="3" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
+            <div class="charter-num">HIGHWAYS</div>
+            <h3>Keep them, green them, stop adding them</h3>
+            <p>No new urban mega-highways. Existing concrete wrapped in plants.</p>
           </div>
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="4" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
-            <div class="charter-num">PILLAR 05 · SHARED SPACES</div>
-            <h3>Vibrant Shared Spaces &amp; Cycling</h3>
-            <p>Protected bike lanes, colorful neighborhood shops, and safe public plazas where families take kids out and communities grow together.</p>
+          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="4" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #d98218;">
+            <div class="charter-num">STREETS</div>
+            <h3>Safe crossings &amp; protected bike lanes</h3>
+            <p>Cross the road and feel safe, not lucky.</p>
           </div>
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="5" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0047ab;">
-            <div class="charter-num">PILLAR 06 · INTEGRITY</div>
-            <h3>Clean, Accountable Public Service</h3>
-            <p>Zero tolerance for stealing public money. Open project tracking and leadership judged strictly by whether daily life improves on the street.</p>
+          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="5" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
+            <div class="charter-num">INTEGRITY</div>
+            <h3>Judged on your street</h3>
+            <p>Zero tolerance for stolen public money. Open project tracking.</p>
           </div>
         </div>
 
@@ -498,6 +518,17 @@
           <button type="button" class="deck-nav__btn" id="deck-next" aria-label="Next pillar">Next &rarr;</button>
         </div>
 
+        <div class="promise-path animate-on-scroll">
+          <h3 class="promise-path__title">Who's making this promise</h3>
+          <p>I'm Alif, a commuter from Section 13, Shah Alam. I'm not a politician yet. Here's my honest path.</p>
+          <ol class="promise-path__list">
+            <li><b>2026–2027 · Learn the system.</b> Build an independent career in systems and data, so no donor ever owns my vote. Grow <a href="https://kakilima-iota.vercel.app" target="_blank" rel="noopener">KakiLima</a> to map broken walkways.</li>
+            <li><b>2028–2029 · Organise.</b> A Master's in transport policy, and working with transit coalitions for the bus-and-motorbike lane and station cities.</li>
+            <li><b>2030–2031 · Go public.</b> Publish what car-first budgets really cost, then step into governance or political organising.</li>
+            <li><b>2036 · Judge me on your street.</b> Open project tracking, and a record measured by whether your morning got better.</li>
+          </ol>
+        </div>
+
         <div class="creed-box animate-on-scroll">
           <blockquote>
             "In the end, when you die, you don't bring your wealth with you. People remember you for the good you built for others."
@@ -506,7 +537,7 @@
             <span class="creed-sign">— Muhammad Alif Najmi · Written Nov 2026</span>
             <div class="creed-actions">
               <button class="pledge-btn" id="pledge-btn" type="button">
-                Witness This 10-Year Pledge
+                I'm in. Add my name
               </button>
               <button class="share-btn" id="share-btn" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

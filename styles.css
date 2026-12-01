@@ -1735,3 +1735,138 @@ mark.hl.hl--green.is-lit {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   STORY REWRITE · two signature goals (Golden Sky #FFB259), gate headline,
+   live clock, audit quote/gain/footnote, "who's making this promise" path.
+   The stylesheet has no dark theme, so these use the same light tokens.
+   Nothing here animates, so reduced motion needs no override.
+   ========================================================================== */
+
+/* Gate headline over the 3D bus: dark translucent plate, white text */
+.bus-intro-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+.bus-intro-headline,
+.bus-intro-goals {
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.bus-intro-headline {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(28px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  padding: 10px 20px;
+  border-radius: 16px;
+  background: rgba(16, 25, 38, 0.55);
+}
+.bus-intro-goals {
+  font-family: var(--f-body);
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  line-height: 1.4;
+  max-width: 34em;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(16, 25, 38, 0.55);
+}
+.bus-intro-goals b { color: var(--gold); }
+
+/* Signature goals 1 and 2: one gold ribbon (these cards had none), glow, bigger headline */
+.signature-badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #3a2400;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.blog-section--signature {
+  border-top: 6px solid var(--gold);
+  box-shadow: 0 0 0 2px rgba(255, 178, 89, 0.55), var(--shadow-card);
+}
+.blog-section--signature h2 { font-size: clamp(1.6rem, 2.5vw, 2.05rem); }
+
+/* Charter cards 0 and 1: gold ring in grid and 3D deck; the accent top border stays as the single ribbon */
+.charter-card--signature,
+.charter-grid.is-deck .charter-card.charter-card--signature {
+  box-shadow: 0 0 0 2px var(--gold), 0 10px 26px rgba(16, 25, 38, 0.10);
+}
+.charter-card--signature:hover { box-shadow: 0 0 0 2px var(--gold), 0 18px 34px rgba(16, 25, 38, 0.14); }
+.charter-card--signature.is-pinned { box-shadow: 0 0 0 3px var(--gold), 0 20px 38px rgba(16, 25, 38, 0.16); }
+.charter-card--signature:focus-visible { box-shadow: 0 0 0 2px var(--gold), 0 0 0 5px rgba(255, 178, 89, 0.42); }
+
+/* Act 1 bits */
+.live-clock {
+  font-family: var(--f-mono);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.live-clock b { color: var(--red-text); font-variant-numeric: tabular-nums; }
+.blog-section .audit-quote {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--red);
+  background: var(--red-soft);
+  border-radius: 0 10px 10px 0;
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.blog-section .audit-gain { margin: 14px 0 6px; color: var(--ink); }
+.blog-section .footnote {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Act 5: who's making this promise */
+.promise-path { margin: 26px 0 8px; }
+.promise-path__title {
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.blog-section .promise-path p { margin: 0 0 14px; }
+.promise-path__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.promise-path__list li {
+  position: relative;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--blue);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.promise-path__list li:nth-child(2) { border-top-color: var(--red); }
+.promise-path__list li:nth-child(3) { border-top-color: var(--green); }
+.promise-path__list li:nth-child(4) { border-top-color: var(--gold); }
+.promise-path__list b { display: block; color: var(--ink); font-family: var(--f-display); margin-bottom: 4px; }
+@media (min-width: 980px) {
+  .promise-path__list { grid-template-columns: repeat(4, 1fr); }
+}

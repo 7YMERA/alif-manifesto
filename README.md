@@ -1,6 +1,6 @@
 # Alif Najmi — 10-Year Civic Manifesto (2026–2036)
 
-An interactive, scroll-driven 3D Malaysian civic & political manifesto for **Muhammad Alif Najmi (`7YMERA`)** charting a personal 10-year roadmap (2026–2036) toward Malaysian public office — advocating for enforced RapidKL bus lanes, high-frequency railways, greened & flower-decorated existing highways, continuous shaded sidewalks (*kaki lima*), elderly-first crossings, and vibrant shared community spaces.
+An interactive, scroll-driven 3D Malaysian civic & political manifesto for **Muhammad Alif Najmi (`7YMERA`)** charting a personal 10-year roadmap (2026–2036) toward Malaysian public office, told as a five-act story with the voter as hero. Two signature goals lead: a shared lane for buses and motorbikes, and a city beside every train station. It also covers high-frequency railways, greened & flower-decorated existing highways, continuous shaded sidewalks (*kaki lima*), elderly-first crossings, and vibrant shared community spaces.
 
 ---
 
@@ -16,12 +16,13 @@ Read [`docs/CLAUDE-LOG.md`](docs/CLAUDE-LOG.md) and `7YMERA/skills/project-skill
    - **Never mention age** — anchor all milestones strictly by **year** (`2026`, `2026–2027`, `2028–2029`, `2030–2031`, `2036`).
    - Emphasize pragmatism on highways: **do NOT destroy existing highways** — keep them utilized with traffic on top, stop building *new* urban mega-highways, and decorate existing concrete pillars/decks with **tropical greenery & flowers**.
    - Highlight the real **RapidKL 750** commute audit (**Section 13, Shah Alam → Mid Valley, KL · 18 km · 40 min · 2.22 min/km**): *"You can add a bus every second, but if it still shares congestion with cars, what's the point?"*
-3. **Visual & UX Rules**:
+3. **Two signature goals must stay prominent**: (1) a shared lane for buses and motorbikes, out of car traffic; (2) station-area revamp, a city beside the train station, not a highway. They own `#phase-1` and `#phase-2` (`.blog-section--signature` + `.signature-badge`), charter cards 0 and 1 (`.charter-card--signature`), and the gate headline.
+4. **Visual & UX Rules**:
    - **Theme**: Malaysian **RapidKL Cobalt Blue (`#0047AB`) + Signal Red (`#D92332`)** + tropical emerald green (`#0E7C59`). **Zero purple or magenta.**
    - **No mouse-following camera drift** and **no sharp zig-zag camera angles** — keep the camera gliding smoothly along a calm, straight forward axis.
    - **No early 3D spoiler toggle buttons** in Chapters 01–02 — let the ugliness-to-shared-spaces progression happen naturally as you scroll.
    - **No white footer bar at the bottom** — keep the end-of-scroll Kuala Lumpur city showcase full-bleed 3D with the floating **Before / After** slider (`progress > 88%`), floating **↑ Top** button, and subtle bottom-left copyright badge.
-   - **Compact left/right cards** (`max-width: 455px`) with bold scannable headlines (`<mark class="hl">`) and a 6px accent ribbon so text is instantly readable without blocking the center 3D city.
+   - **Compact left/right cards** (`max-width: 455px`) with bold scannable headlines (`<mark class="hl">`) and an accent ribbon (gold on signature cards) so text is instantly readable without blocking the center 3D city.
    - **Logos in Top Bar**: GitHub avatar (`github-avatar.png`) for the brand mark, custom sidewalk/leaf SVG (`kakilima-logo.svg`) for **KakiLima**, and the portfolio site's own glass `\7` tile (`7ymera-glass-logo-256.png`, copied from `7ymera.github.io/assets/icons/`) for **Portfolio**.
 
 ---
@@ -115,3 +116,7 @@ npm run preview    # serves dist/ on :4173
 **Before pushing**: `npm run check` (city and camera oracle), `node --check src/*.js`, `npm run build` with zero errors, and look at a real frame at 1300 px and 390 px (light theme).
 
 **Debug**: add `?debug` to expose `window.__stage` (`scene`, `camera`, `renderer`, `setCam([x,y,z, lx,ly,lz, fov])`) for overhead layout shots. `?post=off` / `?post=on` forces post-processing off or on.
+
+## Story structure (2026-12-01)
+
+Five acts, same section ids and order as before so the 3D scroll timing is unchanged: Act 1 `#opening` + `#frustration` (the reality and the 750), Act 2 `#jam-simulator` (why widening fails), Act 3 the fixes (`#highways-reimagined` = Fix 1, `#phase-1` = Fix 2 buses and motorbikes, `#phase-2` = Fix 3 station cities, `#phase-3` = Fix 4 streets), Act 4 `#phase-4` (2036, one morning, charter), Act 5 the `.promise-path` ("Who's making this promise", the 2026-2036 career path) inside `#phase-4`. `#phase-1` to `#phase-3` are no longer "Line 01/02/03 career" chapters.
