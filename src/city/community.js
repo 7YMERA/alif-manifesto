@@ -63,7 +63,6 @@ function hoop(x, dir) {
 
 export function buildCommunity() {
   const park = new THREE.Group();
-  const hub = new THREE.Group();
 
   // ── Pocket park + basketball court, left of the boulevard in the gap between shop rows ──
   park.position.set(-36, 0, -79);   // court x -50..-22: clear of the highway deck and its piers
@@ -87,35 +86,8 @@ export function buildCommunity() {
     park.add(t, crown);
   });
 
-  // ── Transit hub (KL Sentral style): terminal with a vaulted glass roof beside the LRT station ──
-  hub.position.set(41, 0, -79);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(35, 7, 22), std(0xe9e2d0, 0.6, 0.1));
-  body.position.y = 3.5; body.castShadow = true; body.receiveShadow = true;
-  const vault = new THREE.Mesh(
-    new THREE.CylinderGeometry(11, 11, 35, 20, 1, true, 0, Math.PI),
-    new THREE.MeshStandardMaterial({ color: 0xb9d7e8, roughness: 0.18, metalness: 0.55, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
-  );
-  vault.rotation.z = Math.PI / 2;   // axis along x; the half-pipe's open side then faces up
-  vault.position.y = 7;
-  vault.castShadow = true;
-  const ribMat = std(0xd92332, 0.4, 0.4);
-  for (let x = -16; x <= 16; x += 4) {
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(11, 0.18, 6, 20, Math.PI), ribMat);
-    rib.rotation.y = Math.PI / 2;       // the arch spans the hub's width (z), repeated along x
-    rib.position.set(x, 7, 0);
-    hub.add(rib);
-  }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.6), new THREE.MeshBasicMaterial({ map: signTexture('KL SENTRAL'), toneMapped: false }));
-  sign.position.set(-17.6, 5.2, 0);
-  sign.rotation.y = -Math.PI / 2;
-  const bays = new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 20), std(0x0047ab, 0.5, 0.2));
-  bays.position.set(-19.5, 3.6, 0);                    // bus bay canopy along the street frontage
-  const bayStripe = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.12, 20.05), std(0xd92332, 0.5, 0.2));
-  bayStripe.position.set(-19.5, 3.4, 0);
-  hub.add(body, vault, sign, bays, bayStripe);
-
   const group = new THREE.Group();
-  group.add(park, hub);
+  group.add(park);
   group.traverse((o) => { if (o.isMesh && o.castShadow === undefined) o.castShadow = false; });
   return {
     group,
@@ -124,7 +96,6 @@ export function buildCommunity() {
       const k = Math.max(0.001, g);
       group.visible = g > 0.02;
       park.scale.set(1, k, 1);
-      hub.scale.set(1, k, 1);
     },
   };
 }

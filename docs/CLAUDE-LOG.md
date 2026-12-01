@@ -2,6 +2,17 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Goal 2 in 3D: grand station district
+
+- `src/city/stationDistrict.js`, driven by `stationFactor` (smoothstep(0.46, 0.58, scroll), with the ratio override). The station sits at (62, -128), between the z -96 and z -182 cross streets.
+  - In 2026: `kl_station_old.glb` (rusty shed, car park, noise wall, bare bus-stop pole) on a dead lot.
+  - In 2036: `kl_station_grand.glb` (modern tropical roof + white heritage arches with 8-point-star screens, low steps and a ramp, low footbridge with lifts), a sandstone plaza with trees and benches, `kl_bus_interchange.glb` at (41.5, -62) with a service road to the z -96 cross street, 6 `kl_tod_blocks.glb` blocks (calmed colours, one accent each, no red), and a cobalt and amber Komuter at the platform.
+- The +x shop rows at z -112 and -140 shrink away in 2036 and stay in 2026. The old KL Sentral-style hub is removed from `community.js`; the pocket park stays.
+- `STATION_DISTRICT` was added to `layout.js` / `clearance.js`. No OSM buildings fell inside it (still 1100 kept, 214 cleared).
+- Camera: one gaze highlight toward the station at s ~0.595 in `camera/path.js`. Turn rate peaks at 351 against a limit of 420, with 0 backward steps.
+- Cards: Fix 3 (`#phase-2`) is now on the LEFT and Fix 4 (`#phase-3`) on the RIGHT, because the station sits on the +x side and the right card hid it. Rail links still draw.
+- Known: on phones the Fix 3 card covers most of the 3D, an existing mobile layout limit (next item: mobile "breathing room" so each goal's 3D gets a moment on screen; re-tune the scroll-fraction thresholds if section heights change). The Komuter train's motion has not been watched live.
+
 ## 2026-12-01 · Goal 1 in 3D: walled bus + motorbike lane, Bike & Ride, crossings
 
 - New `laneFactor` in `src/scene.js` (smoothstep(0.36, 0.46, scroll); 1/0 under the Before/After slider and sim rail/non-rail). `src/city/busMotoLane.js` builds the kerbs (x = ±3.95 and median 0, gaps at cross streets and the z -70 crossing), cobalt reflector posts and "BAS & MOTOSIKAL" road text; lane recolours to solid cobalt.

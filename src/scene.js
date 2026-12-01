@@ -10,6 +10,7 @@ import { buildCommunity } from './city/community.js';
 import { orientAndSmooth } from './city/landmarkNormals.js';
 import { createPost } from './post.js';
 import { createBusMotoLane, createRaisedCrossings } from './city/busMotoLane.js';
+import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.js';
 
 export function createManifestoScene() {
   const canvas = document.getElementById('scene-canvas');
@@ -905,10 +906,15 @@ export function createManifestoScene() {
     loadGLB('./assets/models/roadside_flower_planter.glb'),
     loadGLB('./assets/models/kl_motorbike_rider.glb'),
     loadGLB('./assets/models/kl_bike_ride_hub.glb'),
-    loadGLB('./assets/models/kl_bicycle_rider.glb')
+    loadGLB('./assets/models/kl_bicycle_rider.glb'),
+    loadGLB('./assets/models/kl_station_old.glb'),
+    loadGLB('./assets/models/kl_station_grand.glb'),
+    loadGLB('./assets/models/kl_tod_blocks.glb'),
+    loadGLB('./assets/models/kl_bus_interchange.glb')
   ]).then(([
     busScene, lrtScene, sedanScene, shelterScene, viaductScene,
-    treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene, bikeScene, hubScene, cycleScene
+    treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene, bikeScene, hubScene, cycleScene,
+    stOldScene, stGrandScene, stTodScene, stInterScene
   ]) => {
     if (lrtScene) {
       trainCoaches.forEach((coach) => {
@@ -957,6 +963,14 @@ export function createManifestoScene() {
         world.add(eb);
         corridorBuses.push(eb);
       }
+    }
+
+    if (stOldScene || stGrandScene) {
+      stationDistrict = createStationDistrict({
+        oldScene: stOldScene, grandScene: stGrandScene, todScene: stTodScene, interchangeScene: stInterScene,
+        treeScene, lrtScene, prep: prepGLB, phone: window.innerWidth <= 820
+      });
+      world.add(stationDistrict.group);
     }
 
     if (hubScene) {
@@ -1131,6 +1145,7 @@ export function createManifestoScene() {
         const rightShop = prepGLB(shoplotScene, 24.0, Math.PI);
         rightShop.position.set(27.2, 0.0, sz);
         world.add(rightShop);
+        rightShop.userData.stationRow = HIDDEN_SHOP_ROWS.includes(sz);   // swapped for the station plaza in 2036
         shopRowMeshes.push(rightShop);
       });
     }
@@ -1384,6 +1399,9 @@ export function createManifestoScene() {
   let prettyFactor = 0;
   let laneFactor = 0;
   let hubFactor = 0;
+  let stationFactor = 0;
+  let stationDistrict = null;
+  let stationShopFade = 1;
   let lastTime = performance.now();
   let _lastCamZ = 999;
   const tmpPos = new THREE.Vector3();
@@ -1456,8 +1474,9 @@ export function createManifestoScene() {
     sidewalkMeshes.forEach((m) => { m.visible = widenT < 0.35; });
     const demolished = smoothstep(0.15, 0.75, widenT);
     shopRowMeshes.forEach((m) => {
-      m.scale.y = Math.max(0.001, 1 - demolished);
-      m.visible = demolished < 0.99;
+      const keep = m.userData.stationRow ? stationShopFade : 1;
+      m.scale.y = Math.max(0.001, (1 - demolished) * keep);
+      m.visible = demolished < 0.99 && keep > 0.02;
     });
     if (widenT !== prevWiden) sunLight.shadow.needsUpdate = true;
 
@@ -1490,6 +1509,10 @@ export function createManifestoScene() {
     busMotoLane.setFactor(laneFactor);
     const targetHub = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.40, 0.50, s));
     hubFactor = lerp(hubFactor, targetHub, damp);
+    const targetStation = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.46, 0.58, s));
+    stationFactor = lerp(stationFactor, targetStation, damp);
+    if (stationDistrict) stationDistrict.update(stationFactor);
+    stationShopFade = 1 - smoothstep(0.4, 0.8, stationFactor);
 
     sidewalkMat.color.copy(uglySidewalkCol).lerp(prettySidewalkCol, prettyFactor);
     colorfulTowerMats.forEach((entry) => {

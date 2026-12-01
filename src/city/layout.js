@@ -21,6 +21,9 @@ export const LANDMARKS = [
 /** The built-up corridor where shop rows, the highway and the viaduct live. */
 export const CORRIDOR = { halfWidth: 38, zNear: 340, zFar: -250 };
 
+/** Station district (Signature Goal 2): station, plaza, bus interchange and mixed-use blocks. Real-KL buildings are cleared here. */
+export const STATION_DISTRICT = { x0: 24, x1: 132, z0: -24, z1: -180 };
+
 /** Basin centre and the radius inside which the ground is flat enough for roads. */
 export const BASIN = { cx: 0, cz: -160, flatRadius: 520, maxRoadRadius: 500 };
 

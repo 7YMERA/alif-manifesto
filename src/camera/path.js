@@ -27,6 +27,7 @@ const HIGHLIGHTS = [
   { at: 0.08, width: 0.07, strength: 0.55, target: [lm.klcc[0], 46, lm.klcc[1]] },
   { at: 0.30, width: 0.07, strength: 0.50, target: [lm.merdeka118[0], 46, lm.merdeka118[1]] },
   { at: 0.47, width: 0.07, strength: 0.50, target: [lm.menara_kl[0], 40, lm.menara_kl[1]] },
+  { at: 0.595, width: 0.08, strength: 0.80, target: [62, 8, -128] },   // the grand station (Fix 3)
   { at: 0.64, width: 0.07, strength: 0.50, target: [lm.exchange106[0], 44, lm.exchange106[1]] },
   { at: 0.88, width: 0.12, strength: 0.80, target: [lm.klcc[0], 36, lm.klcc[1]] },
 ];

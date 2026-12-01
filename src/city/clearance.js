@@ -3,7 +3,7 @@
  * Roads, elevated ramps, landmark plots and the built-up corridor all count as obstacles.
  */
 import { clearanceFromRoads, ROADS } from './network.js';
-import { LANDMARKS, CORRIDOR } from './layout.js';
+import { LANDMARKS, CORRIDOR, STATION_DISTRICT } from './layout.js';
 
 const RAMP_PATHS = ROADS.filter((r) => r.kind === 'elevated').map((r) => r.h.map((p) => [p[0], p[2]]));
 
@@ -26,5 +26,10 @@ export function freeSpace(x, z) {
   LANDMARKS.forEach(([, lx, lz, lr]) => { free = Math.min(free, Math.hypot(x - lx, z - lz) - lr); });
   // the built-up corridor (shop rows, highway, viaduct) and the rail portals
   if (z < CORRIDOR.zNear && z > CORRIDOR.zFar - 12) free = Math.min(free, Math.abs(x) - CORRIDOR.halfWidth);
+  // the station district: signed distance to the rectangle (negative inside)
+  const D = STATION_DISTRICT;
+  const dx = Math.max(D.x0 - x, x - D.x1, 0), dz = Math.max(D.z1 - z, z - D.z0, 0);
+  const inside = x > D.x0 && x < D.x1 && z < D.z0 && z > D.z1;
+  free = Math.min(free, inside ? -1 : Math.hypot(dx, dz));
   return free;
 }
