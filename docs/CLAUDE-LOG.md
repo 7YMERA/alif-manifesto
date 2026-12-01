@@ -1,6 +1,11 @@
-# alif-manifesto handoff & agent log
+# Ruang Kita (ruangkita-my, formerly alif-manifesto) handoff & agent log
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
+
+## 2026-12-01 · Rebrand to Ruang Kita
+
+- Owner chose the name **Ruang Kita** ("Our Space"), slogan **"Selamat, bukan nasib"**. GitHub repo renamed by the owner to `7YMERA/ruangkita-my` (agents cannot change repo settings through the session proxy); Vercel project is `ruangkita-my.vercel.app`. Title, top bar, gate eyebrow, OG/Twitter titles, corner badge, share text and package name updated. The owner's name stays on the site (brand sub-line, gate, copyright). `assets/og-card.png` still shows the old title: regenerate it.
+- The project skill in `7YMERA/skills` still lives at `project-skills/alif-manifesto/`: update it.
 
 ## 2026-12-01 · Goal stages: full-screen 3D moment per goal
 
