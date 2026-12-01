@@ -2,6 +2,10 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Merged to main
+
+- Owner said "merge". `claude/eager-goldberg-x3bp1t` was fast-forwarded into `main` (was `4b34296`), so Vercel production (`jalankita-my.vercel.app`) now builds the three goal stages, the Jalan Kita brand and all new models. Keep using a feature branch for new work.
+
 ## 2026-12-01 · Renamed again: Jalan Kita
 
 - The owner renamed the brand to **Jalan Kita** ("Our Street"; it also echoes *jalan-jalan*) because "Ruang Kita" was hard to remember. The slogan stays **"Selamat, bukan nasib"**. Repo `7YMERA/jalankita-my` (GitHub redirects the old names). Live at `jalankita-my.vercel.app` (`ruangkita-my.vercel.app` now 404s). All site copy, the package name, README and HANDOFF were updated; older log entries below keep the names used at the time.

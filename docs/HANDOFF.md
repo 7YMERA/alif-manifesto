@@ -66,9 +66,8 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 ## 3. Jalan Kita: exact state
 
-- **Branch** `claude/eager-goldberg-x3bp1t` at `7b06055`, **15 commits ahead of `main` (`4b34296`) and NOT merged.**
-  - **Vercel production builds `main`, so the live site does not show any of this work yet.**
-  - Merge only when the owner says "merge". Fast-forward is possible.
+- **Branch** `claude/eager-goldberg-x3bp1t` at `7b06055`, **merged into `main` by fast-forward on 2026-12-01** (owner said "merge"). Production now shows this work.
+  - New work: keep using a feature branch; merge to `main` only when the owner says "merge".
 - **Checks:** `npm run check` (road graph, OSM clearance, camera oracle), `node --check src/*.js`, `npm run build`. All passed at `7b06055`.
 - **Story:** 5 acts.
   - Act 1: gate → `#opening` (live "time here" clock) → `#frustration` (750 audit).
@@ -222,7 +221,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
 - **Use the Supabase MCP the safe way:** list tables before changing the schema, apply schema changes as migrations, and run `get_advisors` (security + performance) after every schema change. Never read server files or run OS commands via SQL.
 
 ## 6. Owner to-dos (not code)
-- [ ] Device check on the Jalan Kita branch preview (section 3, task 1), then say "merge" when happy.
+- [x] Merged to main (2026-12-01). Still do the device check on the live site (section 3, task 1) and report anything off.
 - [ ] In the new project, attach both repos with **push** access: `7YMERA/jalankita-my` and `7YMERA/kakilima`. `7YMERA/skills` is optional, for the skill files.
 - [x] Pledge counter and all data: **Supabase** (decided 2026-12-01).
 - [ ] Create the Supabase project on your **personal** account (region Singapore), or tell a session to create it with the connector. Then put the keys in Vercel (section 5, Secrets).
