@@ -46,6 +46,7 @@ Plain HTML5, Vanilla CSS, Vanilla JS (ES modules) + Three.js `0.128.0` from npm,
 | `src/city/roadMesh.js` | Builds ground roads (lane-marked strips that fade into the haze), curved deck ramps and piers from the network. |
 | `src/city/clearance.js` | How much free space there is around a point (roads, ramps, landmark plots, corridor). Pure data. |
 | `src/city/osmCity.js` | Real KL buildings (OpenStreetMap footprints and heights, from the portfolio's `kl_city.json`): places them around KLCC and removes any building, roof included, that would sit on a road, ramp, landmark or the corridor. Pure, so the checker runs the same code as the browser. |
+| `src/city/busMotoLane.js` | Signature Goal 1 in 3D: walled bus + motorbike lane kerbs, reflector posts, "BAS & MOTOSIKAL" road text. Driven by `laneFactor` in `scene.js`, which also runs the motorbikes, cyclists, Bike & Ride hubs, the raised crossing and the jejantas makeover. |
 | `src/city/community.js` | The pocket park with a RapidKL-blue basketball court and the KL Sentral-style transit hub (vaulted glass roof, sign, bus-bay canopy) that grow in with the transformation, in the gaps between shophouse rows. |
 | `src/city/skyline.js` | The real-KL city as six flat-shaded meshes with window-grid facades, plus the Bukit Nanas hill and canopy. |
 | `src/camera/path.js` | The scroll camera: one forward glide that climbs over KL, with the gaze easing onto each landmark. A pure function of scroll. |

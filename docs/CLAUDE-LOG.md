@@ -2,6 +2,16 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Goal 1 in 3D: walled bus + motorbike lane, Bike & Ride, crossings
+
+- New `laneFactor` in `src/scene.js` (smoothstep(0.36, 0.46, scroll); 1/0 under the Before/After slider and sim rail/non-rail). `src/city/busMotoLane.js` builds the kerbs (x = ±3.95 and median 0, gaps at cross streets and the z -70 crossing), cobalt reflector posts and "BAS & MOTOSIKAL" road text; lane recolours to solid cobalt.
+- Lane traffic: hero bus, corridor buses and 28 `kl_motorbike_rider.glb` clones share one speed per side so they never overlap. In-lane sedans (x ±2.4) vanish by laneFactor 0.5; outer-lane cars crawl (0.12x) until s 0.55-0.75.
+- Owner ideas built in: Dutch-style Bike & Ride hubs (`kl_bike_ride_hub.glb`, 40 bikes + separate 8-scooter bay) under the LRT viaduct at (17.0, z -56 / -104); 16 `kl_bicycle_rider.glb` cyclists in the green lanes (x ±7.1), separate from buses/motorbikes. Copy: "nobody forced to ride a motorbike".
+- Jejantas (owner: bridges are fine, but not tall/tiring/disconnected/unmaintained): z -46 and -142 bridges go grimy+tall (2026) to lower (scale.y 0.88, deck underside >= 4.6 m) + clean (2036). Raised sandstone zebra with green walk signals at z -70.
+- Models built headless with `bpy==5.3.0` (pip, Python 3.13; Eevee/Workbench need a GPU, so previews use Cycles CPU).
+- Known: headless Chromium runs ~1.5 fps, so live vehicle spacing was not watched in motion; check on a real device. On phones the Fix 2 card covers most of the lane (existing card layout).
+- Next: Goal 2 in 3D (grand KTM station + neighbourhood), then "hold to see 2026" per goal.
+
 ## 2026-12-01 · Story rewrite + two signature goals
 
 - Page copy rewritten as 5 acts with the voter as hero: Act 1 `#opening`/`#frustration`, Act 2 `#jam-simulator`, Act 3 fixes (`#highways-reimagined` Fix 1, `#phase-1` Fix 2, `#phase-2` Fix 3, `#phase-3` Fix 4), Act 4 `#phase-4` (7:40 a.m. in 2036 + charter), Act 5 `.promise-path` (career path, moved out of the old Line 01/02/03 chapters).

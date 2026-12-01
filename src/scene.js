@@ -9,6 +9,7 @@ import { cameraPose } from './camera/path.js';
 import { buildCommunity } from './city/community.js';
 import { orientAndSmooth } from './city/landmarkNormals.js';
 import { createPost } from './post.js';
+import { createBusMotoLane, createRaisedCrossings } from './city/busMotoLane.js';
 
 export function createManifestoScene() {
   const canvas = document.getElementById('scene-canvas');
@@ -284,6 +285,12 @@ export function createManifestoScene() {
     kl.position.set(kx, 0.13, -90);
     world.add(kl);
   });
+
+  // Fix 2: walled bus + motorbike lane (kerbs, posts, road text) and a raised at-grade crossing
+  const busMotoLane = createBusMotoLane({ THREE });
+  world.add(busMotoLane.group);
+  const raisedCrossings = createRaisedCrossings();
+  world.add(raisedCrossings.group);
 
   for (let z = 68; z >= -248; z -= 8) {
     const d = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.6), dashMat);
@@ -817,11 +824,20 @@ export function createManifestoScene() {
   const SHOP_DEAD = new THREE.Color(0x77726a);
   const highwayCars = [];
   const corridorBuses = [];
+  const laneBikes = [];
+  const bikeHubs = [];
+  const cyclists = [];
+  const CYCLE_PERIOD = 303;   // cyclists wrap over z 58 .. -245
+  const LANE_PERIOD = 309;   // lane vehicles wrap over z 64 .. -245
   const busShelters = [];
   const treeClusters = [];
   const viaductModules = [];
   const coveredWalkways = [];
   const jejantasBridges = [];
+  const jejantasMats = [];
+  const JEJANTAS_GRIME = new THREE.Color(0x7d7a72);
+  const JEJANTAS_CLEAN = new THREE.Color(0xe8e4da);
+  let jejantasApplied = -1;
   const flowerPlanters = [];
   let sharedPlaza = null;
 
@@ -886,10 +902,13 @@ export function createManifestoScene() {
     loadGLB('./assets/models/kl_shoplot_row.glb'),
     loadGLB('./assets/models/kl_covered_walkway.glb'),
     loadGLB('./assets/models/kl_jejantas_bridge.glb'),
-    loadGLB('./assets/models/roadside_flower_planter.glb')
+    loadGLB('./assets/models/roadside_flower_planter.glb'),
+    loadGLB('./assets/models/kl_motorbike_rider.glb'),
+    loadGLB('./assets/models/kl_bike_ride_hub.glb'),
+    loadGLB('./assets/models/kl_bicycle_rider.glb')
   ]).then(([
     busScene, lrtScene, sedanScene, shelterScene, viaductScene,
-    treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene
+    treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene, bikeScene, hubScene, cycleScene
   ]) => {
     if (lrtScene) {
       trainCoaches.forEach((coach) => {
@@ -934,10 +953,116 @@ export function createManifestoScene() {
         eb.position.set(dir < 0 ? -2.4 : 2.4, 0.12, -210 + b * 46);
         eb.scale.setScalar(0.001);
         eb.visible = false;
-        eb.userData = { dir, speed: 14 + (b % 2) * 2 };
+        eb.userData = { dir, speed: 14 + (b % 2) * 2, z0: eb.position.z };
         world.add(eb);
         corridorBuses.push(eb);
       }
+    }
+
+    if (hubScene) {
+      // Bike & Ride hubs under the LRT viaduct (piers every 24 m: -44, -68, -92, -116), centred between piers.
+      // Nudged to x 17.0 so the 9.27 m footprint stays clear of the shophouse row starting at x 22.
+      [-56, -104].forEach((hz) => {
+        const hub = prepGLB(hubScene, 20, 0);
+        hub.position.set(17.0, 0.0, hz);
+        hub.scale.setScalar(0.001);
+        hub.visible = false;
+        world.add(hub);
+        bikeHubs.push(hub);
+      });
+    }
+
+    if (cycleScene) {
+      const CLOTHES = [0xffb259, 0x0e7c59, 0xe8e4da, 0xd92332];
+      let clothesSrc = null;
+      cycleScene.traverse((o) => {
+        if (clothesSrc || !o.isMesh) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach((m) => { if (!clothesSrc && m && m.name === 'Rider_Clothes') clothesSrc = m; });
+      });
+      const clothesMats = CLOTHES.map((hex) => {
+        if (!clothesSrc) return null;
+        const c = clothesSrc.clone();
+        c.color.setHex(hex);
+        return c;
+      });
+      [-1, 1].forEach((dir) => {
+        for (let i = 0; i < 8; i++) {
+          const cy = prepGLB(cycleScene, 1.76, dir < 0 ? Math.PI : 0);
+          if (clothesSrc && i % 2 === 1) {
+            const pick = clothesMats[(((i - 1) / 2) + (dir > 0 ? 2 : 0)) % clothesMats.length];
+            cy.traverse((o) => {
+              if (!o.isMesh) return;
+              if (Array.isArray(o.material)) o.material = o.material.map((m) => (m === clothesSrc ? pick : m));
+              else if (o.material === clothesSrc) o.material = pick;
+            });
+          }
+          const z0 = 58 - i * (CYCLE_PERIOD / 8) - (dir > 0 ? 17 : 0) - ((i * 0.618) % 1) * 6;
+          cy.position.set(dir * 7.1 + (((i * 0.37 + (dir > 0 ? 0.5 : 0)) % 1) - 0.5) * 0.5, 0.12, z0);
+          cy.scale.setScalar(0.001);
+          cy.visible = false;
+          cy.userData = { dir, z0 };
+          world.add(cy);
+          cyclists.push(cy);
+        }
+      });
+    }
+
+    if (bikeScene) {
+      const BIKE_COLS = [0xd92332, 0x0047ab, 0xe8e4da, 0x1d1d1d, 0xffb259];
+      let bodySrc = null;
+      bikeScene.traverse((o) => {
+        if (bodySrc || !o.isMesh) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach((m) => { if (!bodySrc && m && m.name === 'Body') bodySrc = m; });
+      });
+      const bodyMats = BIKE_COLS.map((hex) => {
+        if (!bodySrc) return null;
+        const c = bodySrc.clone();
+        c.color.setHex(hex);
+        return c;
+      });
+      [-1, 1].forEach((dir) => {
+        const buses = [];
+        if (dir < 0) buses.push(48.5);
+        corridorBuses.forEach((eb) => { if (eb.userData.dir === dir) buses.push(eb.position.z); });
+        const us = buses.map((z) => z + 245).sort((a, b) => a - b);
+        const CLEAR = 10;
+        const arcs = [];
+        if (us.length) {
+          for (let i = 0; i < us.length; i++) {
+            const a = us[i] + CLEAR;
+            const b = (i + 1 < us.length ? us[i + 1] : us[0] + LANE_PERIOD) - CLEAR;
+            if (b > a) arcs.push([a, b]);
+          }
+        } else arcs.push([0, LANE_PERIOD]);
+        const free = arcs.reduce((t, [a, b]) => t + (b - a), 0);
+        const N = 14;
+        for (let i = 0; i < N; i++) {
+          let d = (i + 0.5) * free / N;
+          let u = 0;
+          for (const [a, b] of arcs) {
+            if (d <= b - a) { u = a + d; break; }
+            d -= (b - a);
+          }
+          const bike = prepGLB(bikeScene, 1.95, dir < 0 ? Math.PI : 0);
+          if (bodySrc && i % 3 === 0) {
+            const pick = bodyMats[((i / 3) + (dir > 0 ? 2 : 0)) % bodyMats.length];
+            bike.traverse((o) => {
+              if (!o.isMesh) return;
+              if (Array.isArray(o.material)) o.material = o.material.map((m) => (m === bodySrc ? pick : m));
+              else if (o.material === bodySrc) o.material = pick;
+            });
+          }
+          const z0 = ((u % LANE_PERIOD) + LANE_PERIOD) % LANE_PERIOD - 245;
+          bike.position.set(dir * 2.4 + (((i * 0.6180339 + (dir > 0 ? 0.3 : 0)) % 1) - 0.5) * 1.1, 0.12, z0);
+          bike.scale.setScalar(0.001);
+          bike.visible = false;
+          bike.userData = { dir, z0 };
+          world.add(bike);
+          laneBikes.push(bike);
+        }
+      });
     }
 
     if (sedanScene) {
@@ -954,7 +1079,7 @@ export function createManifestoScene() {
             dir < 0 ? Math.PI : 0
           );
           car.position.set(lx, 0.12, z + (carIdx % 3) * 0.6);
-          car.userData = { dir, speed: 8.5 + (carIdx % 3) * 1.4, keepIn2036: carIdx % 5 === 0, rank: (carIdx * 0.6180339) % 1 };
+          car.userData = { dir, speed: 8.5 + (carIdx % 3) * 1.4, inLane: Math.abs(lx) < 3.9, keepIn2036: carIdx % 5 === 0, rank: (carIdx * 0.6180339) % 1 };
           world.add(car);
           jamCars.push(car);
           carIdx++;
@@ -1028,11 +1153,32 @@ export function createManifestoScene() {
       [-46, -142].forEach((jz) => {
         const jBridge = prepGLB(jejantasScene, 31.0, 0);
         jBridge.position.set(0, 0.0, jz);
-        jBridge.scale.setScalar(0.001);
-        jBridge.visible = false;
-        world.add(jBridge);
+        world.add(jBridge);                     // stands (tall, grimy) in 2026; refurbished as the street transforms
         jejantasBridges.push(jBridge);
       });
+      // materials are cloned once so the refurbishment tint never touches anything else
+      const seen = new Map();
+      jejantasBridges.forEach((jb) => jb.traverse((o) => {
+        if (!o.isMesh) return;
+        const swap = (m) => {
+          if (!m || !m.isMeshStandardMaterial) return m;
+          if (!seen.has(m)) {
+            const c = m.clone();
+            const n = (m.name || '').toLowerCase();
+            const clean = n === 'concrete' ? JEJANTAS_CLEAN : c.color.clone();
+            const tint = ['concrete', 'metal_silver', 'metal_dark', 'paving_terracotta', 'timber_warm'].includes(n);
+            seen.set(m, c);
+            if (tint) {
+              jejantasMats.push({
+                mat: c, rough: m.roughness,
+                grime: c.color.clone().lerp(JEJANTAS_GRIME, 0.8), clean
+              });
+            }
+          }
+          return seen.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+      }));
     }
 
     if (planterScene) {
@@ -1236,6 +1382,8 @@ export function createManifestoScene() {
   let morphFactor = 0;
   let greenFactor = 0;
   let prettyFactor = 0;
+  let laneFactor = 0;
+  let hubFactor = 0;
   let lastTime = performance.now();
   let _lastCamZ = 999;
   const tmpPos = new THREE.Vector3();
@@ -1337,6 +1485,11 @@ export function createManifestoScene() {
     greenFactor = lerp(greenFactor, targetGreen, damp);
     morphFactor = lerp(morphFactor, targetMorph, damp);
     prettyFactor = lerp(prettyFactor, targetPretty, damp);
+    const targetLane = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.36, 0.46, s));
+    laneFactor = lerp(laneFactor, targetLane, damp);
+    busMotoLane.setFactor(laneFactor);
+    const targetHub = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.40, 0.50, s));
+    hubFactor = lerp(hubFactor, targetHub, damp);
 
     sidewalkMat.color.copy(uglySidewalkCol).lerp(prettySidewalkCol, prettyFactor);
     colorfulTowerMats.forEach((entry) => {
@@ -1344,7 +1497,9 @@ export function createManifestoScene() {
       entry.mat.color.lerp(tmpColor, 0.08);
     });
 
-    busLaneMat.opacity = smoothstep(0.16, 0.56, morphFactor) * 0.92;
+    busLaneMat.opacity = Math.max(smoothstep(0.16, 0.56, morphFactor) * 0.92, laneFactor * 0.97);
+    busLaneMat.color.setHex(0x0047ab).multiplyScalar(lerp(1, 0.55, laneFactor));   // deeper cobalt once the lane is walled
+    busLaneMat.roughness = lerp(0.52, 0.85, laneFactor);
     bikeLaneMat.opacity = smoothstep(0.30, 0.72, morphFactor) * 0.90;
     zebraMat.opacity = smoothstep(0.24, 0.66, morphFactor);
     dashMat.opacity = lerp(0.82, 0.20, morphFactor);
@@ -1374,11 +1529,34 @@ export function createManifestoScene() {
       if (wk.visible) wk.scale.setScalar(Math.max(0.001, walkwayGrowth));
     });
 
-    const bridgeGrowth = smoothstep(0.26, 0.64, morphFactor);
-    jejantasBridges.forEach((jb) => {
-      jb.visible = bridgeGrowth > 0.02;
-      if (jb.visible) jb.scale.setScalar(Math.max(0.001, bridgeGrowth));
+    // Footbridges: tall, grimy and stained in 2026; lower, cleaner and brighter in 2036
+    // (scale.y floor 0.88 keeps the deck's underside >= 4.6 m above the road so buses pass).
+    const bridgeFix = smoothstep(0.30, 0.65, morphFactor);
+    if (Math.abs(bridgeFix - jejantasApplied) > 0.002) {
+      jejantasApplied = bridgeFix;
+      jejantasBridges.forEach((jb) => { jb.scale.y = lerp(1, 0.88, bridgeFix); });
+      jejantasMats.forEach((e) => {
+        e.mat.color.copy(e.grime).lerp(e.clean, bridgeFix);
+        e.mat.roughness = lerp(Math.max(e.rough, 0.95), e.rough, bridgeFix);
+      });
+    }
+    bikeHubs.forEach((h) => {
+      h.visible = hubFactor > 0.02;
+      if (h.visible) { h.scale.set(1, Math.max(0.001, hubFactor), 1); }
     });
+    const cycleVis = smoothstep(0.45, 0.62, morphFactor);
+    cyclists.forEach((cy) => {
+      cy.visible = cycleVis > 0.04;
+      if (cy.visible) {
+        cy.scale.setScalar(cycleVis);
+        cy.position.z += cy.userData.dir * 5.5 * dt * speedMult;
+        if (cy.position.z > 58) cy.position.z -= CYCLE_PERIOD;
+        if (cy.position.z < -245) cy.position.z += CYCLE_PERIOD;
+      } else if (cycleVis <= 0.001) {
+        cy.position.z = cy.userData.z0;
+      }
+    });
+    raisedCrossings.setGrowth(smoothstep(0.35, 0.65, morphFactor));
 
     const shelterGrowth = smoothstep(0.20, 0.58, morphFactor);
     busShelters.forEach((sh) => {
@@ -1401,32 +1579,64 @@ export function createManifestoScene() {
     }
 
     const trafficFlow = smoothstep(0.20, 0.65, morphFactor);
+    // outer car lanes crawl while the walled lane flows; they free up once the street has transformed
+    const crawl = ratio !== null ? lerp(0.12, 1, ratio) : lerp(0.12, 1, smoothstep(0.55, 0.75, s));
+    const laneVanish = 1 - smoothstep(0.1, 0.5, laneFactor);
     jamCars.forEach((car) => {
-      const carVis = car.userData.keepIn2036 ? 1 : clamp(1 - morphFactor * 1.4, 0.001, 1);
+      let carVis = car.userData.keepIn2036 ? 1 : clamp(1 - morphFactor * 1.4, 0.001, 1);
+      if (car.userData.inLane) carVis = Math.max(0.001, carVis * laneVanish);
       car.scale.setScalar(carVis);
       car.visible = carVis > 0.03 && car.userData.rank >= deadGround; // flyovers exist: nobody uses the regular roads
       if (car.visible && trafficFlow > 0.02) {
-        car.position.z += car.userData.dir * car.userData.speed * 2.4 * trafficFlow * dt * speedMult;
+        car.position.z += car.userData.dir * car.userData.speed * 2.4 * trafficFlow * crawl * dt * speedMult;
         if (car.position.z < -245) car.position.z = 58;
         if (car.position.z > 58) car.position.z = -245;
       }
     });
 
-    if (morphFactor < 0.22) {
+    // Walled lane: hero bus, corridor buses and motorbikes share one speed per side so they never overlap.
+    const laneOn = laneFactor > 0.01;
+    const laneStep = 15 * smoothstep(0.05, 0.5, laneFactor) * dt * speedMult;
+    if (laneOn) {
+      heroBus.position.x = -2.4;
+      heroBus.position.z -= laneStep;
+      if (heroBus.position.z < -245) heroBus.position.z += LANE_PERIOD;
+    } else if (morphFactor < 0.22) {
       heroBus.position.set(-2.4, 0.12, 48.5);
     } else {
       heroBus.position.z -= lerp(3.0, 16.0, morphFactor) * dt * speedMult;
       if (heroBus.position.z < -248) heroBus.position.z = 58;
     }
 
-    const extraBusScale = smoothstep(0.20, 0.58, morphFactor);
+    const laneVis = smoothstep(0.15, 0.7, laneFactor);
+    const extraBusScale = Math.max(smoothstep(0.20, 0.58, morphFactor), laneVis);
     corridorBuses.forEach((eb) => {
       eb.visible = extraBusScale > 0.04;
       if (eb.visible) {
         eb.scale.setScalar(extraBusScale);
-        eb.position.z += eb.userData.dir * eb.userData.speed * dt * speedMult;
-        if (eb.position.z > 64) eb.position.z = -245;
-        if (eb.position.z < -245) eb.position.z = 64;
+        if (laneOn) {
+          eb.position.z += eb.userData.dir * laneStep;
+          if (eb.position.z > 64) eb.position.z -= LANE_PERIOD;
+          if (eb.position.z < -245) eb.position.z += LANE_PERIOD;
+        } else {
+          eb.position.z += eb.userData.dir * eb.userData.speed * dt * speedMult;
+          if (eb.position.z > 64) eb.position.z = -245;
+          if (eb.position.z < -245) eb.position.z = 64;
+        }
+      } else if (!laneOn) {
+        eb.position.z = eb.userData.z0;
+      }
+    });
+
+    laneBikes.forEach((bk) => {
+      bk.visible = laneVis > 0.04;
+      if (bk.visible) {
+        bk.scale.setScalar(laneVis);
+        bk.position.z += bk.userData.dir * laneStep;
+        if (bk.position.z > 64) bk.position.z -= LANE_PERIOD;
+        if (bk.position.z < -245) bk.position.z += LANE_PERIOD;
+      } else if (!laneOn) {
+        bk.position.z = bk.userData.z0;
       }
     });
 
