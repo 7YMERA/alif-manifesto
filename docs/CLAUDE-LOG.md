@@ -7,6 +7,14 @@
 - Owner chose the name **Ruang Kita** ("Our Space"), slogan **"Selamat, bukan nasib"**. GitHub repo renamed by the owner to `7YMERA/ruangkita-my` (agents cannot change repo settings through the session proxy); Vercel project is `ruangkita-my.vercel.app`. Title, top bar, gate eyebrow, OG/Twitter titles, corner badge, share text and package name updated. The owner's name stays on the site (brand sub-line, gate, copyright). `assets/og-card.png` still shows the old title: regenerate it.
 - The project skill in `7YMERA/skills` still lives at `project-skills/alif-manifesto/`: update it.
 
+## 2026-12-01 · Signature Goal 3: empty car parks become places for people
+
+- New stage `#goal-shared` + card `#shared-spaces` (Fix 5) between Fix 4 and the 2036 card; route stop `★ Fix 5`, HUD year 2033; badges now read "of 3"; gate subline, meta/OG/Twitter, 2036 vignette (futsal + pasar malam) and charter card 3 (now Signature Goal 3, green) updated. `SHARE_TEXT` already named all three goals.
+- `src/city/sharedSpaces.js`: `kl_g3_before/after/park.glb` at one transform, centre (-115, 0, 38) turned 180 degrees so the street edge faces the boulevard. It sits SOUTH of the z -12 cross street, because 80 m does not fit between z -12 and -96 (the spec start of z -20 sat on that road). `sharedFactor` = smoothstep(0.12, 0.60, stage t) (ratio override, intro lock, `setGoalHold('shared')`). before shrinks 0-0.45, after grows 0.35-0.75, park grows outward 0.45-0.9, 12 strollers + 4 cyclists appear above 0.7. `SHARED_DISTRICT` added to `layout.js`/`clearance.js` (no OSM buildings fell inside: still 1100 kept / 214 cleared).
+- Stage camera (-14, 66, 46) -> (-114, 0, 36) frames the whole site with the street edge nearest.
+- Pins: label rects are measured once per scroll event (title block) and per resize (label sizes); a label that would sit on the title flips to the other side, else hides; labels never stack on each other; phones show at most 3. Crossing camera moved higher/further so the zebra and people are the subject.
+- Known: headless ~1.5 fps, strollers/cyclists not watched live.
+
 ## 2026-12-01 · Goal stages: full-screen 3D moment per goal
 
 - Owner: "I need it to be very obvious what my goal is." Each goal now has a card-free full-screen STAGE before its detail card: `#goal-1` (lane), `#goal-2` (station), `#goal-3` (crossing), 220vh (200vh phone), `.goal-stage__sticky` 100svh and transparent. Head block (badge, big white title, sub) bottom-left on desktop and top on phone, with a soft scrim and no card. Cards `#phase-1..3` stay after the stages (they are still the route-drawer stops; stages are NOT in the drawer; `HUD_CHAPTERS` has them with `stop:` pointing to the card).

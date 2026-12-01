@@ -11,6 +11,7 @@ import { orientAndSmooth } from './city/landmarkNormals.js';
 import { createPost } from './post.js';
 import { createBusMotoLane, createRaisedCrossings } from './city/busMotoLane.js';
 import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.js';
+import { createSharedSpaces } from './city/sharedSpaces.js';
 
 export function createManifestoScene() {
   const canvas = document.getElementById('scene-canvas');
@@ -914,11 +915,14 @@ export function createManifestoScene() {
     loadGLB('./assets/models/kl_station_grand.glb'),
     loadGLB('./assets/models/kl_tod_blocks.glb'),
     loadGLB('./assets/models/kl_bus_interchange.glb'),
-    loadGLB('./assets/models/kl_pedestrians.glb')
+    loadGLB('./assets/models/kl_pedestrians.glb'),
+    loadGLB('./assets/models/kl_g3_before.glb'),
+    loadGLB('./assets/models/kl_g3_after.glb'),
+    loadGLB('./assets/models/kl_g3_park.glb')
   ]).then(([
     busScene, lrtScene, sedanScene, shelterScene, viaductScene,
     treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene, bikeScene, hubScene, cycleScene,
-    stOldScene, stGrandScene, stTodScene, stInterScene, pedScene
+    stOldScene, stGrandScene, stTodScene, stInterScene, pedScene, g3BeforeScene, g3AfterScene, g3ParkScene
   ]) => {
     if (lrtScene) {
       trainCoaches.forEach((coach) => {
@@ -1255,6 +1259,13 @@ export function createManifestoScene() {
     }
 
     if (pedScene) placePedestrians(pedScene);
+    if (g3BeforeScene || g3AfterScene) {
+      sharedSpaces = createSharedSpaces({
+        beforeScene: g3BeforeScene, afterScene: g3AfterScene, parkScene: g3ParkScene,
+        pedScene, cycleScene, prep: prepGLB, phone: window.innerWidth <= 820
+      });
+      world.add(sharedSpaces.group, sharedSpaces.world);
+    }
     buildTrafficLists();
   });
 
@@ -1265,17 +1276,19 @@ export function createManifestoScene() {
   // Camera path, gaze highlights and field of view live in src/camera/path.js (checked by tools/check-city.mjs).
 
   // ── Goal stages (full-screen 3D moments driven by src/app.js) ─────────────────────────────────────
-  const GOAL_KEYS = ['lane', 'station', 'crossing'];
-  const goalT = [0, 0, 0];            // stage progress 0..1
-  const goalHold = [false, false, false];   // "Hold to see 2026"
-  const goalBlend = [0, 0, 0];
-  const GOAL_POS = [new THREE.Vector3(-6, 11, -18), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-2, 9.5, -54)];
-  const GOAL_LOOK = [new THREE.Vector3(3, 0, -78), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0.3, -72)];
-  const GOAL_PULL = [0.25, 0.25, 0];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
+  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared'];
+  const goalT = [0, 0, 0, 0];            // stage progress 0..1
+  const goalHold = [false, false, false, false];   // "Hold to see 2026"
+  const goalBlend = [0, 0, 0, 0];
+  const GOAL_POS = [new THREE.Vector3(-6, 11, -18), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -49), new THREE.Vector3(-14, 66, 46)];
+  const GOAL_LOOK = [new THREE.Vector3(3, 0, -78), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0, -76), new THREE.Vector3(-114, 0, 36)];
+  const GOAL_PULL = [0.25, 0.25, 0, 0.25];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
   const tmpGoalLook = new THREE.Vector3();
   const tmpGoalDir = new THREE.Vector3();
   let crossFactor = 0;
+  let sharedFactor = 0;
+  let sharedSpaces = null;
   let crossStopWas = false;
 
   // ── Pedestrians: the raised zebra at z -70 and the Goal 2 plaza ──────────────────────────────────────
@@ -1459,7 +1472,7 @@ export function createManifestoScene() {
       if (i >= 0) goalHold[i] = !!on;
     },
     getGoalFactor(key) {
-      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : 0;
+      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : 0;
     },
     /** Screen position of a world point, for HUD labels pinned to things in the city. */
     project(x, y, z) {
@@ -1649,6 +1662,9 @@ export function createManifestoScene() {
     stationFactor = lerp(stationFactor, targetStation, damp);
     const targetCross = lockedIntro || goalHold[2] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.55, goalT[2]));
     crossFactor = lerp(crossFactor, targetCross, damp);
+    const targetShared = lockedIntro || goalHold[3] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[3]));
+    sharedFactor = lerp(sharedFactor, targetShared, damp);
+    if (sharedSpaces) sharedSpaces.update(sharedFactor, dt, speedMult, elapsed);
     // the raised zebra: traffic stops for people (crossFactor), with a respace once so the queue never overlaps
     const stopMode = crossFactor > 0.45;
     const needRespace = stopMode && !crossStopWas;
@@ -1879,7 +1895,7 @@ export function createManifestoScene() {
     }
     // goal stages: a calm glide from the path into each goal's own shot and back out
     const goalRate = reducedMotion ? 1 : 1 - Math.exp(-2.2 * wallDt);
-    for (let gi = 0; gi < 3; gi++) {
+    for (let gi = 0; gi < GOAL_KEYS.length; gi++) {
       const want = !lockedIntro && !simOn && goalT[gi] > 0.04 && goalT[gi] < 0.96 ? 1 : 0;
       goalBlend[gi] = lerp(goalBlend[gi], want, goalRate);
       if (goalBlend[gi] > 0.002) {

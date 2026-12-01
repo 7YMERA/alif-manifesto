@@ -24,6 +24,9 @@ export const CORRIDOR = { halfWidth: 38, zNear: 340, zFar: -250 };
 /** Station district (Signature Goal 2): station, plaza, bus interchange and mixed-use blocks. Real-KL buildings are cleared here. */
 export const STATION_DISTRICT = { x0: 24, x1: 132, z0: -24, z1: -180 };
 
+/** Shared-spaces site (Signature Goal 3): hypermarket, parking building and park, west of the highway. Real-KL buildings are cleared here. */
+export const SHARED_DISTRICT = { x0: -176, x1: -56, z0: 84, z1: -8 };
+
 /** Basin centre and the radius inside which the ground is flat enough for roads. */
 export const BASIN = { cx: 0, cz: -160, flatRadius: 520, maxRoadRadius: 500 };
 

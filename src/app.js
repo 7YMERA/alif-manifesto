@@ -202,6 +202,8 @@ export function initApp(ManifestoScene) {
     { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
     { id: 'goal-3',              year: '2031', stage: 'Safe, not lucky',      line: 'green', stop: 'phase-3' },
     { id: 'phase-3',             year: '2031', stage: 'Fix 4 · Safe, not lucky', line: 'green' },
+    { id: 'goal-shared',         year: '2033', stage: '★ Goal 3 · Shared spaces', line: 'green', stop: 'shared-spaces' },
+    { id: 'shared-spaces',       year: '2033', stage: '★ Shared spaces',      line: 'green' },
     { id: 'phase-4',             year: '2036', stage: '2036 · One morning',   line: 'blue' },
     { id: 'city-showcase',       year: '2036', stage: '2036 · Shared KL',     line: 'gold' }
   ].map((c) => ({ ...c, el: document.getElementById(c.id) }));
@@ -423,6 +425,13 @@ export function initApp(ManifestoScene) {
       { label: 'Homes & shops, 10-minute walk', at: [72, 32, -62], tone: 'ok' },
       { label: 'Komuter every few minutes', at: [74.2, 5, -128], tone: 'rail' }
     ],
+    shared: [
+      { label: 'Was an empty car park', at: [-105, 0.4, 10], tone: 'bad' },
+      { label: 'Parking stacked into one building', at: [-88, 19.5, 62], tone: 'rail' },
+      { label: 'Shops, food & a bus stop underneath', at: [-68, 1.5, 62], tone: 'ok' },
+      { label: 'Futsal, playground, wakaf', at: [-83, 1, 8], tone: 'ok' },
+      { label: 'Pasar malam plaza', at: [-158, 3.5, 62], tone: 'ok' }
+    ],
     crossing: [
       { label: 'Raised zebra at street level', at: [0, 0.3, -70], tone: 'ok' },
       { label: 'Cars wait. Every time.', at: [5.4, 1.3, -80.4], tone: 'bad' },
@@ -439,14 +448,31 @@ export function initApp(ManifestoScene) {
       d.innerHTML = `<i class="sim-tag__line"></i><div class="sim-tag__box"><b></b></div>`;
       d.querySelector('b').textContent = pn.label;
       if (pinsEl) pinsEl.appendChild(d);
-      return { el: d, at: pn.at, shown: false, flip: false };
+      return { el: d, at: pn.at, shown: false, flip: false, bw: 160, bh: 34 };
     });
-    return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins };
+    return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins, headEls: Array.from(el.querySelectorAll('.signature-badge, .eyebrow, .goal-stage__title, .goal-stage__sub')), hx0: 0, hy0: 0, hx1: 0, hy1: 0 };
   });
   // where the Before/After dock takes over: a little way into the 2036 card (the stages made the page longer)
   let endAt = 0.86;
   const endCard = document.getElementById('phase-4');
+  // the title block's real extent (badge, title, sub), measured once per scroll event, so pins never sit on the words
+  function measureHead(g) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < g.headEls.length; i++) {
+      const r = g.headEls[i].getBoundingClientRect();
+      if (r.width < 1) continue;
+      x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+    }
+    g.hx0 = x0 - 8; g.hy0 = y0 - 8; g.hx1 = x1 + 8; g.hy1 = y1 + 8;
+  }
+  function measurePins() {
+    goalStages.forEach((g) => g.pins.forEach((p) => {
+      const b = p.el.firstElementChild && p.el.querySelector('.sim-tag__box');
+      if (b && b.offsetWidth) { p.bw = b.offsetWidth; p.bh = b.offsetHeight; }
+    }));
+  }
   function measureStages() {
+    measurePins();
     const sy = window.scrollY || window.pageYOffset || 0;
     if (endCard) {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -471,6 +497,7 @@ export function initApp(ManifestoScene) {
       const t = gated ? 0 : Math.max(0, Math.min(1, (scrollTop - g.top) / span));
       const active = !gated && scrollTop + vh > g.top && scrollTop < g.top + g.h;
       g.t = t;
+      if (active) measureHead(g);   // once per scroll event, not per frame
       if (g.active !== active) {
         g.active = active;
         g.el.classList.toggle('is-active', active);
@@ -481,6 +508,14 @@ export function initApp(ManifestoScene) {
   }
 
   let pinRaf = 0;
+  const placedR = new Float32Array(48);
+  function labelHits(g, p, x, y, fl) {
+    const lx0 = fl ? x - 26 - p.bw : x + 26, lx1 = lx0 + p.bw, ly0 = y - 24 - p.bh, ly1 = y - 24;
+    return lx1 > g.hx0 && lx0 < g.hx1 && ly1 > g.hy0 && ly0 < g.hy1;
+  }
+  function labelOff(p, x, w, fl) {
+    return fl ? x - 26 - p.bw < 6 : x + 26 + p.bw > w - 6;
+  }
   function pinLoop() {
     pinRaf = 0;
     const w = window.innerWidth, h = window.innerHeight;
@@ -496,16 +531,30 @@ export function initApp(ManifestoScene) {
       const factor = ManifestoScene && ManifestoScene.getGoalFactor ? ManifestoScene.getGoalFactor(g.key) : 0;
       const live = factor > 0.6 && !g.held && g.t > 0.05 && g.t < 0.97;
       const max = phone ? 3 : g.pins.length;
+      let nShown = 0;
       for (let j = 0; j < g.pins.length; j++) {
         const p = g.pins[j];
         let show = false;
-        if (live && j < max && ManifestoScene && ManifestoScene.project) {
+        if (live && nShown < max && ManifestoScene && ManifestoScene.project) {
           const q = ManifestoScene.project(p.at[0], p.at[1], p.at[2]);
           show = q.ok && q.x > 28 && q.x < w - 28 && q.y > 104 && q.y < h - (phone ? 210 : 150);
-          if (show && (phone ? q.y < 250 : (q.x < 545 && q.y > h - 440))) show = false;   // keep pins off the title
           if (show) {
-            const flip = q.x > w - (phone ? 190 : 340);
-            if (flip !== p.flip) { p.flip = flip; p.el.classList.toggle('flip', flip); }
+            // keep each label (and its anchor) off the title block: flip it to the other side of the anchor, else hide it
+            let flip = q.x > w - (phone ? 190 : 340);
+            if (labelOff(p, q.x, w, flip)) flip = !flip;
+            if (labelHits(g, p, q.x, q.y, flip)) flip = !flip;
+            if ((q.x > g.hx0 && q.x < g.hx1 && q.y > g.hy0 && q.y < g.hy1) || labelHits(g, p, q.x, q.y, flip) || labelOff(p, q.x, w, flip)) show = false;
+            else if (flip !== p.flip) { p.flip = flip; p.el.classList.toggle('flip', flip); }
+          }
+          if (show) {   // never stack one label on another
+            const lx0 = p.flip ? q.x - 26 - p.bw : q.x + 26, lx1 = lx0 + p.bw, ly0 = q.y - 24 - p.bh, ly1 = q.y - 24;
+            for (let k = 0; k < nShown; k++) {
+              if (lx1 > placedR[k * 4] - 6 && lx0 < placedR[k * 4 + 2] + 6 && ly1 > placedR[k * 4 + 1] - 6 && ly0 < placedR[k * 4 + 3] + 6) { show = false; break; }
+            }
+            if (show) { placedR[nShown * 4] = lx0; placedR[nShown * 4 + 1] = ly0; placedR[nShown * 4 + 2] = lx1; placedR[nShown * 4 + 3] = ly1; }
+          }
+          if (show) {
+            nShown++;
             p.el.style.transform = `translate3d(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px, 0)`;
           }
         }

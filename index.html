@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ruang Kita · Alif Najmi’s plan for 2026–2036</title>
-  <meta name="description" content="Muhammad Alif Najmi's interactive 3D Malaysian civic manifesto (2026–2036): two signature goals: one lane for buses and motorbikes out of car traffic, and a city built around every station.">
+  <meta name="description" content="Muhammad Alif Najmi's interactive 3D Malaysian civic manifesto (2026–2036): three signature goals: one lane for buses and motorbikes, a city built around every station, and empty car parks turned into places for people.">
   <meta property="og:title" content="Ruang Kita · Selamat, bukan nasib">
-  <meta property="og:description" content="Two signature goals for 2036: a shared lane for buses and motorbikes, and a city beside every train station. Explore it in 3D.">
+  <meta property="og:description" content="Three signature goals for 2036: a lane for buses and motorbikes, a city around every station, and car parks turned into places for people. Explore it in 3D.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_MY">
   <meta property="og:image" content="./assets/og-card.png">
@@ -16,7 +16,7 @@
   <meta name="theme-color" content="#0047ab">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Ruang Kita · Selamat, bukan nasib">
-  <meta name="twitter:description" content="Two signature goals for 2036: a shared lane for buses and motorbikes, and a city beside every train station.">
+  <meta name="twitter:description" content="Three signature goals for 2036: a lane for buses and motorbikes, a city around every station, and car parks turned into places for people.">
   <meta name="twitter:image" content="./assets/og-card.png">
   <link rel="icon" type="image/png" href="./assets/icons/github-avatar.png">
 
@@ -36,7 +36,7 @@
 
     <div class="bus-intro-bottom">
       <p class="bus-intro-headline">18 km. 40 minutes. Every morning.</p>
-      <p class="bus-intro-goals">Two fixes: <b>a lane for buses &amp; motorbikes</b> and <b>a city around every station</b>.</p>
+      <p class="bus-intro-goals">Three fixes: <b>a lane for buses &amp; motorbikes</b>, <b>a city around every station</b>, and <b>car parks turned into places for people</b>.</p>
       <button class="bus-intro-pill" id="bus-intro-trigger" type="button">
         <span>Start the commute</span>
         <span aria-hidden="true">&rarr;</span>
@@ -142,7 +142,7 @@
         <li>
           <button type="button" class="route-stop" data-target="#phase-1" data-line="blue">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">★</span>
+            <span class="route-stop__code">★ Fix 2</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Bus + motorbike lane</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
@@ -151,7 +151,7 @@
         <li>
           <button type="button" class="route-stop" data-target="#phase-2" data-line="red">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">★</span>
+            <span class="route-stop__code">★ Fix 3</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Station cities</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
@@ -163,6 +163,15 @@
             <span class="route-stop__code">Fix 4</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Safe, not lucky</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="route-stop" data-target="#shared-spaces" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">★ Fix 5</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Shared spaces</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -363,7 +372,7 @@
       <section class="goal-stage goal-stage--signature" id="goal-1" aria-labelledby="g1-title" data-goal="lane">
         <div class="goal-stage__sticky">
           <div class="goal-stage__head">
-            <span class="signature-badge">&#9733; Signature goal 1 of 2</span>
+            <span class="signature-badge">&#9733; Signature goal 1 of 3</span>
             <h2 id="g1-title" class="goal-stage__title">One lane for <mark class="hl">buses &amp; motorbikes</mark>.</h2>
             <p class="goal-stage__sub">Out of the car jam. Scroll and watch the street change.</p>
           </div>
@@ -379,7 +388,7 @@
       <section class="blog-section blog-section--left blog-section--signature animate-on-scroll" data-spotlight id="phase-1" aria-labelledby="p1-title">
         <div class="section-meta">
           <span class="eyebrow">Fix 2 · Buses &amp; motorbikes</span>
-          <span class="signature-badge">★ Signature goal 1 of 2</span>
+          <span class="signature-badge">★ Signature goal 1 of 3</span>
         </div>
         <h2 id="p1-title" data-split-reveal>One lane for <mark class="hl">buses &amp; motorbikes</mark>. Out of the car jam.</h2>
         <p>The Federal Highway already gives motorcycles their own lane. Take that idea further: buses and motorbikes share a separated lane, so neither is stuck behind cars. No new road needed. We re-mark the space we already have. And the real aim isn't more motorbikes. It's that nobody is <em>forced</em> to ride one, because the bus is quick enough to choose instead.</p>
@@ -415,7 +424,7 @@
       <section class="goal-stage goal-stage--signature" id="goal-2" aria-labelledby="g2-title" data-goal="station">
         <div class="goal-stage__sticky">
           <div class="goal-stage__head">
-            <span class="signature-badge">&#9733; Signature goal 2 of 2</span>
+            <span class="signature-badge">&#9733; Signature goal 2 of 3</span>
             <h2 id="g2-title" class="goal-stage__title">A <mark class="hl hl--red">city</mark> around every station.</h2>
             <p class="goal-stage__sub">Not a shed behind a highway. Scroll and watch it grow.</p>
           </div>
@@ -431,7 +440,7 @@
       <section class="blog-section blog-section--left blog-section--signature animate-on-scroll" data-spotlight id="phase-2" aria-labelledby="p2-title">
         <div class="section-meta">
           <span class="eyebrow eyebrow--red">Fix 3 · Stations</span>
-          <span class="signature-badge">★ Signature goal 2 of 2</span>
+          <span class="signature-badge">★ Signature goal 2 of 3</span>
         </div>
         <h2 id="p2-title" data-split-reveal>Put a <mark class="hl hl--red">city</mark> beside the station, not a highway.</h2>
         <p>The Federal Highway corridor already has homes, offices and malls. What it lacks is a decent way to reach them. KTM stations hide behind traffic noise and car parks, and the bus stops are a pole and a puddle. People ride what they can walk to and wait at comfortably. So build the neighbourhood around the station, and give every stop some dignity.</p>
@@ -514,6 +523,58 @@
             <strong>A bus that's fun to take</strong>
             <span>Frequent evening and weekend buses, so students head out with friends, explore and join in, without waiting for someone with a car.</span>
           </li>
+          <li class="milestone-next" aria-hidden="true">Next &rarr; Fix 5 · Shared spaces</li>
+        </ol>
+      </section>
+
+      <div class="rail-link" data-from="green" aria-hidden="true"></div>
+
+      <!-- GOAL STAGE 4: signature goal 3, empty car parks to places for people -->
+      <section class="goal-stage goal-stage--signature" id="goal-shared" aria-labelledby="g4-title" data-goal="shared">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="signature-badge">&#9733; Signature goal 3 of 3</span>
+            <h2 id="g4-title" class="goal-stage__title">Turn empty car parks into <mark class="hl hl--green">places for people</mark>.</h2>
+            <p class="goal-stage__sub">The store stays. The dead asphalt doesn't.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="shared" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
+      <!-- FIX 5 · SIGNATURE GOAL 3 · SHARED SPACES -->
+      <section class="blog-section blog-section--left blog-section--signature animate-on-scroll" data-spotlight id="shared-spaces" aria-labelledby="p5-title">
+        <div class="section-meta">
+          <span class="eyebrow eyebrow--green">Fix 5 · Shared spaces</span>
+          <span class="signature-badge">★ Signature goal 3 of 3</span>
+        </div>
+        <h2 id="p5-title" data-split-reveal>Turn empty car parks into <mark class="hl hl--green">places for people</mark>.</h2>
+        <p>Near my home there's a hypermarket with a car park the size of a neighbourhood. Most of it sits empty, and nobody goes there unless they have to buy something. That's land we gave to parked cars instead of to each other. Buildings are good for work and living, but a community needs somewhere to meet.</p>
+
+        <ol class="milestone-list milestone-list--green">
+          <li>
+            <span class="milestone-code">Tax breaks</span>
+            <strong>Reward landowners who share</strong>
+            <span>Owners who turn underused parking into parks, shop lots or community space pay less tax.</span>
+          </li>
+          <li>
+            <span class="milestone-code">Stack it</span>
+            <strong>Park up, or park under</strong>
+            <span>A parking building or an underground car park holds the same cars on a fraction of the land, as cities across Asia already do.</span>
+          </li>
+          <li>
+            <span class="milestone-code">Ground floor</span>
+            <strong>Shops, food and a bus stop underneath</strong>
+            <span>Mini shop lots, food stalls and a bus stop at street level, so the parking building doubles as a park &amp; ride, not just mall parking.</span>
+          </li>
+          <li>
+            <span class="milestone-code">Community</span>
+            <strong>Space to just be together</strong>
+            <span>Parks, futsal courts, playgrounds, a wakaf and room for a pasar malam, on land that used to sit waiting for cars.</span>
+          </li>
           <li class="milestone-next" aria-hidden="true">All fixes meet &rarr; 2036</li>
         </ol>
       </section>
@@ -533,7 +594,7 @@
         <p>
           You walk to the stop under trees. The 750 slides past the traffic in its own lane, motorbikes beside it, and
           reaches Mid Valley in <strong>22 minutes</strong>. Or you take the Komuter: the station is now the middle of
-          a neighbourhood, not the edge of a highway. On Saturday, your younger cousin takes the bus to the mall with friends and cycles home on a protected lane. At the zebra, the cars actually stop, and your mother crosses without hurrying.
+          a neighbourhood, not the edge of a highway. On Saturday, your younger cousin takes the bus to the mall with friends and cycles home on a protected lane. In the evening, the old hypermarket car park is a park: futsal under the lights and a pasar malam under the canopy. At the zebra, the cars actually stop, and your mother crosses without hurrying.
         </p>
 
         <div class="charter-grid" id="charter-grid" role="group" aria-label="Six-point people's mobility and civic manifesto">
@@ -552,10 +613,10 @@
             <h3>Trains often enough to stop checking</h3>
             <p>Frequent LRT, MRT and Komuter, with ETS between towns.</p>
           </div>
-          <div class="charter-card animate-on-scroll" data-spotlight data-pillar="3" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
-            <div class="charter-num">HIGHWAYS</div>
-            <h3>Keep them, green them, stop adding them</h3>
-            <p>No new urban mega-highways. Existing concrete wrapped in plants.</p>
+          <div class="charter-card animate-on-scroll charter-card--signature" data-spotlight data-pillar="3" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
+            <div class="charter-num">★ SIGNATURE GOAL 3</div>
+            <h3>Car parks into places for people</h3>
+            <p>Tax breaks for sharing land, parking stacked up or under.</p>
           </div>
           <div class="charter-card animate-on-scroll" data-spotlight data-pillar="4" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #d98218;">
             <div class="charter-num">STREETS</div>
