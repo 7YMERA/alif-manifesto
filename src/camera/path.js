@@ -24,11 +24,7 @@ const POS = new THREE.CatmullRomCurve3([
 
 /** Landmark gaze targets (where the camera looks, roughly mid-height of each tower) and when. */
 const HIGHLIGHTS = [
-  { at: 0.08, width: 0.07, strength: 0.55, target: [lm.klcc[0], 46, lm.klcc[1]] },
-  { at: 0.30, width: 0.07, strength: 0.50, target: [lm.merdeka118[0], 46, lm.merdeka118[1]] },
-  { at: 0.47, width: 0.07, strength: 0.50, target: [lm.menara_kl[0], 40, lm.menara_kl[1]] },
-  { at: 0.64, width: 0.07, strength: 0.50, target: [lm.exchange106[0], 44, lm.exchange106[1]] },
-  { at: 0.9, width: 0.12, strength: 0.86, target: [lm.klcc[0], 74, lm.klcc[1]] },   // tilted up a little so the 2036 sky shows in the finale
+  { at: 0.92, width: 0.14, strength: 0.7, target: [lm.klcc[0] - 30, 58, lm.klcc[1]] },   // tilted up a little so the 2036 sky shows in the finale
 ];
 
 const FOV_START = 46, FOV_END = 52;
@@ -87,7 +83,7 @@ export function turnStats(poseFn, steps = 600) {
 }
 
 /** Real footprints and heights of the landmark models, in scene units (radius, top). */
-const LANDMARK_BODY = { klcc: [24, 95], menara_kl: [8, 80], merdeka118: [16, 105], exchange106: [16, 95] };
+const LANDMARK_BODY = { klcc: [24, 95] };
 
 /** Does the camera ever pass through a building, a landmark, the highway deck or the ground? */
 export function collisions(obstacles = [], steps = 800) {

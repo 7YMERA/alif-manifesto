@@ -48,7 +48,7 @@ function cloneMaterials(root, fn) {
   });
 }
 
-export function createStationDistrict({ oldScene, grandScene, todScene, interchangeScene, treeScene, lrtScene, prep, phone, surfaces }) {
+export function createStationDistrict({ oldScene, grandScene, todScene, interchangeScene, treeScene, lrtScene, prep, phone, surfaces, registerSet }) {
   const group = new THREE.Group();
   const grow = [];   // { obj, from, to, ease, vis } scale.y growth windows
   const set = (obj, k, minVis = 0.02) => {
@@ -70,12 +70,12 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   // ---- stations ------------------------------------------------------------------------------------
   let oldSt = null, grandSt = null;
   if (oldScene) {
-    oldSt = prep(oldScene, 0, 0);
+    oldSt = prep(oldScene, 0, 0, true);
     oldSt.position.set(STATION_AT.x, 0, STATION_AT.z);
     group.add(oldSt);
   }
   if (grandScene) {
-    grandSt = prep(grandScene, 0, 0);
+    grandSt = prep(grandScene, 0, 0, true);
     grandSt.position.set(STATION_AT.x, 0, STATION_AT.z);
     if (surfaces) {   // real wood and stone from ambientCG (CC0), colour-only on phones
       const seenM = new Set();
@@ -113,15 +113,18 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   svc.position.set(INTERCHANGE_AT.x - 4.2, 0.14, -85.5);
   const trees = [];
   if (treeScene) {
+    // proxies (position / rotation / growth); the instanced draw is registered with the scene (one set for all 10 trees)
     for (let r = 0; r < 5; r++) {
       [27.5, 35].forEach((x, c) => {
-        const t = prep(treeScene, 5.4, (r * 2 + c) * 0.7);
+        const t = new THREE.Group();
+        t.rotation.y = (r * 2 + c) * 0.7;
         t.position.set(x, 0.1, PLAZA.z1 - 7 - r * 9.5);
-        t.userData.s = t.scale.x;
+        t.userData.s = 1;
         plaza.add(t);
         trees.push(t);
       });
     }
+    registerSet({ template: prep(treeScene, 5.4, 0), proxies: trees, parent: group, chunkSize: 0, cull: 5 });
   }
   const benchMat = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.7 });
   const benchGeo = new THREE.BoxGeometry(0.6, 0.45, 2.2);
@@ -168,7 +171,7 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
         else if (n === 'Facade_Accent') m.color.setHex(accent);
         else if (n === 'Shopfront_Glow' && m.emissive) { m.emissive.setHex(0xffcf8a); m.emissiveIntensity = 0.6; }
       });
-      b.traverse((o) => { if (o.isMesh) { o.castShadow = !phone; o.receiveShadow = true; } });
+      b.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = !phone; } });
       group.add(b);
       blocks.push({ obj: b, x });
     });
@@ -179,15 +182,19 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   // ---- Komuter at the platform --------------------------------------------------------------------------
   const train = new THREE.Group();
   if (lrtScene) {
+    const coaches = [];
     for (let i = 0; i < 4; i++) {
-      const c = prep(lrtScene, 11.6, Math.PI);
+      const c = new THREE.Group();
       c.position.set(0, 0.4, (i - 1.5) * 11.8);
       train.add(c);
+      coaches.push(c);
     }
-    cloneMaterials(train, (m) => {
+    const coachTpl = prep(lrtScene, 11.6, Math.PI);
+    cloneMaterials(coachTpl, (m) => {
       if (m.name === 'paint_blue') m.color.setHex(0x0047ab);
       else if (m.name === 'paint_red') m.color.setHex(0xffb259);
     });
+    registerSet({ template: coachTpl, proxies: coaches, parent: group, chunkSize: 0, cull: 8 });
     train.position.set(STATION_AT.x + 12.2, 0, STATION_AT.z);
   }
   train.visible = false;

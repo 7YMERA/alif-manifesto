@@ -7,7 +7,7 @@ import * as THREE from 'three';
  * On phones only the colour map is used.
  */
 /** Which maps each set ships (ambientCG, CC0). Sets not listed have all three. */
-const MAPS = { plaster: ['color', 'normal'], roof: ['color', 'normal'], wood: ['color'], stone: ['color'] };
+const MAPS = { grass: ['color', 'normal'], plaster: ['color', 'normal'], roof: ['color', 'normal'], wood: ['color'], stone: ['color'] };
 
 export function createSurfaces({ phone, maxAnisotropy = 4 }) {
   const loader = new THREE.TextureLoader();

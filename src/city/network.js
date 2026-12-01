@@ -18,6 +18,7 @@ const PHI = { N: -1.6, E: 0.15, SE: 0.95, M: 1.85, W: 3.0 };
 export const NODES = {
   // boulevard
   mainS:  { pos: [0, MAIN.zStart], type: 'horizon' },
+  mainN:  { pos: [0, MAIN.zEnd], type: 'horizon' },   // dead straight toward the horizon, dissolving into the fog
   x1:     { pos: [0, -12], type: 'junction' },
   x2:     { pos: [0, -96], type: 'junction' },
   x3:     { pos: [0, -182], type: 'junction' },
@@ -25,20 +26,9 @@ export const NODES = {
   c1W: { pos: [-470, -12], type: 'horizon' },  c1E: { pos: [470, -12], type: 'horizon' },
   c2W: { pos: [-470, -96], type: 'horizon' },  c2E: { pos: [470, -96], type: 'horizon' },
   c3W: { pos: [-470, -182], type: 'horizon' }, c3E: { pos: [470, -182], type: 'horizon' },
-  // KLCC ring
-  rN:  { pos: round(ringPt(PHI.N)),  type: 'ring' },
-  rE:  { pos: round(ringPt(PHI.E)),  type: 'ring' },
-  rSE: { pos: round(ringPt(PHI.SE)), type: 'ring' },
-  rM:  { pos: round(ringPt(PHI.M)),  type: 'ring' },
-  rW:  { pos: round(ringPt(PHI.W)),  type: 'ring' },
-  // arterials leaving the ring (Jalan Ampang, Tun Razak, Sultan Ismail, Pantai-bound)
-  hE:  { pos: [430, -330], type: 'horizon' },
-  hN:  { pos: [-30, -540], type: 'horizon' },
-  hW:  { pos: [-430, -260], type: 'horizon' },
-  hSE: { pos: [440, -190], type: 'horizon' },
   // elevated highway: ends are ramps that land on ground roads
   hwyNearLand: { pos: [-5, 240], type: 'merge' },
-  hwyFarLand:  { pos: [-130, -322], type: 'merge' },
+  hwyFarLand:  { pos: [-5, -336], type: 'merge' },
   // rail viaduct: both ends dive into tunnels
   railNearPortal: { pos: [17.8, 292], type: 'tunnel' },
   railFarPortal:  { pos: [17.8, -236], type: 'tunnel' },
@@ -53,7 +43,7 @@ export const ROADS = [
   { id: 'main-1', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'mainS', b: 'x1', pts: [] },
   { id: 'main-2', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x1', b: 'x2', pts: [] },
   { id: 'main-3', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x2', b: 'x3', pts: [] },
-  { id: 'main-4', kind: 'ground', built: 'ribbon', w: MAIN.width, a: 'x3', b: 'rM', pts: [[0, -232], [3, -250]], skip: 'slab' },
+  { id: 'main-4', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x3', b: 'mainN', pts: [] },
 
   // cross streets
   { id: 'c1-w', kind: 'ground', built: 'legacy', w: 11.5, a: 'c1W', b: 'x1', pts: [] },
@@ -63,24 +53,11 @@ export const ROADS = [
   { id: 'c3-w', kind: 'ground', built: 'legacy', w: 11.5, a: 'c3W', b: 'x3', pts: [] },
   { id: 'c3-e', kind: 'ground', built: 'legacy', w: 11.5, a: 'x3', b: 'c3E', pts: [] },
 
-  // KLCC ring, in arcs between its junctions (angles increase clockwise seen from above)
-  { id: 'ring-NE', kind: 'ground', built: 'ribbon', w: RING.width, a: 'rN', b: 'rE', arc: [PHI.N, PHI.E + Math.PI * 2 - Math.PI * 2] },
-  { id: 'ring-ESE', kind: 'ground', built: 'ribbon', w: RING.width, a: 'rE', b: 'rSE', arc: [PHI.E, PHI.SE] },
-  { id: 'ring-SEM', kind: 'ground', built: 'ribbon', w: RING.width, a: 'rSE', b: 'rM', arc: [PHI.SE, PHI.M] },
-  { id: 'ring-MW', kind: 'ground', built: 'ribbon', w: RING.width, a: 'rM', b: 'rW', arc: [PHI.M, PHI.W] },
-  { id: 'ring-WN', kind: 'ground', built: 'ribbon', w: RING.width, a: 'rW', b: 'rN', arc: [PHI.W, PHI.N + Math.PI * 2] },
-
-  // arterials
-  { id: 'ampang',       kind: 'ground', built: 'ribbon', w: 12, a: 'rE',  b: 'hE',  pts: [[120, -283], [260, -303]], marks: true },
-  { id: 'tun-razak',    kind: 'ground', built: 'ribbon', w: 12, a: 'rN',  b: 'hN',  pts: [[12, -400], [-8, -470]], marks: true },
-  { id: 'sultan-ismail',kind: 'ground', built: 'ribbon', w: 12, a: 'rW',  b: 'hW',  pts: [[-62, -318], [-130, -322], [-260, -300]], marks: true },
-  { id: 'pantai-se',    kind: 'ground', built: 'ribbon', w: 11, a: 'rSE', b: 'hSE', pts: [[92, -262], [170, -228], [300, -208]], marks: true },
-
   // elevated highway (Bypass 1): existing deck is x = -16.5, z 74..-242 at y 7.2
   { id: 'hwy-near-ramp', kind: 'elevated', built: 'ribbon', w: 8.4, land: 'hwyNearLand',
     h: [[-16.5, 7.8, 74], [-16.5, 7.6, 120], [-15, 5.5, 165], [-11.5, 2.5, 200], [-5, 0.12, 240]] },
   { id: 'hwy-far-ramp', kind: 'elevated', built: 'ribbon', w: 8.4, land: 'hwyFarLand',
-    h: [[-16.5, 7.8, -242], [-20, 7.8, -262], [-34, 6.4, -286], [-62, 4.2, -306], [-96, 1.8, -316], [-130, 0.12, -322]] },
+    h: [[-16.5, 7.8, -242], [-17, 7.5, -264], [-15.5, 5.6, -289], [-11.5, 3.0, -314], [-5, 0.12, -336]] },
 
   // rail: viaduct between two tunnel portals
   { id: 'rail', kind: 'rail', built: 'legacy', w: 5.8, a: 'railNearPortal', b: 'railFarPortal', pts: [] },

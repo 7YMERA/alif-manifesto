@@ -42,9 +42,9 @@ export function createSharedSpaces({ beforeScene, afterScene, parkScene, pedScen
     group.add(o);
     return o;
   };
-  const before = mk(beforeScene, true);
-  const after = mk(afterScene, true);
-  const park = mk(parkScene, !phone);
+  const before = mk(beforeScene, false);
+  const after = mk(afterScene, false);
+  const park = mk(parkScene, false);
   if (after) { after.scale.y = 0.001; after.visible = false; }
   if (park) { park.scale.set(0.6, 0.001, 0.6); park.visible = false; }
 
@@ -57,7 +57,7 @@ export function createSharedSpaces({ beforeScene, afterScene, parkScene, pedScen
       if (!src) return;
       const o = src.clone(true);
       o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(0.001); o.visible = false;
-      o.traverse((m) => { if (m.isMesh) { m.castShadow = !phone; m.receiveShadow = true; } });
+      o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = !phone; } });
       world.add(o);
       people.push({ obj: o, mz, x0, x1, ph, speed: 0.7, s: 1, kind: 0 });
     });

@@ -11,3 +11,4 @@ Colour, NormalGL and Roughness maps only, resized to 1024 and recompressed.
 | `roof/` | RoofingTiles014A | shophouse clay roofs |
 | `wood/` | Wood098 | grand station timber |
 | `stone/` | Concrete012 | grand station sandstone podium |
+| `grass/` | Grass001 | ground (tiled, ~7 m per tile, with a low-frequency colour variation) |

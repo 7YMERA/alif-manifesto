@@ -51,9 +51,12 @@ Plain HTML5, Vanilla CSS, Vanilla JS (ES modules) + Three.js `0.128.0` from npm,
 | `src/audio.js` | Scroll-driven Web Audio soundscape plus optional LRT pledge chime, tactile transit tick, and Bus 750 horn SFX. |
 | `src/whimsy.js` | Witness Pledge celebration (chime + self-cleaning RapidKL confetti burst), Share Manifesto button & toast (mobile Web Share / desktop clipboard fallback), micro-SFX wiring, and `H` Bus 750 jam-horn easter egg. |
 | `src/whimsy.css` | Styles for `.creed-actions`, `.share-btn`, `.share-toast` (clears `#compare-dock`), CTA sheen sweep, RapidKL-palette confetti burst, and reduced-motion parity. |
-| `src/city/layout.js` | Shared constants: boulevard, KLCC ring, landmark footprints, corridor. Pure data. |
+| `src/city/layout.js` | Shared constants: boulevard (straight to z -760), KLCC (the only landmark), corridor, station and Goal 3 districts. Pure data. |
 | `src/city/network.js` | The road network as a graph (nodes + roads). Every road ends at another road, a tunnel portal, a ramp landing, or a horizon node. Pure data. |
 | `src/city/roadMesh.js` | Builds ground roads (lane-marked strips that fade into the haze), curved deck ramps and piers from the network. |
+| `src/city/backdrop.js` | The background city: ~165 instanced low mid-rise blocks (one draw call), placed clear of roads, ramps and the story sites. |
+| `src/city/mergeModel.js` | Folds each loaded glTF into one mesh per material (or one vertex-coloured mesh for flat-colour models). |
+| `src/city/instancedSet.js` | Draws many clones of one model as a few instanced calls, with per-chunk and per-instance frustum culling. |
 | `src/city/clearance.js` | How much free space there is around a point (roads, ramps, landmark plots, corridor). Pure data. |
 | `src/city/osmCity.js` | Real KL buildings (OpenStreetMap footprints and heights, from the portfolio's `kl_city.json`): places them around KLCC and removes any building, roof included, that would sit on a road, ramp, landmark or the corridor. Pure, so the checker runs the same code as the browser. |
 | `src/city/sharedSpaces.js` | Signature Goal 3 in 3D: hypermarket car park (2026) to parking building + shop lots + bus stop + community park with strollers and cyclists (2036), driven by `sharedFactor` from the `#goal-shared` stage. |
@@ -136,4 +139,6 @@ npm run preview    # serves dist/ on :4173
 Five acts, same section ids and order as before so the 3D scroll timing is unchanged: Act 1 `#opening` + `#frustration` (the reality and the 750), Act 2 `#jam-simulator` (why widening fails), Act 3 the fixes (`#highways-reimagined` = Fix 1, `#stage-widen` (scroll-played congestion test), `#stage-highways`, `#stage-skyline` (what-if), `#goal-1` stage then `#phase-1` = Fix 2 buses and motorbikes, `#goal-2` stage then `#phase-2` = Fix 3 station cities, `#goal-3` stage then `#phase-3` = Fix 4 streets, `#goal-shared` stage then `#shared-spaces` = Fix 5 shared spaces / Signature Goal 3), Act 4 `#phase-4` (2036, one morning, charter), Act 5 the `.promise-path` ("Who's making this promise", the 2026-2036 career path) inside `#phase-4`. `#phase-1` to `#phase-3` are no longer "Line 01/02/03 career" chapters.
 
 
-**Asset credits (CC0):** 2036 sky `assets/city/sky_2036.jpg` is Poly Haven's kloofendal_48d_partly_cloudy_puresky by Greg Zaal. Surface textures in `assets/textures/` are ambientCG Asphalt031, PavingStones128 and Concrete031. See `assets/city/SKY_CREDITS.md` and `assets/textures/CREDITS.md`.
+**Owner decision (Phase 1 of the lighter city):** KLCC is the only landmark left; Menara KL, Merdeka 118, Exchange 106, Bukit Nanas, the KLCC ring road and the real-KL OSM building city were removed. The background is one instanced mesh of simple blocks.
+
+**Asset credits (CC0):** 2036 sky `assets/city/sky_2036.jpg` is Poly Haven's kloofendal_48d_partly_cloudy_puresky by Greg Zaal. Surface textures in `assets/textures/` are ambientCG Grass001, Asphalt031, PavingStones128 and Concrete031. See `assets/city/SKY_CREDITS.md` and `assets/textures/CREDITS.md`.

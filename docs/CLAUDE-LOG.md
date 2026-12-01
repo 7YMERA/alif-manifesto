@@ -2,6 +2,25 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Phase 1 of the owner's "lighter, straighter city": performance, ground, straight road, fewer buildings
+
+Owner feedback: "the lag is crazy", "the ground is like a stretched ground.png", "remove buildings, leave just the Twin Towers on the right, extend the road straight". Owner decision (overrides the old rule): KLCC is the ONLY landmark; Menara KL, Merdeka 118, Exchange 106 / TRX, Bukit Nanas and the real-KL OSM city are removed.
+
+- **Perf readout:** `?perf=1` shows fps, draw calls (incl. shadow + post passes), triangles, geometries, textures (`window.__perf()` for scripts). Off by default.
+- **Why it was slow:** the Blender glTFs are hundreds of tiny meshes each (a footbridge is 386 nodes), so a frame was ~16,000 draw calls and ~2.4M triangles. Fixes:
+  - `src/city/mergeModel.js`: every loaded glTF is folded into one mesh per material at load; flat-colour models (pedestrians, trees, planters, vine modules, shelters, walkways) bake colours to vertex colours so a whole model is 1-3 draws (`bakeVertexColors`).
+  - `src/city/instancedSet.js`: clones (shop rows, vine modules, planters, trees, walkways, shelters, hubs, trains, buses, motorbikes, cyclists, plaza trees, cars) are drawn as `InstancedMesh`. Scene code keeps moving empty proxy Object3Ds; `sync()` mirrors them once per frame, culls per chunk and per instance against the camera frustum (three cannot cull inside an InstancedMesh).
+  - Cars: full 8.6k-tri sedan only within 28 m and in view, a two-box stand-in beyond, nothing when out of view.
+  - Shadows: 1024 map on desktop, none on phones; only the hero bus, the station and the highway deck cast. No bloom on phones or when `hardwareConcurrency <= 4`.
+  - Lazy loading: the base street loads first; hub, motorbikes, cyclists, pedestrians, then the Goal 2 station models, then the Goal 3 site load after the first frame, in story order, each optional.
+  - Highway deck piers, centre dashes and zebra bars are single instanced draws.
+- **Ground:** the stretched `terrain_color.jpg` plane is gone. A flat 7 km plane with tiling ambientCG Grass001 (7 m tiles, normal map on desktop), a ~200 m value-noise colour variation in the shader, and the scene fog doing the fade. Credited in `assets/textures/CREDITS.md`.
+- **Straight road:** the boulevard runs dead straight to z -760 (horizon node `mainN`, dissolving into the fog). The KLCC ring and arterials are gone from `network.js`; the highway's far ramp now lands on the boulevard at (-5, -336). `BASIN.maxRoadRadius` raised to 640.
+- **Background city:** `src/city/backdrop.js` places ~165 low mid-rise blocks (12-45 m, calm palette, generated window texture in world-space UVs) in two bands |x| 66-230 as ONE instanced mesh, no shadows. `tools/check-city.mjs` now proves none overlaps a road, ramp, the station / Goal 3 sites, KLCC or the corridor (the `groundKept >= 600` rule is retired).
+- **KLCC** moved to (80, 0, -430), right of the road; camera gaze highlights for the removed landmarks deleted, finale pose re-aimed.
+- **Left in the repo, no longer loaded** (owner can delete): `assets/city/{menara_kl,merdeka118,exchange106,kl_city,terrain_color,terrain_ao...}`, `src/city/osmCity.js`, `src/city/skyline.js`, `src/city/landmarkNormals.js` (still imported but unused for KLCC).
+- Phase 2 (leftmost bus + motorbike lane, bays, homes) is NOT started.
+
 ## 2026-12-01 · Every scenario is a scroll scene; the congestion game moves to /play
 
 - New stages (`.goal-stage--short`, 170vh / 160vh phone): `#stage-widen` (the five sim scenarios by scroll; captions in `src/scenarioCopy.js`), `#stage-highways` (drives `greenFactor`), `#stage-skyline` (`neverBuiltFactor`: spaghetti on, then the highway and flyovers ghost to ~8% and hide, a promenade with trees, stalls, benches, walkers and cyclists grows where the deck stood; hold = "see the flyovers"; returns to normal after the stage), `#stage-stops` (`stopsFactor`: pole + puddle -> `kl_bus_shelter` + amber arrival board, a bus pulls in), `#stage-bridges` (`bridgeFactor`: tall grimy 1.12x -> clean 0.88x, a shopper climbs the stairs, then strollers on the deck), `#stage-jalan` (`jalanFactor` + `eveningFactor`: golden-hour sky/light/shop glow that ramps back to day, 12 more cyclists, students boarding a bus).

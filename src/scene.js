@@ -3,8 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createGoldenHourPMREM } from './mirage/env.js';
 import { buildGroundRoads, buildHighwayRamps, applyHorizonFade, deckRibbonGeometry } from './city/roadMesh.js';
 import { BASIN, MODEL_SCALE } from './city/layout.js';
-import { placeCity, selectBuildings } from './city/osmCity.js';
-import { buildSkyline, buildBukitNanas } from './city/skyline.js';
+import { buildBackdropMesh } from './city/backdrop.js';
 import { cameraPose } from './camera/path.js';
 import { buildCommunity } from './city/community.js';
 import { orientAndSmooth } from './city/landmarkNormals.js';
@@ -13,6 +12,8 @@ import { createBusMotoLane, createRaisedCrossings } from './city/busMotoLane.js'
 import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.js';
 import { createSharedSpaces } from './city/sharedSpaces.js';
 import { createSurfaces } from './city/surfaces.js';
+import { mergeScene, bakeVertexColors } from './city/mergeModel.js';
+import { InstancedSet } from './city/instancedSet.js';
 
 export function createManifestoScene({ mode = 'story' } = {}) {
   const playMode = mode === 'play';
@@ -50,10 +51,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 820 ? 1.0 : 1.5);
   renderer.setPixelRatio(dpr);
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = window.innerWidth <= 820
-    ? THREE.PCFShadowMap
-    : THREE.PCFSoftShadowMap;
+  const isPhone = window.innerWidth <= 820;
+  renderer.shadowMap.enabled = !isPhone;           // no shadows at all on phones
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMappingExposure = 1.12;
   // With post-processing the filmic curve runs after bloom (src/post.js); without it the renderer does it.
   let post = null;
@@ -91,8 +91,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
   const sunLight = new THREE.DirectionalLight(GOLDEN_PALETTE.sun, GOLDEN_PALETTE.sunInt);
   sunLight.position.set(85, 78, 55);
-  sunLight.castShadow = true;
-  const shadowRes = window.innerWidth <= 820 ? 1024 : 2048;
+  sunLight.castShadow = !isPhone;
+  const shadowRes = 1024;
   sunLight.shadow.mapSize.width = shadowRes;
   sunLight.shadow.mapSize.height = shadowRes;
   sunLight.shadow.camera.near = 10;
@@ -210,39 +210,12 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const world = new THREE.Group();
   scene.add(world);
 
-  const texLoader = new THREE.TextureLoader();
-  const terrColorTex = texLoader.load('./assets/city/terrain_color.jpg');
-  const terrAOTex = texLoader.load('./assets/city/terrain_ao.jpg');
-
-  const terrGeo = new THREE.PlaneGeometry(1800, 1800, 48, 48);
-  terrGeo.rotateX(-Math.PI / 2);
-  const tPos = terrGeo.attributes.position;
-  for (let i = 0; i < tPos.count; i++) {
-    const vx = tPos.getX(i);
-    const vz = tPos.getZ(i);
-    const dist = Math.hypot(vx, vz + 160);
-    let y = -0.15;
-    if (dist > BASIN.flatRadius) {
-      const k = smoothstep(BASIN.flatRadius, BASIN.flatRadius + 380, dist);
-      const ang = Math.atan2(vz + 160, vx);
-      const ridge =
-        Math.sin(ang * 3 + 0.6) * 26 +
-        Math.cos(ang * 5 - 1.1) * 16 +
-        Math.sin(vx * 0.01 + vz * 0.008) * 18;
-      y += (48 + ridge) * k;
-    }
-    tPos.setY(i, y);
-  }
-  terrGeo.computeVertexNormals();
-
-  const groundMat = new THREE.MeshStandardMaterial({
-    map: terrColorTex,
-    aoMap: terrAOTex,
-    color: 0xd8d0c0,
-    roughness: 0.94,
-    metalness: 0.02
-  });
-  const terrain = new THREE.Mesh(terrGeo, groundMat);
+  // Ground: one flat plane with a tiling CC0 grass texture (~7 m per tile, normal map on desktop), a very low-frequency
+  // colour variation so it never reads as a repeating carpet, and the scene fog melting it into the sky at distance.
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x7f9460, roughness: 0.95, metalness: 0.0 });
+  const terrain = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000, 1, 1), groundMat);
+  terrain.rotation.x = -Math.PI / 2;
+  terrain.position.set(0, -0.15, -1200);
   terrain.receiveShadow = true;
   world.add(terrain);
 
@@ -253,18 +226,36 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // Real CC0 surface textures (ambientCG), lazy: flat colours until they arrive (src/city/surfaces.js, assets/textures/CREDITS.md)
   const phoneSurf = window.innerWidth <= 820;
   const surfaces = createSurfaces({ phone: phoneSurf, maxAnisotropy: renderer.capabilities.getMaxAnisotropy() });
+  surfaces.use('grass', groundMat, 7.0, (m) => { m.color.setHex(0xd9e2c4); });
+  {
+    // large-scale blotches (value noise over ~200 m) multiplied into the grass, plus a slow warm/cool drift
+    const prevCompile = groundMat.onBeforeCompile;
+    groundMat.onBeforeCompile = (shader, r) => {
+      if (prevCompile) prevCompile(shader, r);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          #ifdef USE_MAP
+            vec2 gW = vUv * 7.0;
+            float gBig = gNoise(gW / 210.0) * 0.6 + gNoise(gW / 70.0) * 0.4;
+            diffuseColor.rgb *= mix(vec3(0.74, 0.80, 0.66), vec3(1.10, 1.06, 0.90), gBig);
+          #endif`);
+    };
+    groundMat.customProgramCacheKey = () => 'groundBlotch';
+  }
   const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x333a44, roughness: 0.88 });
-  const farAsphaltMat = applyHorizonFade(asphaltMat.clone(), 385, 480); // boulevard and cross streets melt into the haze
+  const farAsphaltMat = applyHorizonFade(asphaltMat.clone(), 560, 625); // boulevard and cross streets melt into the haze
   surfaces.use('asphalt', farAsphaltMat, 3.2, (m) => { m.color.setHex(0xb4bac4); });   // the texture carries the dark; the tint keeps it blue-grey
-  const roadSlab = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.12, 585), farAsphaltMat);
+  const roadSlab = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.12, 1090), farAsphaltMat);
   roadSlab.renderOrder = -10; // transparent (it fades into the haze), so draw it before the lane overlays above it
-  roadSlab.position.set(0, 0.06, 37.5); // z 330 (horizon) to -255 (KLCC junction)
+  roadSlab.position.set(0, 0.06, -215); // z 330 to -760: dead straight to the horizon, melting into the fog
   roadSlab.receiveShadow = true;
   world.add(roadSlab);
 
-  // KLCC ring road, the arterials that leave it, and the connector from the boulevard.
-  // All defined in src/city/network.js; tools/check-city.mjs proves none of them dead-ends.
-  world.add(buildGroundRoads());
+  // (the KLCC ring road and its arterials were removed: the boulevard runs straight to the horizon, see src/city/network.js)
 
   const uglySidewalkCol = new THREE.Color(0x77736b);      // 2026: darker, stained
   const prettySidewalkCol = new THREE.Color(0xd6cbb8);    // 2036: clean warm sandstone
@@ -328,21 +319,23 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const raisedCrossings = createRaisedCrossings();
   world.add(raisedCrossings.group);
 
-  for (let z = 68; z >= -248; z -= 8) {
-    const d = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.6), dashMat);
-    d.rotation.x = -Math.PI / 2;
-    d.position.set(0, 0.132, z);
-    world.add(d);
+  // centre dashes and zebra bars: one instanced draw each (they used to be ~80 separate meshes)
+  {
+    const dashGeo = new THREE.PlaneGeometry(0.18, 3.6); dashGeo.rotateX(-Math.PI / 2);
+    const zs = []; for (let z = 68; z >= -700; z -= 8) zs.push(z);
+    const dashes = new THREE.InstancedMesh(dashGeo, dashMat, zs.length);
+    const m4 = new THREE.Matrix4();
+    zs.forEach((z, i) => { m4.makeTranslation(0, 0.132, z); dashes.setMatrixAt(i, m4); });
+    dashes.frustumCulled = false;
+    world.add(dashes);
+    const barGeo = new THREE.PlaneGeometry(0.62, 3.2); barGeo.rotateX(-Math.PI / 2);
+    const xs = []; for (let x = -7.6; x <= 7.6; x += 1.35) xs.push(x);
+    const zebras = new THREE.InstancedMesh(barGeo, zebraMat, xs.length * 3);
+    let zi = 0;
+    [-12, -96, -182].forEach((zz) => xs.forEach((x) => { m4.makeTranslation(x, 0.135, zz); zebras.setMatrixAt(zi++, m4); }));
+    zebras.frustumCulled = false;
+    world.add(zebras);
   }
-
-  [-12, -96, -182].forEach((zz) => {
-    for (let x = -7.6; x <= 7.6; x += 1.35) {
-      const zbar = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 3.2), zebraMat);
-      zbar.rotation.x = -Math.PI / 2;
-      zbar.position.set(x, 0.135, zz);
-      world.add(zbar);
-    }
-  });
 
   // =========================================================================
   // 3. Left Elevated Highway Overpass (Active & Greened in Ch 02)
@@ -368,11 +361,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     highwayGroup.add(rail);
   });
 
-  for (let pz = 64; pz >= -232; pz -= 28) {
-    const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 7.2, 12), concreteMat);
-    pier.position.set(-16.5, 3.6, pz);
-    pier.castShadow = true;
-    highwayGroup.add(pier);
+  {
+    const pzs = []; for (let pz = 64; pz >= -232; pz -= 28) pzs.push(pz);
+    const piers = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.95, 1.15, 7.2, 12), concreteMat, pzs.length);
+    const pm4 = new THREE.Matrix4();
+    pzs.forEach((pz, i) => { pm4.makeTranslation(-16.5, 3.6, pz); piers.setMatrixAt(i, pm4); });
+    piers.castShadow = true;
+    piers.frustumCulled = false;
+    highwayGroup.add(piers);   // one draw call for the deck's 11 piers
   }
   // Both ends of the elevated highway come down and land on roads instead of stopping in mid-air.
   const rampConcrete = concreteMat.clone();
@@ -747,7 +743,6 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // =========================================================================
 
   const klGroup = new THREE.Group();
-  klGroup.add(buildBukitNanas(-62, -262));
 
   // Real-world finishes (sources: Pelli Clarke Pelli / Otis / CIDB / Fender Katsalidis write-ups):
   // Petronas = stainless steel and laminated glass; Merdeka 118 = a crystalline diamond-faceted glass skin;
@@ -757,14 +752,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const glassOf = (hex, em = 0x000000) => new THREE.MeshStandardMaterial({ color: hex, emissive: em, emissiveIntensity: 0.05, roughness: 0.14, metalness: 0.65 });
   const LANDMARK_MATERIALS = {
     klcc: { body: stainless(0xd0d4d7), glass: glassOf(0x8aa4b2) },
-    menara_kl: {
-      body: new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.82, metalness: 0.02 }),   // white concrete shaft
-      glass: new THREE.MeshStandardMaterial({ color: 0xb9a070, roughness: 0.3, metalness: 0.5 })      // pod: warm bronze glass (finish not confirmed by sources)
-    },
-    // Merdeka 118: blue-silver glass skin; lower roughness so the clean facets still catch the sky like glass
-    merdeka118: { body: new THREE.MeshStandardMaterial({ color: 0xb4c3cf, roughness: 0.16, metalness: 0.88 }), glass: glassOf(0x7ea3b8) },
-    exchange106: { body: stainless(0xc9ced2), glass: glassOf(0x6f91a8) }
-  };
+  };   // Menara KL, Merdeka 118 and Exchange 106 were removed by the owner: KLCC is the only landmark
 
   // The SketchUp exports have inconsistent face winding, so single-sided materials drop random faces and the towers
   // look deformed and patchy. The portfolio draws them double-sided for the same reason.
@@ -813,8 +801,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
             if (!Number.isFinite(nrm.getX(i) + nrm.getY(i) + nrm.getZ(i))) nrm.setXYZ(i, 0, 1, 0);
           }
           const mesh = new THREE.Mesh(geo, mat);
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
+          mesh.castShadow = false;
+          mesh.receiveShadow = false;
           grp.add(mesh);
         });
         grp.scale.setScalar(LANDMARK_SCALE);
@@ -825,27 +813,13 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       .catch(() => {});
   }
 
-  loadPortfolioModel('./assets/city/klcc.json', 18, 0, -295, 0.12, LANDMARK_MATERIALS.klcc);
-  loadPortfolioModel('./assets/city/menara_kl.json', -62, 10, -262, 0.30, LANDMARK_MATERIALS.menara_kl);
-  loadPortfolioModel('./assets/city/merdeka118.json', -66, 0, -186, Math.PI / 2, LANDMARK_MATERIALS.merdeka118, 8); // keep the diamond facets sharp
-  loadPortfolioModel('./assets/city/exchange106.json', 72, 0, -198, 0.22, LANDMARK_MATERIALS.exchange106, 30); // smooth the facade jitter
+  loadPortfolioModel('./assets/city/klcc.json', 80, 0, -430, 0.12, LANDMARK_MATERIALS.klcc);
   world.add(klGroup);
 
-  // Background skyline: the real KL building fabric (OpenStreetMap, from the portfolio repo), filtered so
-  // nothing sits on a road, ramp, landmark plot or the shop corridor (src/city/osmCity.js, checked by
-  // tools/check-city.mjs). 2026 drab grey -> 2036 warm colours through the same material colour morph.
-  const uglyTowerCol = new THREE.Color(0x8a9096);
-  const colorfulTowerMats = [];
-  fetch('./assets/city/kl_city.json')
-    .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
-    .then((raw) => {
-      const { pos, ix } = placeCity(raw);
-      const city = selectBuildings(pos, ix);
-      const skyline = buildSkyline(uglyTowerCol, pos, city.indices, city.palettes);
-      world.add(skyline.group);
-      skyline.mats.forEach((m) => colorfulTowerMats.push(m));
-    })
-    .catch(() => {});
+  // Background city: ~165 low mid-rise blocks in ONE instanced mesh (src/city/backdrop.js). 2026 drab grey -> 2036 clean colours.
+  const backdrop = buildBackdropMesh();
+  world.add(backdrop.mesh);
+  const backdropUgly = new THREE.Color(0x8e949b);
 
   // Planned community spaces (pocket park with a basketball court; a KL Sentral-style hub) that grow in
   // with the transformation. They sit in the gaps between shophouse rows, beside the street.
@@ -966,14 +940,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (!o) return null;
     const c = o.clone(true);
     c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(0.001); c.visible = false;
-    c.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    c.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = !isPhone; } });
     world.add(c);
     return c;
   }
   const BUS_CYCLE = 20;
   /** Bus that rolls into a stop, waits, and rolls out again. */
   function makeStopBus(busSrc, x, dir, zStop) {
-    const b = prepGLB(busSrc, 11.4, dir < 0 ? Math.PI : 0);
+    const b = makeProxy(dir < 0 ? Math.PI : 0);
     b.position.set(x, 0.12, zStop - dir * 55);
     b.scale.setScalar(0.001);
     b.visible = false;
@@ -1043,8 +1017,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
     if (cycleScene) {
       for (let i = 0; i < 4; i++) {
-        const o = prepGLB(cycleScene, 1.76, 0);
-        o.userData.base = o.scale.x;
+        const o = makeProxy(0);
+        o.userData.base = 1; o.userData.tint = CYCLE_CLOTHES[i % 4];
         o.scale.setScalar(0.001); o.visible = false;
         world.add(o);
         promPeds.push({ obj: o, kind: 'ride', z0: -30 - i * 38, dir: i % 2 ? 1 : -1, x: -16.5 + (i % 2 ? 1.2 : -1.2), ph: i * 0.25, base: o.userData.base });
@@ -1079,8 +1053,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (cycleScene) {
       for (let i = 0; i < 12; i++) {
         const dir = i % 2 === 0 ? -1 : 1;
-        const o = prepGLB(cycleScene, 1.76, dir < 0 ? Math.PI : 0);
-        o.userData.base = o.scale.x;
+        const o = makeProxy(dir < 0 ? Math.PI : 0);
+        o.userData.base = 1; o.userData.tint = CYCLE_CLOTHES[i % 4];
         o.position.set(dir * 7.1 + (((i * 0.37) % 1) - 0.5) * 0.5, 0.12, 40 - i * 23);
         o.scale.setScalar(0.001);
         o.visible = false;
@@ -1090,7 +1064,23 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
   }
 
-  function prepGLB(sceneRoot, targetLen, rotY = 0) {
+  // Repeated models are drawn by InstancedSet (src/city/instancedSet.js): the scene code keeps moving / scaling / hiding plain
+  // proxy Object3Ds, and instSets.sync() mirrors them into a few instanced draw calls once per frame.
+  const instSets = [];
+  const camFrustum = new THREE.Frustum();
+  const camProj = new THREE.Matrix4();
+  const makeProxy = (rotY = 0) => { const g = new THREE.Group(); g.rotation.y = rotY; return g; };
+  let cycleTpl = null;
+  function getCycleTemplate(cycleScene) {
+    if (!cycleTpl) {
+      cycleTpl = prepGLB(cycleScene, 1.76, 0);
+      cycleTpl.traverse((o) => { if (o.isMesh && o.material.name === 'Rider_Clothes') { o.material = o.material.clone(); o.material.color.setHex(0xffffff); } });
+    }
+    return cycleTpl;
+  }
+  const CYCLE_CLOTHES = [0xffb259, 0x0e7c59, 0xe8e4da, 0xd92332];
+  /** Clone a loaded model (geometry and materials are shared). Only `cast` models (buses, shop rows, the station) cast shadows. */
+  function prepGLB(sceneRoot, targetLen, rotY = 0, cast = false) {
     const root = sceneRoot.clone(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = new THREE.Vector3();
@@ -1103,8 +1093,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     root.position.y -= scaledBox.min.y;
     root.traverse((obj) => {
       if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        obj.castShadow = cast && !isPhone;
+        obj.receiveShadow = !isPhone;
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach((m) => {
           if (m && m.isMeshStandardMaterial) m.envMapIntensity = 1.25;
@@ -1114,68 +1104,76 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     return root;
   }
 
+  // Cars: the full 8.6k-triangle sedan only near the camera; beyond CAR_LOD_NEAR metres a two-box stand-in (shared geometry,
+  // one material per colour) takes over. 110 jam cars at full detail were ~1M triangles per frame.
+  const CAR_LOD_NEAR = 28;
+  const carSphere = new THREE.Sphere(new THREE.Vector3(), 3.4);
+  const lodBodyGeo = new THREE.BoxGeometry(1.85, 0.7, 4.2); lodBodyGeo.translate(0, 0.62, 0);
+  const lodCabinGeo = new THREE.BoxGeometry(1.5, 0.55, 2.1); lodCabinGeo.translate(0, 1.2, -0.25);
+  const lodGlassMat = new THREE.MeshStandardMaterial({ color: 0x6a7782, roughness: 0.35 });
+  const lodBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.2 });   // tinted per instance
+  let lodTemplate = null;
+  let hiTemplate = null;
   function makeTintedSedan(sedanScene, colHex, rotY = 0) {
-    const car = prepGLB(sedanScene, 4.3, rotY);
-    car.traverse((obj) => {
-      if (obj.isMesh && obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m, mi) => {
-          if (m && m.name && m.name.toLowerCase().includes('car_paint')) {
-            const cloned = m.clone();
-            cloned.color.setHex(colHex);
-            if (Array.isArray(obj.material)) obj.material[mi] = cloned;
-            else obj.material = cloned;
-          }
-        });
-      }
-    });
+    if (!hiTemplate) {
+      hiTemplate = prepGLB(sedanScene, 4.3, 0);
+      hiTemplate.traverse((o) => {   // the paint takes its colour per instance
+        if (o.isMesh && o.material.name && o.material.name.toLowerCase().includes('car_paint')) { o.material = o.material.clone(); o.material.color.setHex(0xffffff); }
+      });
+    }
+    // a car is two empty proxies: the full model (near) and a two-box stand-in (far); both are instanced sets (see jamCars below)
+    const car = new THREE.Group();
+    const hi = new THREE.Group();
+    hi.rotation.y = rotY;
+    const lo = new THREE.Group();
+    lo.rotation.y = rotY;
+    lo.visible = false;
+    car.add(hi, lo);
+    car.userData.hi = hi;
+    car.userData.lo = lo;
+    car.userData.hex = colHex;
+    if (!lodTemplate) {
+      lodTemplate = new THREE.Group();
+      lodTemplate.add(new THREE.Mesh(lodBodyGeo, lodBodyMat), new THREE.Mesh(lodCabinGeo, lodGlassMat));
+    }
     return car;
   }
 
   const gltfLoader = new GLTFLoader();
 
-  function loadGLB(url) {
+  function loadGLB(url, tagOf, bake = false) {
     return new Promise((resolve) => {
-      gltfLoader.load(url, (gltf) => resolve(gltf.scene), undefined, () => resolve(null));
+      gltfLoader.load(url, (gltf) => {
+        try { if (bake) bakeVertexColors(gltf.scene); else mergeScene(gltf.scene, tagOf); } catch (e) { /* keep the unmerged model */ }
+        resolve(gltf.scene);
+      }, undefined, () => resolve(null));
     });
   }
 
-  Promise.all([
+  // The base street loads first; everything for the later stories (Goal 1 fleet, Goal 2, Goal 3, people) is fetched after
+  // the first frame has rendered, in story order, and each step is optional (a failed load just leaves that scene out).
+  const loadBase = Promise.all([
     loadGLB('./assets/models/rapidkl_750_bus.glb'),
     loadGLB('./assets/models/lrt_train.glb'),
     loadGLB('./assets/models/kl_sedan.glb'),
-    loadGLB('./assets/models/kl_bus_shelter.glb'),
-    loadGLB('./assets/models/green_viaduct_module.glb'),
-    loadGLB('./assets/models/tropical_tree_cluster.glb'),
-    loadGLB('./assets/models/shared_space_plaza.glb'),
+    loadGLB('./assets/models/kl_bus_shelter.glb', null, true),
+    loadGLB('./assets/models/green_viaduct_module.glb', null, true),
+    loadGLB('./assets/models/tropical_tree_cluster.glb', null, true),
+    loadGLB('./assets/models/shared_space_plaza.glb', null, true),
     loadGLB('./assets/models/kl_shoplot_row.glb'),
-    loadGLB('./assets/models/kl_covered_walkway.glb'),
-    loadGLB('./assets/models/kl_jejantas_bridge.glb'),
-    loadGLB('./assets/models/roadside_flower_planter.glb'),
-    loadGLB('./assets/models/kl_motorbike_rider.glb'),
-    loadGLB('./assets/models/kl_bike_ride_hub.glb'),
-    loadGLB('./assets/models/kl_bicycle_rider.glb'),
-    loadGLB('./assets/models/kl_station_old.glb'),
-    loadGLB('./assets/models/kl_station_grand.glb'),
-    loadGLB('./assets/models/kl_tod_blocks.glb'),
-    loadGLB('./assets/models/kl_bus_interchange.glb'),
-    loadGLB('./assets/models/kl_pedestrians.glb'),
-    loadGLB('./assets/models/kl_g3_before.glb'),
-    loadGLB('./assets/models/kl_g3_after.glb'),
-    loadGLB('./assets/models/kl_g3_park.glb')
+    loadGLB('./assets/models/kl_covered_walkway.glb', null, true),
+    loadGLB('./assets/models/kl_jejantas_bridge.glb', (m) => (/Crown|Vine|Bloom/.test(m.name) ? 'hanger' : ''))
+    , loadGLB('./assets/models/roadside_flower_planter.glb', null, true)
   ]).then(([
     busScene, lrtScene, sedanScene, shelterScene, viaductScene,
-    treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene, bikeScene, hubScene, cycleScene,
-    stOldScene, stGrandScene, stTodScene, stInterScene, pedScene, g3BeforeScene, g3AfterScene, g3ParkScene
+    treeScene, plazaScene, shoplotScene, walkwayScene, jejantasScene, planterScene
   ]) => {
     if (lrtScene) {
-      trainCoaches.forEach((coach) => {
-        coach.add(prepGLB(lrtScene, 11.6, Math.PI));
-      });
+      instSets.push(new InstancedSet({ template: prepGLB(lrtScene, 11.6, Math.PI), proxies: trainCoaches, parent: world, chunkSize: 0, cull: 8 }));
     }
 
     if (busScene) {
-      const busModel = prepGLB(busScene, 11.8, 0);
+      const busModel = prepGLB(busScene, 11.8, 0, true);
       heroBus.add(busModel);
 
       // The rear destination sign: amber LED dot matrix, "750 / KL SENTRAL" (the model's panel is blank)
@@ -1207,7 +1205,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       heroBus.add(ledPanel);
       for (let b = 0; b < 6; b++) {
         const dir = b % 2 === 0 ? -1 : 1;
-        const eb = prepGLB(busScene, 11.4, dir < 0 ? Math.PI : 0);
+        const eb = makeProxy(dir < 0 ? Math.PI : 0);
         eb.position.set(dir < 0 ? -2.4 : 2.4, 0.12, -210 + b * 46);
         eb.scale.setScalar(0.001);
         eb.visible = false;
@@ -1217,57 +1215,248 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       }
     }
 
-    if (stOldScene || stGrandScene) {
-      stationDistrict = createStationDistrict({
-        oldScene: stOldScene, grandScene: stGrandScene, todScene: stTodScene, interchangeScene: stInterScene,
-        treeScene, lrtScene, prep: prepGLB, phone: window.innerWidth <= 820, surfaces
-      });
-      world.add(stationDistrict.group);
+    if (sedanScene) {
+      const jamLanes = [-5.4, -2.4, 2.4, 5.4];
+      let carIdx = 0;
+      for (let z = 58; z >= -220; z -= 8.8) {
+        jamLanes.forEach((lx) => {
+          if (Math.abs(lx - -2.4) < 0.5 && z > 39 && z < 57) return;
+          if (Math.abs(z + 12) < 6 || Math.abs(z + 96) < 6 || Math.abs(z + 182) < 6) return;
+          const dir = lx < 0 ? -1 : 1;
+          const car = makeTintedSedan(
+            sedanScene,
+            SEDAN_COLORS[carIdx % SEDAN_COLORS.length],
+            dir < 0 ? Math.PI : 0
+          );
+          car.position.set(lx, 0.12, z + (carIdx % 3) * 0.6);
+          Object.assign(car.userData, { dir, speed: 8.5 + (carIdx % 3) * 1.4, inLane: Math.abs(lx) < 3.9, keepIn2036: carIdx % 5 === 0, rank: (carIdx * 0.6180339) % 1 });
+          world.add(car);
+          jamCars.push(car);
+          carIdx++;
+        });
+      }
+
+      instSets.push(new InstancedSet({ template: hiTemplate, proxies: jamCars.map((c) => c.userData.hi), parent: world, chunkSize: 0, tint: (p, part) => (part.mat.name && part.mat.name.toLowerCase().includes('car_paint') ? p.parent.userData.hex : null) }));
+      instSets.push(new InstancedSet({ template: lodTemplate, proxies: jamCars.map((c) => c.userData.lo), parent: world, chunkSize: 0, tint: (p, part) => (part.mat === lodBodyMat ? p.parent.userData.hex : null) }));
+
+      // Active vehicles cruising on top of the left elevated highway
+      for (let h = 0; h < 22; h++) {
+        const dir = h % 2 === 0 ? -1 : 1;
+        const hCar = makeTintedSedan(
+          sedanScene,
+          SEDAN_COLORS[(h + 2) % SEDAN_COLORS.length],
+          dir < 0 ? Math.PI : 0
+        );
+        hCar.position.set(dir < 0 ? -18.4 : -14.6, 7.81, -230 + h * 13.5);
+        hCar.userData = { dir, speed: 16 + (h % 3) * 3 };
+        highwayGroup.add(hCar);
+        highwayCars.push(hCar);
+      }
     }
 
+    if (viaductScene) {
+      const vTpl = prepGLB(viaductScene, 0, Math.PI / 2);
+      for (let vz = 36; vz >= -216; vz -= 28) {   // one greened module per pier (the deck's piers stand every 28 m)
+        const mod = makeProxy();
+        mod.position.set(-16.5, 0.7, vz);
+        mod.visible = false;
+        highwayGroup.add(mod);
+        viaductModules.push(mod);
+      }
+      // clone the vine/flower materials once so the 'what if' ghost never touches anything else
+      const swapped = new Map();
+      [vTpl].forEach((mod) => mod.traverse((o) => {
+        if (!o.isMesh) return;
+        const sw = (m) => {
+          if (!m || !m.isMeshStandardMaterial) return m;
+          if (!swapped.has(m)) { const c = m.clone(); c.userData.wasTransparent = c.transparent; swapped.set(m, c); viaductGhost.push(c); }
+          return swapped.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material);
+      }));
+      instSets.push(new InstancedSet({ template: vTpl, proxies: viaductModules, parent: highwayGroup, chunkSize: 4, extent: 12, cull: 12 }));
+    }
+
+    if (shoplotScene) {
+      // remember each shopfront material so the simulator can drain the life out of them
+      const seen = new Set();
+      shoplotScene.traverse((o) => {
+        if (!o.isMesh) return;
+        [].concat(o.material).forEach((m) => {
+          if (!m || seen.has(m) || !m.color) return;
+          seen.add(m);
+          shopMats.push({ m, col: m.color.clone(), em: m.emissive ? m.emissiveIntensity : 0 });
+          const nm = (m.name || '').toLowerCase();
+          if (nm.startsWith('stucco')) surfaces.use('plaster', m, 3.6);            // painted render, tinted per row by the model's colours
+          else if (nm === 'paving_terracotta') {   // clay roof tiles: the tile texture carries the terracotta, so the base tint goes soft
+            const entry = shopMats[shopMats.length - 1];
+            surfaces.use('roof', m, 2.4, () => { entry.col.setHex(0xffe0c4); shopPrettyApplied = -1; });
+          }
+        });
+      });
+      const shopTpl = prepGLB(shoplotScene, 24.0, 0);
+      [44, 16, -28, -56, -112, -140, -168, -204].forEach((sz) => {
+        const leftShop = makeProxy(0);
+        leftShop.position.set(-27.2, 0.0, sz);
+        world.add(leftShop);
+        shopRowMeshes.push(leftShop);
+
+        const rightShop = makeProxy(Math.PI);
+        rightShop.position.set(27.2, 0.0, sz);
+        world.add(rightShop);
+        rightShop.userData.stationRow = HIDDEN_SHOP_ROWS.includes(sz);   // swapped for the station plaza in 2036
+        shopRowMeshes.push(rightShop);
+      });
+      instSets.push(new InstancedSet({ template: shopTpl, proxies: shopRowMeshes, parent: world, chunkSize: 2, extent: 20, cull: 20 }));
+    }
+
+    if (walkwayScene) {
+      const wkTpl = prepGLB(walkwayScene, 0, 0);
+      for (let wz = 48; wz >= -172; wz -= 12) {
+        if (Math.abs(wz + 12) < 8 || Math.abs(wz + 96) < 8 || Math.abs(wz + 182) < 8) continue;
+        [-10.4, 10.4].forEach((wx) => {
+          const wk = makeProxy(wx < 0 ? Math.PI : 0);
+          wk.position.set(wx, 0.24, wz);
+          wk.scale.setScalar(0.001);
+          wk.visible = false;
+          world.add(wk);
+          coveredWalkways.push(wk);
+        });
+      }
+      instSets.push(new InstancedSet({ template: wkTpl, proxies: coveredWalkways, parent: world, chunkSize: 4, extent: 9, cull: 8 }));
+    }
+
+    if (jejantasScene) {
+      [-46, -142].forEach((jz) => {
+        const jBridge = prepGLB(jejantasScene, 31.0, 0, false);
+        jBridge.position.set(0, 0.0, jz);
+        world.add(jBridge);                     // stands (tall, grimy) in 2026; refurbished as the street transforms
+        jejantasBridges.push(jBridge);
+      });
+      // materials are cloned once so the refurbishment tint never touches anything else
+      const seen = new Map();
+      jejantasBridges.forEach((jb) => jb.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.userData.tag === 'hanger') bridgeHangers.push(o);   // the dangling greenery hides while the what-if street is shown
+        const swap = (m) => {
+          if (!m || !m.isMeshStandardMaterial) return m;
+          if (!seen.has(m)) {
+            const c = m.clone();
+            const n = (m.name || '').toLowerCase();
+            const clean = n === 'concrete' ? JEJANTAS_CLEAN : c.color.clone();
+            const tint = ['concrete', 'metal_silver', 'metal_dark', 'paving_terracotta', 'timber_warm'].includes(n);
+            seen.set(m, c);
+            if (tint) {
+              jejantasMats.push({
+                mat: c, rough: m.roughness,
+                grime: c.color.clone().lerp(JEJANTAS_GRIME, 0.9), clean
+              });
+            }
+          }
+          return seen.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+      }));
+    }
+
+    if (planterScene) {
+      const plTpl = prepGLB(planterScene, 0, 0);
+      for (let pz = 52; pz >= -216; pz -= 24) {
+        if (Math.abs(pz + 12) < 7 || Math.abs(pz + 96) < 7 || Math.abs(pz + 182) < 7) continue;
+        [-8.6, 8.6].forEach((px) => {
+          const pl = makeProxy();
+          pl.position.set(px, 0.16, pz);
+          pl.scale.setScalar(0.001);
+          pl.visible = false;
+          world.add(pl);
+          flowerPlanters.push(pl);
+        });
+      }
+      instSets.push(new InstancedSet({ template: plTpl, proxies: flowerPlanters, parent: world, chunkSize: 4, extent: 9, cull: 8 }));
+    }
+
+    if (shelterScene) {
+      [
+        [-10.4, 0.24, 18, Math.PI / 2],
+        [10.4, 0.24, -36, -Math.PI / 2],
+        [-10.4, 0.24, -76, Math.PI / 2],
+        [10.4, 0.24, -124, -Math.PI / 2],
+        [-10.4, 0.24, -162, Math.PI / 2]
+      ].forEach(([sx, sy, sz, rotY]) => {
+        const sh = makeProxy(rotY);
+        sh.position.set(sx, sy, sz);
+        sh.scale.setScalar(0.001);
+        sh.visible = false;
+        world.add(sh);
+        busShelters.push(sh);
+      });
+      instSets.push(new InstancedSet({ template: prepGLB(shelterScene, 0, 0), proxies: busShelters, parent: world, chunkSize: 0, cull: 6 }));
+    }
+
+    if (treeScene) {
+      for (let tz = 38; tz >= -220; tz -= 24) {
+        if (Math.abs(tz + 12) < 9 || Math.abs(tz + 96) < 9 || Math.abs(tz + 182) < 9) continue;
+        [-12.4, 12.4].forEach((tx, sideIdx) => {
+          const tr = makeProxy((tz + sideIdx) * 0.4);
+          tr.position.set(tx, 0.24, tz);
+          tr.scale.setScalar(0.001);
+          tr.visible = false;
+          world.add(tr);
+          treeClusters.push(tr);
+        });
+      }
+      instSets.push(new InstancedSet({ template: prepGLB(treeScene, 0, 0), proxies: treeClusters, parent: world, chunkSize: 4, extent: 9, cull: 9 }));
+    }
+
+    if (plazaScene) {
+      const plaza = prepGLB(plazaScene, 28.0, Math.PI / 2);
+      plaza.position.set(-28, 0.05, -132);
+      plaza.scale.setScalar(0.001);
+      plaza.visible = false;
+      world.add(plaza);
+      sharedPlaza = plaza;
+    }
+
+    buildTrafficLists();
+    return { busScene, lrtScene, treeScene };
+  });
+
+  function afterFirstFrame(fn) {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { Promise.resolve().then(fn).catch(() => {}); }, 0)));
+  }
+  loadBase.then((base) => afterFirstFrame(async () => {
+    const { busScene, lrtScene, treeScene } = base;
+    // 1. Goal 1 fleet and the street people (hub, motorbikes, cyclists, pedestrians)
+    const [bikeScene, hubScene, cycleScene, pedScene] = await Promise.all([
+      loadGLB('./assets/models/kl_motorbike_rider.glb'),
+      loadGLB('./assets/models/kl_bike_ride_hub.glb'),
+      loadGLB('./assets/models/kl_bicycle_rider.glb'),
+      loadGLB('./assets/models/kl_pedestrians.glb', null, true)
+    ]);
     if (hubScene) {
       // Bike & Ride hubs under the LRT viaduct (piers every 24 m: -44, -68, -92, -116), centred between piers.
       // Nudged to x 17.0 so the 9.27 m footprint stays clear of the shophouse row starting at x 22.
       [-56, -104].forEach((hz) => {
-        const hub = prepGLB(hubScene, 20, 0);
+        const hub = makeProxy();
         hub.position.set(17.0, 0.0, hz);
         hub.scale.setScalar(0.001);
         hub.visible = false;
         world.add(hub);
         bikeHubs.push(hub);
       });
+      instSets.push(new InstancedSet({ template: prepGLB(hubScene, 20, 0), proxies: bikeHubs, parent: world, chunkSize: 0, cull: 12 }));
     }
 
     if (cycleScene) {
-      const CLOTHES = [0xffb259, 0x0e7c59, 0xe8e4da, 0xd92332];
-      let clothesSrc = null;
-      cycleScene.traverse((o) => {
-        if (clothesSrc || !o.isMesh) return;
-        const ms = Array.isArray(o.material) ? o.material : [o.material];
-        ms.forEach((m) => { if (!clothesSrc && m && m.name === 'Rider_Clothes') clothesSrc = m; });
-      });
-      const clothesMats = CLOTHES.map((hex) => {
-        if (!clothesSrc) return null;
-        const c = clothesSrc.clone();
-        c.color.setHex(hex);
-        return c;
-      });
       [-1, 1].forEach((dir) => {
         for (let i = 0; i < 8; i++) {
-          const cy = prepGLB(cycleScene, 1.76, dir < 0 ? Math.PI : 0);
-          if (clothesSrc && i % 2 === 1) {
-            const pick = clothesMats[(((i - 1) / 2) + (dir > 0 ? 2 : 0)) % clothesMats.length];
-            cy.traverse((o) => {
-              if (!o.isMesh) return;
-              if (Array.isArray(o.material)) o.material = o.material.map((m) => (m === clothesSrc ? pick : m));
-              else if (o.material === clothesSrc) o.material = pick;
-            });
-          }
+          const cy = makeProxy(dir < 0 ? Math.PI : 0);
+          cy.userData.tint = i % 2 === 1 ? CYCLE_CLOTHES[(((i - 1) / 2) + (dir > 0 ? 2 : 0)) % 4] : 0xffb259;
           const z0 = 58 - i * (CYCLE_PERIOD / 8) - (dir > 0 ? 17 : 0) - ((i * 0.618) % 1) * 6;
           cy.position.set(dir * 7.1 + (((i * 0.37 + (dir > 0 ? 0.5 : 0)) % 1) - 0.5) * 0.5, 0.12, z0);
           cy.scale.setScalar(0.001);
           cy.visible = false;
-          cy.userData = { dir, z0 };
+          Object.assign(cy.userData, { dir, z0, base: 1 });
           world.add(cy);
           cyclists.push(cy);
         }
@@ -1282,12 +1471,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         ms.forEach((m) => { if (!bodySrc && m && m.name === 'Body') bodySrc = m; });
       });
-      const bodyMats = BIKE_COLS.map((hex) => {
-        if (!bodySrc) return null;
-        const c = bodySrc.clone();
-        c.color.setHex(hex);
-        return c;
-      });
+      const bikeTpl = prepGLB(bikeScene, 0, 0);
+      bikeTpl.traverse((o) => { if (o.isMesh && o.material.name === 'Body') { o.material = o.material.clone(); o.material.color.setHex(0xffffff); } });
       [-1, 1].forEach((dir) => {
         const buses = [];
         if (dir < 0) buses.push(48.5);
@@ -1311,217 +1496,54 @@ export function createManifestoScene({ mode = 'story' } = {}) {
             if (d <= b - a) { u = a + d; break; }
             d -= (b - a);
           }
-          const bike = prepGLB(bikeScene, 1.95, dir < 0 ? Math.PI : 0);
-          if (bodySrc && i % 3 === 0) {
-            const pick = bodyMats[((i / 3) + (dir > 0 ? 2 : 0)) % bodyMats.length];
-            bike.traverse((o) => {
-              if (!o.isMesh) return;
-              if (Array.isArray(o.material)) o.material = o.material.map((m) => (m === bodySrc ? pick : m));
-              else if (o.material === bodySrc) o.material = pick;
-            });
-          }
+          const bike = makeProxy(dir < 0 ? Math.PI : 0);
+          const bikeTint = i % 3 === 0 ? BIKE_COLS[((i / 3) + (dir > 0 ? 2 : 0)) % BIKE_COLS.length] : 0xd92332;
           const z0 = ((u % LANE_PERIOD) + LANE_PERIOD) % LANE_PERIOD - 245;
           bike.position.set(dir * 2.4 + (((i * 0.6180339 + (dir > 0 ? 0.3 : 0)) % 1) - 0.5) * 1.1, 0.12, z0);
           bike.scale.setScalar(0.001);
           bike.visible = false;
-          bike.userData = { dir, z0 };
+          bike.userData = { dir, z0, tint: bikeTint };
           world.add(bike);
           laneBikes.push(bike);
         }
       });
-    }
-
-    if (sedanScene) {
-      const jamLanes = [-5.4, -2.4, 2.4, 5.4];
-      let carIdx = 0;
-      for (let z = 58; z >= -220; z -= 8.8) {
-        jamLanes.forEach((lx) => {
-          if (Math.abs(lx - -2.4) < 0.5 && z > 39 && z < 57) return;
-          if (Math.abs(z + 12) < 6 || Math.abs(z + 96) < 6 || Math.abs(z + 182) < 6) return;
-          const dir = lx < 0 ? -1 : 1;
-          const car = makeTintedSedan(
-            sedanScene,
-            SEDAN_COLORS[carIdx % SEDAN_COLORS.length],
-            dir < 0 ? Math.PI : 0
-          );
-          car.position.set(lx, 0.12, z + (carIdx % 3) * 0.6);
-          car.userData = { dir, speed: 8.5 + (carIdx % 3) * 1.4, inLane: Math.abs(lx) < 3.9, keepIn2036: carIdx % 5 === 0, rank: (carIdx * 0.6180339) % 1 };
-          world.add(car);
-          jamCars.push(car);
-          carIdx++;
-        });
-      }
-
-      // Active vehicles cruising on top of the left elevated highway
-      for (let h = 0; h < 22; h++) {
-        const dir = h % 2 === 0 ? -1 : 1;
-        const hCar = makeTintedSedan(
-          sedanScene,
-          SEDAN_COLORS[(h + 2) % SEDAN_COLORS.length],
-          dir < 0 ? Math.PI : 0
-        );
-        hCar.position.set(dir < 0 ? -18.4 : -14.6, 7.81, -230 + h * 13.5);
-        hCar.userData = { dir, speed: 16 + (h % 3) * 3 };
-        highwayGroup.add(hCar);
-        highwayCars.push(hCar);
-      }
-    }
-
-    if (viaductScene) {
-      for (let vz = 52; vz >= -208; vz -= 18) {
-        const mod = prepGLB(viaductScene, 18.0, Math.PI / 2);
-        mod.position.set(-16.5, 0.7, vz);
-        mod.visible = false;
-        highwayGroup.add(mod);
-        viaductModules.push(mod);
-      }
-      // clone the vine/flower materials once so the 'what if' ghost never touches anything else
-      const swapped = new Map();
-      viaductModules.forEach((mod) => mod.traverse((o) => {
-        if (!o.isMesh) return;
-        const sw = (m) => {
-          if (!m || !m.isMeshStandardMaterial) return m;
-          if (!swapped.has(m)) { const c = m.clone(); c.userData.wasTransparent = c.transparent; swapped.set(m, c); viaductGhost.push(c); }
-          return swapped.get(m);
-        };
-        o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material);
-      }));
-    }
-
-    if (shoplotScene) {
-      // remember each shopfront material so the simulator can drain the life out of them
-      const seen = new Set();
-      shoplotScene.traverse((o) => {
-        if (!o.isMesh) return;
-        [].concat(o.material).forEach((m) => {
-          if (!m || seen.has(m) || !m.color) return;
-          seen.add(m);
-          shopMats.push({ m, col: m.color.clone(), em: m.emissive ? m.emissiveIntensity : 0 });
-          const nm = (m.name || '').toLowerCase();
-          if (nm.startsWith('stucco')) surfaces.use('plaster', m, 3.6);            // painted render, tinted per row by the model's colours
-          else if (nm === 'paving_terracotta') {   // clay roof tiles: the tile texture carries the terracotta, so the base tint goes soft
-            const entry = shopMats[shopMats.length - 1];
-            surfaces.use('roof', m, 2.4, () => { entry.col.setHex(0xffe0c4); shopPrettyApplied = -1; });
-          }
-        });
-      });
-      [44, 16, -28, -56, -112, -140, -168, -204].forEach((sz) => {
-        const leftShop = prepGLB(shoplotScene, 24.0, 0);
-        leftShop.position.set(-27.2, 0.0, sz);
-        world.add(leftShop);
-        shopRowMeshes.push(leftShop);
-
-        const rightShop = prepGLB(shoplotScene, 24.0, Math.PI);
-        rightShop.position.set(27.2, 0.0, sz);
-        world.add(rightShop);
-        rightShop.userData.stationRow = HIDDEN_SHOP_ROWS.includes(sz);   // swapped for the station plaza in 2036
-        shopRowMeshes.push(rightShop);
-      });
-    }
-
-    if (walkwayScene) {
-      for (let wz = 48; wz >= -220; wz -= 12) {
-        if (Math.abs(wz + 12) < 8 || Math.abs(wz + 96) < 8 || Math.abs(wz + 182) < 8) continue;
-        [-10.4, 10.4].forEach((wx) => {
-          const wk = prepGLB(walkwayScene, 12.0, wx < 0 ? Math.PI : 0);
-          wk.position.set(wx, 0.24, wz);
-          wk.scale.setScalar(0.001);
-          wk.visible = false;
-          world.add(wk);
-          coveredWalkways.push(wk);
-        });
-      }
-    }
-
-    if (jejantasScene) {
-      [-46, -142].forEach((jz) => {
-        const jBridge = prepGLB(jejantasScene, 31.0, 0);
-        jBridge.position.set(0, 0.0, jz);
-        world.add(jBridge);                     // stands (tall, grimy) in 2026; refurbished as the street transforms
-        jejantasBridges.push(jBridge);
-      });
-      // materials are cloned once so the refurbishment tint never touches anything else
-      const seen = new Map();
-      jejantasBridges.forEach((jb) => jb.traverse((o) => {
-        if (!o.isMesh) return;
-        if (/Crown|Vine|Bloom/.test(o.name)) bridgeHangers.push(o);   // the dangling greenery hides while the what-if street is shown
-        const swap = (m) => {
-          if (!m || !m.isMeshStandardMaterial) return m;
-          if (!seen.has(m)) {
-            const c = m.clone();
-            const n = (m.name || '').toLowerCase();
-            const clean = n === 'concrete' ? JEJANTAS_CLEAN : c.color.clone();
-            const tint = ['concrete', 'metal_silver', 'metal_dark', 'paving_terracotta', 'timber_warm'].includes(n);
-            seen.set(m, c);
-            if (tint) {
-              jejantasMats.push({
-                mat: c, rough: m.roughness,
-                grime: c.color.clone().lerp(JEJANTAS_GRIME, 0.9), clean
-              });
-            }
-          }
-          return seen.get(m);
-        };
-        o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
-      }));
-    }
-
-    if (planterScene) {
-      for (let pz = 52; pz >= -216; pz -= 12) {
-        if (Math.abs(pz + 12) < 7 || Math.abs(pz + 96) < 7 || Math.abs(pz + 182) < 7) continue;
-        [-8.6, 8.6].forEach((px) => {
-          const pl = prepGLB(planterScene, 8.2, 0);
-          pl.position.set(px, 0.16, pz);
-          pl.scale.setScalar(0.001);
-          pl.visible = false;
-          world.add(pl);
-          flowerPlanters.push(pl);
-        });
-      }
-    }
-
-    if (shelterScene) {
-      [
-        [-10.4, 0.24, 18, Math.PI / 2],
-        [10.4, 0.24, -36, -Math.PI / 2],
-        [-10.4, 0.24, -76, Math.PI / 2],
-        [10.4, 0.24, -124, -Math.PI / 2],
-        [-10.4, 0.24, -162, Math.PI / 2]
-      ].forEach(([sx, sy, sz, rotY]) => {
-        const sh = prepGLB(shelterScene, 6.2, rotY);
-        sh.position.set(sx, sy, sz);
-        sh.scale.setScalar(0.001);
-        sh.visible = false;
-        world.add(sh);
-        busShelters.push(sh);
-      });
-    }
-
-    if (treeScene) {
-      for (let tz = 38; tz >= -220; tz -= 24) {
-        if (Math.abs(tz + 12) < 9 || Math.abs(tz + 96) < 9 || Math.abs(tz + 182) < 9) continue;
-        [-12.4, 12.4].forEach((tx, sideIdx) => {
-          const tr = prepGLB(treeScene, 8.8, (tz + sideIdx) * 0.4);
-          tr.position.set(tx, 0.24, tz);
-          tr.scale.setScalar(0.001);
-          tr.visible = false;
-          world.add(tr);
-          treeClusters.push(tr);
-        });
-      }
-    }
-
-    if (plazaScene) {
-      const plaza = prepGLB(plazaScene, 28.0, Math.PI / 2);
-      plaza.position.set(-28, 0.05, -132);
-      plaza.scale.setScalar(0.001);
-      plaza.visible = false;
-      world.add(plaza);
-      sharedPlaza = plaza;
+      instSets.push(new InstancedSet({ template: bikeTpl, proxies: laneBikes, parent: world, chunkSize: 0, cull: 2.6, tint: (p, part) => (part.mat.name === 'Body' ? p.userData.tint : null) }));
     }
 
     if (pedScene) placePedestrians(pedScene);
     buildStory({ busScene, pedScene, cycleScene, treeScene });
+    if (busScene) {
+      // the 6 corridor buses and the 2 stop buses are one instanced set (hero bus stays a real model: it carries the LED panel)
+      instSets.push(new InstancedSet({ template: prepGLB(busScene, 11.4, 0), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj)), parent: world, chunkSize: 0, cull: 8 }));
+    }
+    if (cycleScene) {
+      // every rider (green lanes, jalan-jalan stage, the what-if promenade) is one instanced set
+      const riders = cyclists.concat(jalanCyclists.map((c) => c.obj), promPeds.filter((p) => p.kind === 'ride').map((p) => p.obj));
+      instSets.push(new InstancedSet({ template: getCycleTemplate(cycleScene), proxies: riders, parent: world, chunkSize: 0, cull: 2.4, tint: (p, part) => (part.mat.name === 'Rider_Clothes' ? p.userData.tint : null) }));
+    }
+    buildTrafficLists();
+    // 2. Goal 2: the station district
+    const [stOldScene, stGrandScene, stTodScene, stInterScene] = await Promise.all([
+      loadGLB('./assets/models/kl_station_old.glb'),
+      loadGLB('./assets/models/kl_station_grand.glb'),
+      loadGLB('./assets/models/kl_tod_blocks.glb'),
+      loadGLB('./assets/models/kl_bus_interchange.glb')
+    ]);
+    if (stOldScene || stGrandScene) {
+      stationDistrict = createStationDistrict({
+        oldScene: stOldScene, grandScene: stGrandScene, todScene: stTodScene, interchangeScene: stInterScene,
+        treeScene, lrtScene, prep: prepGLB, phone: window.innerWidth <= 820, surfaces,
+        registerSet: (cfg) => instSets.push(new InstancedSet(cfg))
+      });
+      world.add(stationDistrict.group);
+    }
+
+    // 3. Goal 3: the shared-spaces site
+    const [g3BeforeScene, g3AfterScene, g3ParkScene] = await Promise.all([
+      loadGLB('./assets/models/kl_g3_before.glb'),
+      loadGLB('./assets/models/kl_g3_after.glb'),
+      loadGLB('./assets/models/kl_g3_park.glb')
+    ]);
     if (g3BeforeScene || g3AfterScene) {
       sharedSpaces = createSharedSpaces({
         beforeScene: g3BeforeScene, afterScene: g3AfterScene, parkScene: g3ParkScene,
@@ -1529,8 +1551,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       });
       world.add(sharedSpaces.group, sharedSpaces.world);
     }
-    buildTrafficLists();
-  });
+  }));
 
   // =========================================================================
   // 7. Calm Straight-Axis Camera Choreography & Press-to-Go Opening
@@ -1595,7 +1616,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       o.rotation.set(0, 0, 0);
       o.scale.setScalar(0.001);
       o.visible = false;
-      o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = !isPhone; } });
       world.add(o);
       return o;
     };
@@ -1839,6 +1860,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
   // Scheduled by _animateOuter below, which also pauses it while the canvas is off-screen.
   function animate(now) {
+    if (!window.__ff) window.__ff = performance.now();   // first-frame marker (used by the load measurements)
     const wallDt = Math.min((now - lastTime) / 1000, 0.5); // real elapsed time, for the simulator's timed steps
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     const elapsed = now * 0.001;
@@ -1970,10 +1992,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
     sidewalkMat.color.copy(uglySidewalkCol).lerp(prettySidewalkCol, prettyFactor);
     if (sidewalkGain !== 1) sidewalkMat.color.multiplyScalar(sidewalkGain);
-    colorfulTowerMats.forEach((entry) => {
-      tmpColor.copy(uglyTowerCol).lerp(entry.dayCol, prettyFactor);
-      entry.mat.color.lerp(tmpColor, 0.08);
-    });
+    backdrop.mat.color.copy(backdropUgly).lerp(tmpColor.set(0xffffff), prettyFactor);
 
     busLaneMat.opacity = Math.max(smoothstep(0.16, 0.56, morphFactor) * 0.92, laneFactor * 0.97);
     busLaneMat.color.setHex(0x0047ab).multiplyScalar(lerp(1, 0.55, laneFactor));   // deeper cobalt once the lane is walled
@@ -2100,6 +2119,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       else if (car.userData.rank < 0.55) carVis = Math.max(carVis, crossKeep);   // a queue worth stopping
       car.scale.setScalar(carVis);
       car.visible = carVis > 0.03 && car.userData.rank >= deadGround; // flyovers exist: nobody uses the regular roads
+      if (car.visible) {
+        // 0 = full model (near and in view), 1 = two-box stand-in, 2 = outside the view (instanced draws are not frustum-culled per car)
+        const cdx = car.position.x - camera.position.x, cdy = 0.8 - camera.position.y, cdz = car.position.z - camera.position.z;
+        carSphere.center.set(car.position.x, 0.8, car.position.z);
+        const inView = camFrustum.intersectsSphere(carSphere);
+        const st = !inView ? 2 : (cdx * cdx + cdy * cdy + cdz * cdz > CAR_LOD_NEAR * CAR_LOD_NEAR ? 1 : 0);
+        if (st !== car.userData.far) { car.userData.far = st; car.userData.hi.visible = st === 0; car.userData.lo.visible = st === 1; }
+      }
       if (car.visible && (trafficFlow > 0.02 || stopMode)) {
         const d = car.userData.dir;
         const want = car.userData.speed * 2.4 * Math.max(trafficFlow, stopMode ? 1 : 0) * crawl * dt * speedMult;
@@ -2118,7 +2145,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (stopMode) {
       for (let li = 0; li < 2; li++) {
         const c = lCar[li];
-        if (c && lPlate[li].parent !== c) c.add(lPlate[li]);
+        if (c && lPlate[li].parent !== c.userData.hi) { c.userData.hi.visible = true; c.userData.hi.add(lPlate[li]); }
         lBest[li] = 1e9; lCar[li] = null;
       }
       if (lPlate[1].parent) { lPlate[1].getWorldPosition(lAnchor3); lAnchor[0] = lAnchor3.x; lAnchor[1] = lAnchor3.y + 0.3; lAnchor[2] = lAnchor3.z; }
@@ -2434,6 +2461,12 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
 
     const frameMs = wallDt * 1000;
+    camera.updateMatrixWorld();
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    camProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    camFrustum.setFromProjectionMatrix(camProj);
+    for (let si = 0; si < instSets.length; si++) instSets[si].sync(camFrustum);
+    if (perfBox) { renderer.info.reset(); perfFrame(); }
     if (!(post && post.render(frameMs))) {
       if (post && renderer.toneMapping === THREE.NoToneMapping) {
         // post-processing gave up (slow machine): hand the filmic curve back to the renderer
@@ -2442,6 +2475,30 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       }
       renderer.render(scene, camera);
     }
+  }
+
+  // ?perf=1: dev-only readout (fps over 1 s, draw calls per frame incl. shadow + post passes, triangles, geometries, textures)
+  let perfFrame = null;
+  let perfBox = null;
+  if (new URLSearchParams(window.location.search).get('perf') === '1') {
+    renderer.info.autoReset = false;
+    perfBox = document.createElement('pre');
+    perfBox.id = 'perf-box';
+    perfBox.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;margin:0;padding:6px 8px;font:11px/1.35 monospace;color:#0f0;background:rgba(0,0,0,.72);pointer-events:none;border-radius:4px';
+    document.body.appendChild(perfBox);
+    let pf = 0, pt = performance.now();
+    window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
+    setInterval(() => {
+      const now = performance.now();
+      const fps = pf * 1000 / (now - pt);
+      pf = 0; pt = now;
+      const i = renderer.info;
+      perfBox.textContent = `fps ${fps.toFixed(0)}\ncalls ${i.render.calls}\ntris ${i.render.triangles}\ngeos ${i.memory.geometries}\ntex ${i.memory.textures}`;
+    }, 1000);
+    const _origRender = renderer.render.bind(renderer);
+    renderer.render = (...a) => { _origRender(...a); };
+    window.addEventListener('__frame', () => { pf++; });
+    perfFrame = () => { pf++; };
   }
 
   // ── True RAF pause when off-screen, hidden, or context lost (optimize-web-animations) ──

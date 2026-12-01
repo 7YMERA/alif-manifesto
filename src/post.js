@@ -74,7 +74,8 @@ const SanitizeShader = {
 export function createPost(renderer, scene, camera) {
   const flag = new URLSearchParams(window.location.search).get('post');
   const small = window.innerWidth <= 820;
-  if (flag === 'off' || (small && flag !== 'on')) return null;
+  const weak = (navigator.hardwareConcurrency || 8) <= 4;   // no bloom on phones or weak machines
+  if (flag === 'off' || ((small || weak) && flag !== 'on')) return null;
   if (!renderer.capabilities.isWebGL2) return null;
 
   const w = window.innerWidth, h = window.innerHeight, pr = renderer.getPixelRatio();

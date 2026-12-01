@@ -68,7 +68,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 - **Branch** `claude/eager-goldberg-x3bp1t` at `7b06055`, **merged into `main` by fast-forward on 2026-12-01** (owner said "merge"). Production now shows this work.
   - New work: keep using a feature branch; merge to `main` only when the owner says "merge".
-- **Checks:** `npm run check` (road graph, OSM clearance, camera oracle), `node --check src/*.js`, `npm run build`. All passed at `7b06055`.
+- **Checks:** `npm run check` (road graph, background-block clearance, camera oracle), `node --check src/*.js`, `npm run build`. All passed at `7b06055`.
 - **Story (scroll order, every scenario is a full-screen stage + detail card where one exists):**
   - Gate → `#opening` → `#frustration` (750 audit).
   - `#stage-widen` "Why another lane won't fix it": the five simulator scenarios played BY SCROLL (`setSimScenario`), with a "Play the congestion game" button.
@@ -119,8 +119,8 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 **Jalan Kita gotchas:**
 - Never allocate `THREE.Vector3/Color/Object3D` inside `animate()`.
-- Landmark glass needs `polygonOffset`. Merdeka 118 / TRX need crease-angle normals (`landmarkNormals.js`); never use `flatShading`.
-- The OSM city `groundKept` must stay ≥ 600.
+- KLCC is the only landmark (owner decision, 2026-12-01). The OSM city, Menara KL, Merdeka 118, Exchange 106 and the ring road are gone; the background is `src/city/backdrop.js` (checked by `npm run check`).
+- Budget: desktop finale under 250 draw calls / 600k tris, every stage under 300 calls; use `?perf=1`. Repeated models go through `InstancedSet`; new glTFs are merged by `loadGLB`.
 - Section ids are hooks for the HUD, route drawer and scene. The goal factors come from stage progress, not scroll fractions.
 - The Before/After dock threshold is measured from `#phase-4` (not a fixed 0.86).
 - Rail links spanning a stage are hidden on purpose.
