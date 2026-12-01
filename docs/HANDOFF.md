@@ -69,18 +69,15 @@ This is for a Claude project that works on two repos in parallel. Read this file
 - **Branch** `claude/eager-goldberg-x3bp1t` at `7b06055`, **merged into `main` by fast-forward on 2026-12-01** (owner said "merge"). Production now shows this work.
   - New work: keep using a feature branch; merge to `main` only when the owner says "merge".
 - **Checks:** `npm run check` (road graph, OSM clearance, camera oracle), `node --check src/*.js`, `npm run build`. All passed at `7b06055`.
-- **Story:** 5 acts.
-  - Act 1: gate → `#opening` (live "time here" clock) → `#frustration` (750 audit).
-  - Act 2: simulator.
-  - Act 3: Fix 1 highways, then a full-screen **goal stage** + detail card for each of:
-    - Goal 1 (`#goal-1` + `#phase-1`)
-    - Goal 2 (`#goal-2` + `#phase-2`)
-    - the crossing (`#goal-3` + `#phase-3`)
-    - Goal 3 (`#goal-shared` + `#shared-spaces`)
-  - Act 4: `#phase-4`, "7:40 a.m., Section 13, 2036" plus the charter.
-  - Act 5: "Who's making this promise", then the pledge.
+- **Story (scroll order, every scenario is a full-screen stage + detail card where one exists):**
+  - Gate → `#opening` → `#frustration` (750 audit).
+  - `#stage-widen` "Why another lane won't fix it": the five simulator scenarios played BY SCROLL (`setSimScenario`), with a "Play the congestion game" button.
+  - `#stage-highways` (greens the highway) + `#highways-reimagined` card, then `#stage-skyline` (what-if: flyovers ghost away, a lively street grows; never a demolition).
+  - `#goal-1` + `#phase-1` (lane), `#stage-stops` (pole and a puddle to shelter + live board), `#goal-2` + `#phase-2` (station), `#stage-bridges` (footbridge makeover), `#goal-3` + `#phase-3` (crossing, L-plate car), `#stage-jalan` (evening, bikes and buses), `#goal-shared` + `#shared-spaces`.
+  - `#phase-4` (7:40 a.m. 2036 + charter + promise + pledge) → `#city-showcase`.
+- **The congestion game is its own page:** `play.html` + `src/play.js` (`createManifestoScene({ mode: 'play' })`, the simulator HUD, no scroll story). `index.html` no longer imports `simulator.js`. Linked from the top bar, the widen stage and the route drawer. Vite multi-page input in `vite.config.js`.
 - **Goal stages** (`src/app.js` → `ManifestoScene.setGoalProgress(key, t)`):
-  - Keys `lane` / `station` / `crossing` / `shared` drive `laneFactor` / `stationFactor` / `crossFactor` / `sharedFactor`.
+  - Keys `lane` / `station` / `crossing` / `shared` / `highways` / `stops` / `bridges` / `jalan` / `skyline` / `widen` drive `laneFactor` / `stationFactor` / `crossFactor` / `sharedFactor` / `greenFactor` / `stopsFactor` / `bridgeFactor` / `jalanFactor` (+ `eveningFactor`) / `neverBuiltFactor` / the simulator override.
   - Each stage has its own camera pose, pins (`ManifestoScene.project`), and a "Hold to see 2026" button (`setGoalHold`).
   - Precedence: Before/After ratio override, then the intro lock, then hold.
 - **3D modules:**

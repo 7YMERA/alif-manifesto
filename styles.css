@@ -2021,3 +2021,87 @@ mark.hl.hl--green.is-lit {
 }
 /* a rail link that would span a stage is hidden; the cards stay linked by the route drawer */
 .rail-link:has(+ .goal-stage) { display: none; }
+
+/* ── The congestion game page (play.html): the sim HUD fills the viewport ─────────── */
+body.play-page { overflow: hidden; }
+body.play-page main { pointer-events: none; }
+body.play-page .jam-sim { position: fixed; inset: 0; height: 100vh; height: 100svh; }
+body.play-page .jam-sim__sticky { position: relative; top: 0; }
+.play-intro { margin: 2px 0 0; font-size: 0.9rem; font-weight: 700; color: var(--blue); }
+.top-link--play { background: var(--blue); color: #fff !important; border-radius: 999px; padding: 6px 14px 6px 10px; }
+.top-link--play svg { width: 18px; height: 18px; }
+@media (max-width: 720px) { .top-link--play span { display: none; } .top-link--play { padding: 6px 9px; } }
+
+/* ── Story stages: shorter scenes, the widening walkthrough, route drawer play link ─────────── */
+.goal-stage--short { height: 170vh; }
+@media (max-width: 720px) { .goal-stage--short { height: 160vh; } }
+.goal-stage__caption {
+  margin: 12px 0 0;
+  max-width: 44ch;
+  min-height: 3.9em;
+  font-size: clamp(0.92rem, 1.2vw, 1.08rem);
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+}
+.goal-stage__caption mark.hl { font-size: 1em; }
+.widen-steps { display: flex; gap: 8px; margin: 10px 0 0; }
+.widen-steps i { width: 34px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.35); transition: background 0.3s ease; }
+.widen-steps i.is-on { background: #fff; }
+.widen-steps i.is-bad { background: var(--red); }
+.widen-steps i.is-good { background: #37d6a0; }
+.widen-play {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 26px rgba(0, 71, 171, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease, background 0.2s ease;
+}
+.goal-stage.is-active .widen-play { opacity: 1; pointer-events: auto; }
+.widen-play:hover { background: var(--blue-bright); color: #fff; }
+.route-drawer__play {
+  display: block;
+  margin: 8px 12px 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.86rem;
+  text-align: center;
+  text-decoration: none;
+}
+.route-drawer__play:hover { background: var(--blue-bright); color: #fff; }
+@media (max-width: 720px) {
+  .goal-stage__caption { min-height: 0; max-width: 34ch; font-size: 0.86rem; }
+  .widen-play { min-height: 44px; margin-top: 8px; padding: 0 16px; font-size: 0.9rem; }
+}
+#stage-widen .goal-stage__year { display: none; }
+
+@media (max-width: 560px) { .top-link:not(.top-link--play) span { display: none; } .top-link:not(.top-link--play) { padding: 6px 7px; } }
+
+/* play page on phones: the top of the screen stays 3D, the game panels scroll beneath it */
+@media (max-width: 980px) {
+  body.play-page .jam-sim { pointer-events: auto; }
+  body.play-page .jam-sim__sticky {
+    height: 100svh;
+    overflow-y: auto;
+    padding-top: 40svh;
+    align-content: start;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.play-page .sim-title { position: fixed; top: 70px; left: 12px; right: 12px; z-index: 3; max-width: none; padding: 8px 12px; }
+  body.play-page .sim-title .eyebrow, body.play-page .play-intro { display: none; }
+  body.play-page .jam-sim__title { font-size: 1.05rem; }
+  body.play-page .sim-corner { display: none; }
+}

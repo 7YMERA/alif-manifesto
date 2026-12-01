@@ -59,6 +59,10 @@
       </a>
 
       <nav class="topbar-nav" aria-label="Projects">
+        <a class="top-link top-link--play" href="./play.html" aria-label="Play the congestion game">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <span>Play</span>
+        </a>
         <a class="top-link" href="https://kakilima-iota.vercel.app" target="_blank" rel="noopener">
           <img class="nav-logo" src="./assets/icons/kakilima-logo.svg" alt="" width="20" height="20">
           <span>KakiLima</span>
@@ -122,9 +126,9 @@
           </button>
         </li>
         <li>
-          <button type="button" class="route-stop" data-target="#jam-simulator" data-line="red">
+          <button type="button" class="route-stop" data-target="#stage-widen" data-line="red">
             <span class="route-stop__dot" aria-hidden="true"></span>
-            <span class="route-stop__code">Sim</span>
+            <span class="route-stop__code">Act 2</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Why widening fails</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
@@ -140,11 +144,29 @@
           </button>
         </li>
         <li>
+          <button type="button" class="route-stop" data-target="#stage-skyline" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">What if</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">What if: no flyovers</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
           <button type="button" class="route-stop" data-target="#phase-1" data-line="blue">
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">★ Fix 2</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Bus + motorbike lane</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="route-stop" data-target="#stage-stops" data-line="blue">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">Stops</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Bus stops</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -158,11 +180,29 @@
           </button>
         </li>
         <li>
+          <button type="button" class="route-stop" data-target="#stage-bridges" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">Bridges</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Footbridges</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
           <button type="button" class="route-stop" data-target="#phase-3" data-line="green">
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">Fix 4</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Safe, not lucky</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="route-stop" data-target="#stage-jalan" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">Jalan</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Jalan-jalan</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -194,6 +234,7 @@
           </button>
         </li>
       </ol>
+      <a class="route-drawer__play" href="./play.html">&#9654; Play the congestion game</a>
     </nav>
 
     <button
@@ -286,74 +327,40 @@
     </article>
 
 
-    <!-- INDUCED DEMAND TEST: the 3D city behind the page is the simulator's stage, with a HUD around it -->
-    <section class="jam-sim" id="jam-simulator" aria-labelledby="sim-title">
-      <div class="jam-sim__sticky">
-        <i class="sim-corner tl" aria-hidden="true"></i><i class="sim-corner tr" aria-hidden="true"></i><i class="sim-corner bl" aria-hidden="true"></i><i class="sim-corner br" aria-hidden="true"></i>
-        <div class="sim-tags" id="sim-tags" aria-hidden="true"></div>
-
-        <header class="sim-title">
-          <span class="eyebrow eyebrow--red">Act 2 &middot; Try it yourself</span>
-          <h2 class="jam-sim__title" id="sim-title">Why <mark class="hl hl--red">another lane</mark> won't fix it</h2>
-          <p class="jam-sim__sub"><strong>People do not cause congestion. Cars do.</strong> Every new lane fills with new cars, usually within a few years. Researchers have measured it: driving grows roughly in step with new road space (Duranton &amp; Turner, 2011). Pick a step or press play.</p>
-        </header>
-
-        <aside class="sim-steps sim-panel" aria-label="Simulator steps">
-          <p class="sim-hdr"><span>The test</span><b id="sim-stepnum">Step 1 / 5</b></p>
-          <div class="sim-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="jam-sim__controls" role="group" aria-label="Choose a step">
-            <button type="button" class="sim-btn" id="sim-btn-base" data-scenario="base">
-              <span class="sim-btn__num" aria-hidden="true">01</span>
-              <span class="sim-btn__text"><span class="sim-btn__label">Today&#x2019;s jam</span><span class="sim-btn__sub">What we have now</span></span>
-              <span class="sim-btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="17" r="1.4"/></svg></span>
-            </button>
-            <button type="button" class="sim-btn sim-btn--bad" id="sim-btn-widen" data-scenario="widen">
-              <span class="sim-btn__num" aria-hidden="true">02</span>
-              <span class="sim-btn__text"><span class="sim-btn__label">Widen the road</span><span class="sim-btn__sub">Demolish shops, add lanes</span></span>
-              <span class="sim-btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></span>
-            </button>
-            <button type="button" class="sim-btn sim-btn--bad" id="sim-btn-bypass2" data-scenario="bypass2">
-              <span class="sim-btn__num" aria-hidden="true">03</span>
-              <span class="sim-btn__text"><span class="sim-btn__label">Add Bypass 2</span><span class="sim-btn__sub">Flyovers over the shops</span></span>
-              <span class="sim-btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18M3 17h18M7 9v8M12 9v8M17 9v8"/></svg></span>
-            </button>
-            <button type="button" class="sim-btn sim-btn--bad" id="sim-btn-bypass3" data-scenario="bypass3">
-              <span class="sim-btn__num" aria-hidden="true">04</span>
-              <span class="sim-btn__text"><span class="sim-btn__label">Add Bypass 3</span><span class="sim-btn__sub">Even more flyovers</span></span>
-              <span class="sim-btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M7 6v12M12 6v12M17 6v12"/></svg></span>
-            </button>
-            <button type="button" class="sim-btn sim-btn--good" id="sim-btn-rail" data-scenario="rail">
-              <span class="sim-btn__num" aria-hidden="true">05</span>
-              <span class="sim-btn__text"><span class="sim-btn__label">Build mass rail</span><span class="sim-btn__sub">Instead of bypasses</span></span>
-              <span class="sim-btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><circle cx="9" cy="14" r="0.9"/><circle cx="15" cy="14" r="0.9"/></svg></span>
-            </button>
-          </div>
-          <button type="button" class="sim-play" id="sim-play" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span>Play the story</span>
-          </button>
-        </aside>
-
-        <aside class="sim-readout sim-panel" aria-label="Live readout">
-          <p class="sim-hdr"><span>Live readout</span><b>vs today</b></p>
-          <ul class="jam-sim__legend" id="sim-legend" aria-label="Road status in the 3D view"></ul>
-          <div class="jam-sim__outcomes" role="group" aria-label="Outcome metrics">
-              <div class="sim-metric"><span class="sim-metric__label">People moved / hr</span><span class="sim-metric__value" id="sim-m-pph">1,800</span><div class="sim-metric__track"><div class="sim-metric__fill" id="sim-b-pph"></div></div><span class="sim-metric__delta" id="sim-d-pph"></span></div>
-              <div class="sim-metric"><span class="sim-metric__label">Journey time</span><span class="sim-metric__value" id="sim-m-journey">40 min</span><div class="sim-metric__track"><div class="sim-metric__fill" id="sim-b-journey"></div></div><span class="sim-metric__delta" id="sim-d-journey"></span></div>
-              <div class="sim-metric"><span class="sim-metric__label">Noise level</span><span class="sim-metric__value" id="sim-m-noise">82 dB</span><div class="sim-metric__track"><div class="sim-metric__fill" id="sim-b-noise"></div></div><span class="sim-metric__delta" id="sim-d-noise"></span></div>
-              <div class="sim-metric"><span class="sim-metric__label">Shops open</span><span class="sim-metric__value" id="sim-m-shops">70%</span><div class="sim-metric__track"><div class="sim-metric__fill" id="sim-b-shops"></div></div><span class="sim-metric__delta" id="sim-d-shops"></span></div>
-          </div>
-        </aside>
-
-        <section class="sim-caption sim-panel" aria-label="What you are seeing">
-          <p class="sim-caption__step"><b id="sim-step-label">Step 1 / 5</b><span class="jam-sim__year" id="sim-year" role="status">Today &middot; status quo</span></p>
-          <p class="jam-sim__insight" id="sim-insight" aria-live="polite"></p>
-          <p class="jam-sim__note">Illustrative model, not measured data. The only measured figure here is the RapidKL 750 audit: 18 km in 40 minutes.</p>
-        </section>
-      </div>
-    </section>
-
     <article class="blog-column blog-column--after">
+
+      <!-- STAGE: widen -->
+      <section class="goal-stage goal-stage--short" id="stage-widen" aria-labelledby="sw-title" data-goal="widen">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--red">Act 2 · Why widening fails</span>
+            <h2 id="sw-title" class="goal-stage__title">Why <mark class="hl hl--red">another lane</mark> won't fix it</h2>
+            <p class="goal-stage__sub">People do not cause congestion. Cars do. Keep scrolling.</p>
+            <p class="goal-stage__caption" id="widen-caption" aria-live="polite"></p>
+            <div class="widen-steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <a class="widen-play" href="./play.html">Play the congestion game &rarr;</a>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
+      <!-- STAGE: highways -->
+      <section class="goal-stage goal-stage--short" id="stage-highways" aria-labelledby="sh-title" data-goal="highways">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">Fix 1 · Highways</span>
+            <h2 id="sh-title" class="goal-stage__title">Keep the highways. Make them <mark class="hl hl--green">beautiful</mark>.</h2>
+            <p class="goal-stage__sub">Not one new mega-highway. The concrete we have, wrapped in green.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="highways" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
 
       <!-- FIX 1 · KEEP & GREEN HIGHWAYS -->
       <section class="blog-section blog-section--right animate-on-scroll" data-spotlight id="highways-reimagined" aria-labelledby="highways-title">
@@ -366,6 +373,22 @@
           What's built stays busy, with cars and trucks on top. No new urban mega-highways. The grey concrete gets
           wrapped in tropical vines, trees and flowers that cool the street and soften the noise.
         </p>
+      </section>
+
+      <!-- STAGE: skyline (a what-if, never a demolition) -->
+      <section class="goal-stage goal-stage--short" id="stage-skyline" aria-labelledby="sk-title" data-goal="skyline">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">What if</span>
+            <h2 id="sk-title" class="goal-stage__title">Built highways stay. But imagine the skyline <mark class="hl hl--green">without them</mark>.</h2>
+            <p class="goal-stage__sub">We won't tear them down. This is why we should stop building new ones.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="skyline" data-label-off="Hold to see the flyovers" data-label-on="Showing the flyovers · release for the what-if" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see the flyovers</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
       </section>
 
       <!-- GOAL STAGE 1: full-screen 3D, no card -->
@@ -420,6 +443,22 @@
 
       <div class="rail-link" data-from="blue" aria-hidden="true"></div>
 
+      <!-- STAGE: stops -->
+      <section class="goal-stage goal-stage--short" id="stage-stops" aria-labelledby="ss-title" data-goal="stops">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow ">Better bus stops</span>
+            <h2 id="ss-title" class="goal-stage__title">Bus stops you'd actually <mark class="hl">wait at</mark>.</h2>
+            <p class="goal-stage__sub">Today it's a pole and a puddle.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="stops" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
       <!-- GOAL STAGE 2: full-screen 3D, no card -->
       <section class="goal-stage goal-stage--signature" id="goal-2" aria-labelledby="g2-title" data-goal="station">
         <div class="goal-stage__sticky">
@@ -471,6 +510,22 @@
       </section>
 
       <div class="rail-link" data-from="red" aria-hidden="true"></div>
+
+      <!-- STAGE: bridges -->
+      <section class="goal-stage goal-stage--short" id="stage-bridges" aria-labelledby="sb-title" data-goal="bridges">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">Footbridges</span>
+            <h2 id="sb-title" class="goal-stage__title">Footbridges you'd actually <mark class="hl hl--green">use</mark>.</h2>
+            <p class="goal-stage__sub">Not a tower of stairs you climb with your shopping.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="bridges" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
 
       <!-- GOAL STAGE 3: full-screen 3D, no card -->
       <section class="goal-stage" id="goal-3" aria-labelledby="g3-title" data-goal="crossing">
@@ -528,6 +583,22 @@
       </section>
 
       <div class="rail-link" data-from="green" aria-hidden="true"></div>
+
+      <!-- STAGE: jalan -->
+      <section class="goal-stage goal-stage--short" id="stage-jalan" aria-labelledby="sj-title" data-goal="jalan">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">Jalan-jalan</span>
+            <h2 id="sj-title" class="goal-stage__title"><mark class="hl hl--green">Jalan-jalan</mark> without a car.</h2>
+            <p class="goal-stage__sub">Students head out with friends, no parent's car needed.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="jalan" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
 
       <!-- GOAL STAGE 4: signature goal 3, empty car parks to places for people -->
       <section class="goal-stage goal-stage--signature" id="goal-shared" aria-labelledby="g4-title" data-goal="shared">

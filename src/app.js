@@ -3,6 +3,7 @@ import 'lenis/dist/lenis.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ManifestoAudio } from './audio.js';
+import { WIDEN_STEPS } from './scenarioCopy.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -194,14 +195,19 @@ export function initApp(ManifestoScene) {
   const HUD_CHAPTERS = [
     { id: 'opening',             year: '2026', stage: 'Shah Alam gridlock',   line: 'red' },
     { id: 'frustration',         year: '2026', stage: 'RapidKL 750 · 40 min', line: 'red' },
-    { id: 'jam-simulator',       year: '2026', stage: 'Why widening fails',   line: 'red' },
+    { id: 'stage-widen',         year: '2026', stage: 'Why widening fails',   line: 'red' },
+    { id: 'stage-highways',      year: '2027', stage: 'Fix 1 · Green highways', line: 'green', stop: 'highways-reimagined' },
     { id: 'highways-reimagined', year: '2027', stage: 'Fix 1 · Highways',     line: 'green' },
+    { id: 'stage-skyline',       year: '2027', stage: 'What if: no flyovers', line: 'green' },
     { id: 'goal-1',              year: '2027', stage: '★ Goal 1 · Bus + motorbike lane', line: 'blue', stop: 'phase-1' },
     { id: 'phase-1',             year: '2027', stage: '★ Bus + motorbike lane', line: 'blue' },
+    { id: 'stage-stops',         year: '2028', stage: 'Bus stops you’d wait at', line: 'blue', stop: 'stage-stops' },
     { id: 'goal-2',              year: '2029', stage: '★ Goal 2 · Station cities', line: 'red', stop: 'phase-2' },
     { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
+    { id: 'stage-bridges',       year: '2030', stage: 'Footbridges you’d use', line: 'green', stop: 'stage-bridges' },
     { id: 'goal-3',              year: '2031', stage: 'Safe, not lucky',      line: 'green', stop: 'phase-3' },
     { id: 'phase-3',             year: '2031', stage: 'Fix 4 · Safe, not lucky', line: 'green' },
+    { id: 'stage-jalan',         year: '2032', stage: 'Jalan-jalan without a car', line: 'green', stop: 'stage-jalan' },
     { id: 'goal-shared',         year: '2033', stage: '★ Goal 3 · Shared spaces', line: 'green', stop: 'shared-spaces' },
     { id: 'shared-spaces',       year: '2033', stage: '★ Shared spaces',      line: 'green' },
     { id: 'phase-4',             year: '2036', stage: '2036 · One morning',   line: 'blue' },
@@ -412,6 +418,32 @@ export function initApp(ManifestoScene) {
 
   // ── Goal stages: full-screen 3D moments with pins and "Hold to see 2026" ─────────────────────────
   const GOAL_PINS = {
+    skyline: [
+      { label: 'Sky & sunlight back', at: [-16.5, 9, -80], tone: 'ok' },
+      { label: 'Shops facing a living street', at: [-25.5, 3.5, -62], tone: 'ok' },
+      { label: 'Room for trees, stalls & people', at: [-16.5, 1.2, -50], tone: 'ok' }
+    ],
+    highways: [
+      { label: 'Still busy: cars & trucks on top', at: [-16.5, 9.2, -60], tone: 'rail' },
+      { label: 'Vines & flowers on every pier', at: [-16.5, 3.4, -70], tone: 'ok' },
+      { label: 'No new mega-highways', at: [-30, 1.5, -48], tone: 'bad' }
+    ],
+    stops: [
+      { label: 'Shade & seats', at: [10.4, 3.2, -36], tone: 'ok' },
+      { label: 'Live arrival times', at: [11.6, 2.5, -31.5], tone: 'rail' },
+      { label: 'Safe crossing to the other side', at: [4, 0.3, -12], tone: 'ok' },
+      { label: 'Was: a pole and a puddle', at: [9.6, 0.3, -40], tone: 'bad' }
+    ],
+    bridges: [
+      { label: 'Low, with a lift', at: [13.7, 6, -46], tone: 'ok' },
+      { label: 'Joined to the kaki lima', at: [11.4, 0.6, -50], tone: 'ok' },
+      { label: 'Clean & maintained', at: [0, 6.6, -46], tone: 'rail' }
+    ],
+    jalan: [
+      { label: 'Buses every evening & weekend', at: [-10.4, 3.2, -76], tone: 'rail' },
+      { label: 'Protected bike lanes to class & the mall', at: [-7.1, 0.5, -64], tone: 'ok' },
+      { label: 'No lift from a parent needed', at: [-11.4, 1.8, -73], tone: 'ok' }
+    ],
     lane: [
       { label: 'Bus + motorbike lane, walled off', at: [2.4, 0.5, -60], tone: 'rail' },
       { label: 'Cars stay in their lanes', at: [5.4, 1, -45], tone: 'off' },
@@ -435,6 +467,7 @@ export function initApp(ManifestoScene) {
     crossing: [
       { label: 'Raised zebra at street level', at: [0, 0.3, -70], tone: 'ok' },
       { label: 'Cars wait. Every time.', at: [5.4, 1.3, -80.4], tone: 'bad' },
+      { label: 'Taught in driving school: pedestrians first', at: [5.4, 1.4, -77], anchor: 'lplate', tone: 'ok' },
       { label: 'Long green for seniors & kids', at: [-9.7, 2.6, -66], tone: 'ok' }
     ]
   };
@@ -448,7 +481,7 @@ export function initApp(ManifestoScene) {
       d.innerHTML = `<i class="sim-tag__line"></i><div class="sim-tag__box"><b></b></div>`;
       d.querySelector('b').textContent = pn.label;
       if (pinsEl) pinsEl.appendChild(d);
-      return { el: d, at: pn.at, shown: false, flip: false, bw: 160, bh: 34 };
+      return { el: d, at: pn.at, anchor: pn.anchor || null, shown: false, flip: false, bw: 160, bh: 34 };
     });
     return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins, headEls: Array.from(el.querySelectorAll('.signature-badge, .eyebrow, .goal-stage__title, .goal-stage__sub')), hx0: 0, hy0: 0, hx1: 0, hy1: 0 };
   });
@@ -489,6 +522,23 @@ export function initApp(ManifestoScene) {
   window.addEventListener('pageshow', measureStages);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureStages);
 
+  // #stage-widen plays the five "why widening fails" scenarios by scroll, through the scene's simulator override
+  const widenEl = document.getElementById('widen-caption');
+  const widenDots = Array.from(document.querySelectorAll('.widen-steps i'));
+  let widenStep = -1;
+  function setWidenStep(i) {
+    if (i === widenStep) return;
+    widenStep = i;
+    if (ManifestoScene && ManifestoScene.setSimScenario) ManifestoScene.setSimScenario(i < 0 ? null : WIDEN_STEPS[i].key);
+    if (i >= 0 && widenEl) widenEl.innerHTML = WIDEN_STEPS[i].text;
+    widenDots.forEach((d, k) => {
+      d.className = k <= i ? ('is-' + (WIDEN_STEPS[k].tone === 'on' ? 'on' : WIDEN_STEPS[k].tone)) : '';
+    });
+  }
+  function widenIndex(t) {
+    return t < 0.18 ? 0 : t < 0.36 ? 1 : t < 0.56 ? 2 : t < 0.76 ? 3 : 4;
+  }
+
   function updateGoalStages(scrollTop, gated) {
     const vh = window.innerHeight;
     for (let i = 0; i < goalStages.length; i++) {
@@ -503,6 +553,10 @@ export function initApp(ManifestoScene) {
         g.el.classList.toggle('is-active', active);
       }
       if (ManifestoScene && ManifestoScene.setGoalProgress) ManifestoScene.setGoalProgress(g.key, t);
+      if (g.key === 'widen') {
+        const on = !gated && scrollTop > g.top - vh * 0.3 && scrollTop < g.top + g.h - vh * 0.5;
+        setWidenStep(on ? widenIndex(t) : -1);
+      }
     }
     if (!pinRaf && goalStages.some((g) => g.active)) pinRaf = requestAnimationFrame(pinLoop);
   }
@@ -536,7 +590,8 @@ export function initApp(ManifestoScene) {
         const p = g.pins[j];
         let show = false;
         if (live && nShown < max && ManifestoScene && ManifestoScene.project) {
-          const q = ManifestoScene.project(p.at[0], p.at[1], p.at[2]);
+          const at = p.anchor && ManifestoScene.getAnchor ? (ManifestoScene.getAnchor(p.anchor) || p.at) : p.at;
+          const q = ManifestoScene.project(at[0], at[1], at[2]);
           show = q.ok && q.x > 28 && q.x < w - 28 && q.y > 104 && q.y < h - (phone ? 210 : 150);
           if (show) {
             // keep each label (and its anchor) off the title block: flip it to the other side of the anchor, else hide it
@@ -575,7 +630,7 @@ export function initApp(ManifestoScene) {
       g.held = on;
       btn.setAttribute('aria-pressed', String(on));
       g.el.classList.toggle('is-held', on);
-      if (label) label.textContent = on ? 'Showing 2026 \u00b7 release for 2036' : 'Hold to see 2026';
+      if (label) label.textContent = on ? (btn.dataset.labelOn || 'Showing 2026 \u00b7 release for 2036') : (btn.dataset.labelOff || 'Hold to see 2026');
       if (ManifestoScene && ManifestoScene.setGoalHold) ManifestoScene.setGoalHold(g.key, on);
     };
     btn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} set(true); });

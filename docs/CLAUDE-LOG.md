@@ -2,6 +2,14 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Every scenario is a scroll scene; the congestion game moves to /play
+
+- New stages (`.goal-stage--short`, 170vh / 160vh phone): `#stage-widen` (the five sim scenarios by scroll; captions in `src/scenarioCopy.js`), `#stage-highways` (drives `greenFactor`), `#stage-skyline` (`neverBuiltFactor`: spaghetti on, then the highway and flyovers ghost to ~8% and hide, a promenade with trees, stalls, benches, walkers and cyclists grows where the deck stood; hold = "see the flyovers"; returns to normal after the stage), `#stage-stops` (`stopsFactor`: pole + puddle -> `kl_bus_shelter` + amber arrival board, a bus pulls in), `#stage-bridges` (`bridgeFactor`: tall grimy 1.12x -> clean 0.88x, a shopper climbs the stairs, then strollers on the deck), `#stage-jalan` (`jalanFactor` + `eveningFactor`: golden-hour sky/light/shop glow that ramps back to day, 12 more cyclists, students boarding a bus).
+- Crossing: the car waiting at each stop line wears an L-plate (front + rear); pin "Taught in driving school" follows it (`ManifestoScene.getAnchor('lplate')`).
+- Play page: `play.html` + `src/play.js`; scene `mode: 'play'` (intro skipped, sim camera always on). `#jam-simulator` removed from `index.html`; top-bar "Play" link and a route-drawer footer link.
+- Polish: shophouse plaster + roof-tile textures and grand-station wood + stone (ambientCG CC0, 0.7 MB more, colour-only on phones, stained tint in 2026), finale camera tilted up so the sky shows (`camera/path.js`, oracle still 0 backward steps).
+- Page height 30.5 screens at 1440x900. Known: stage cameras were tuned from reduced-motion screenshots; skyline start frame is dominated by ribbon piers.
+
 ## 2026-12-01 · Real 2036 sky + CC0 surface textures
 
 - Sky: `assets/city/sky_2036.jpg` (Poly Haven kloofendal_48d_partly_cloudy_puresky, CC0, 2048x1024, 145 KB; credits in `assets/city/SKY_CREDITS.md`). The existing sky dome shader mixes it in by `uPhoto` (smoothstep(0.15, 0.60, prettyFactor)); the horizon blends into the fog colour. 2036 fog/hemi/sun colours moved to clear blue-white, fog density 0.0011. The breeze motes were removed. 2026 smog is unchanged. Loads lazily (flat gradient until it arrives).

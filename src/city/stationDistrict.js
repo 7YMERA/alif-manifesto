@@ -77,6 +77,18 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   if (grandScene) {
     grandSt = prep(grandScene, 0, 0);
     grandSt.position.set(STATION_AT.x, 0, STATION_AT.z);
+    if (surfaces) {   // real wood and stone from ambientCG (CC0), colour-only on phones
+      const seenM = new Set();
+      grandSt.traverse((o) => {
+        if (!o.isMesh) return;
+        [].concat(o.material).forEach((m) => {
+          if (!m || seenM.has(m)) return;
+          seenM.add(m);
+          if (m.name === 'Timber') surfaces.use('wood', m, 2.6, (mm) => { mm.color.setHex(0xe8d4b6); });
+          else if (m.name === 'Podium_Sandstone') surfaces.use('stone', m, 3.0, (mm) => { mm.color.setHex(0xf3e5c8); });
+        });
+      });
+    }
     grandSt.scale.y = 0.001;
     grandSt.visible = false;
     group.add(grandSt);

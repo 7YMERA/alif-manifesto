@@ -14,7 +14,8 @@ import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.
 import { createSharedSpaces } from './city/sharedSpaces.js';
 import { createSurfaces } from './city/surfaces.js';
 
-export function createManifestoScene() {
+export function createManifestoScene({ mode = 'story' } = {}) {
+  const playMode = mode === 'play';
   const canvas = document.getElementById('scene-canvas');
   if (!canvas) {
     return {
@@ -23,6 +24,7 @@ export function createManifestoScene() {
       setGoalProgress: () => {},
       setGoalHold: () => {},
       getGoalFactor: () => 0,
+      getAnchor: () => null,
       triggerBusDeparture: () => {}
     };
   }
@@ -133,7 +135,8 @@ export function createManifestoScene() {
     uSky: { value: new THREE.DataTexture(new Uint8Array([200, 220, 245, 255]), 1, 1, THREE.RGBAFormat) },
     uPhoto: { value: 0.0 },     // 0 = today's smog gradient, 1 = the 2036 photo sky
     uYaw: { value: 0.0556 },    // turns the photo so its sun sits where the scene's sun is
-    uGain: { value: 1.12 }
+    uGain: { value: 1.12 },
+    uEve: { value: 0.0 }
   };
   skyUniforms.uSky.value.needsUpdate = true;
   // 2036 sky: Poly Haven kloofendal_48d_partly_cloudy_puresky (CC0), see assets/city/SKY_CREDITS.md. Loaded lazily.
@@ -156,7 +159,7 @@ export function createManifestoScene() {
       'varying vec3 vWorldPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
     fragmentShader:
       'uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform float uSunGlow; varying vec3 vWorldPos;' +
-      'uniform sampler2D uSky; uniform float uPhoto; uniform float uYaw; uniform float uGain;' +
+      'uniform sampler2D uSky; uniform float uPhoto; uniform float uYaw; uniform float uGain; uniform float uEve;' +
       'void main() {' +
       '  vec3 dir = normalize(vWorldPos);' +
       '  float h = dir.y;' +
@@ -164,6 +167,7 @@ export function createManifestoScene() {
       '  col = mix(col, uTop, smoothstep(0.20, 0.76, max(h, 0.0)));' +
       '  vec2 suv = vec2(atan(dir.x, -dir.z) / 6.2831853 + 0.5 + uYaw, 0.5 + asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265);' +
       '  vec3 photo = texture2D(uSky, suv).rgb * uGain;' +
+      '  photo = mix(photo, photo * vec3(1.0, 0.70, 0.52) + vec3(0.22, 0.08, 0.0), uEve);' +
       '  photo = mix(uHorizon, photo, smoothstep(-0.03, 0.10, dir.y));' +   // the horizon melts into the fog colour
       '  float sunDot = max(dot(dir, uSunDir), 0.0);' +
       '  float halo = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 96.0) * 0.85;' +
@@ -352,7 +356,8 @@ export function createManifestoScene() {
   hwyDeck.receiveShadow = true;
   highwayGroup.add(hwyDeck);
 
-  const hwyAsphalt = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.12, 316), asphaltMat);
+  const hwyAsphaltMat = asphaltMat.clone();
+  const hwyAsphalt = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.12, 316), hwyAsphaltMat);
   hwyAsphalt.position.set(-16.5, 7.75, -84);
   hwyAsphalt.receiveShadow = true;
   highwayGroup.add(hwyAsphalt);
@@ -377,6 +382,7 @@ export function createManifestoScene() {
   rampConcrete.side = THREE.DoubleSide;
   const rampAsphalt = asphaltMat.clone();
   rampAsphalt.side = THREE.DoubleSide;
+  const ghostMats = [concreteMat, rampConcrete, rampAsphalt, hwyAsphaltMat];   // dissolved in the 'what if no flyovers' stage
   highwayGroup.add(buildHighwayRamps(rampConcrete, rampAsphalt));
   world.add(highwayGroup);
 
@@ -400,6 +406,7 @@ export function createManifestoScene() {
   const jamBodyGeo = new THREE.BoxGeometry(1.7, 0.7, 4.1);
   const jamCabinGeo = new THREE.BoxGeometry(1.45, 0.55, 2.0);
   const jamTailGeo = new THREE.BoxGeometry(1.45, 0.16, 0.08);
+  ghostMats.push(jamBodyMat, jamCabinMat, jamTailMat);
   const jamTmp = new THREE.Object3D();
   const jamCol = new THREE.Color();
 
@@ -509,6 +516,7 @@ export function createManifestoScene() {
   const RIBBON_CAR_STEP = 5.4;
   const PIER_STEP = 15;
   const ribbonMat = concreteMat.clone();
+  ghostMats.push(ribbonMat);
   surfaces.use('concrete', ribbonMat, 4.0, concreteDone);
   // own material so the bypass decks can be tinted without touching the highway
   const ribbonUp = new THREE.Vector3(0, 1, 0);
@@ -868,14 +876,212 @@ export function createManifestoScene() {
   const busShelters = [];
   const treeClusters = [];
   const viaductModules = [];
+  const viaductGhost = [];
   const coveredWalkways = [];
   const jejantasBridges = [];
   const jejantasMats = [];
-  const JEJANTAS_GRIME = new THREE.Color(0x7d7a72);
+  const JEJANTAS_GRIME = new THREE.Color(0x4f4b44);
   const JEJANTAS_CLEAN = new THREE.Color(0xe8e4da);
   let jejantasApplied = -1;
   const flowerPlanters = [];
   let sharedPlaza = null;
+
+  // ── Story scenes: bus stops, footbridge walkers, jalan-jalan, L-plates ─────────────────────────────────
+  const STOP_SPOTS = [[-10.4, 18], [10.4, -36], [-10.4, -76], [10.4, -124], [-10.4, -162]];
+  const stopPoles = [];       // { grp } the 2026 "pole and a puddle"
+  const arrivalBoards = [];   // live arrival board beside each shelter, grows with it
+  const stopBuses = [];       // { obj, x, dir, zStop, ped } buses that pull in and wait
+  const storyPeds = [];       // { obj, kind, ... } waiting, boarding and footbridge walkers
+  const jalanCyclists = [];   // 12 more riders for the jalan-jalan stage
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x8b9096, roughness: 0.7, metalness: 0.4 });
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xc9cfd4, roughness: 0.85 });
+  const puddleMat = new THREE.MeshStandardMaterial({
+    color: 0x0f1318, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.94,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const poleGeo = new THREE.CylinderGeometry(0.07, 0.08, 2.5, 8);
+  poleGeo.translate(0, 1.25, 0);
+  const plateGeo = new THREE.BoxGeometry(0.05, 0.6, 0.8);
+  const puddleGeo = new THREE.CircleGeometry(1, 28);
+  puddleGeo.rotateX(-Math.PI / 2);
+  const boardTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#120a02'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#ffb21a'; g.textBaseline = 'middle';
+    g.font = '800 70px "JetBrains Mono", monospace'; g.textAlign = 'left';
+    g.fillText('750', 14, 52);
+    g.font = '800 46px "JetBrains Mono", monospace';
+    g.fillText('2 MIN', 120, 52);
+    g.font = '600 24px "JetBrains Mono", monospace';
+    g.fillText('KL SENTRAL', 16, 104);
+    g.fillStyle = 'rgba(8,4,0,0.55)';
+    for (let gx = 0; gx < 256; gx += 4) g.fillRect(gx, 0, 1, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.anisotropy = 4;
+    return t;
+  })();
+  const boardMat = new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false });
+  boardMat.color.setScalar(1.6);
+  const boardPostMat = new THREE.MeshStandardMaterial({ color: 0x2b2f35, roughness: 0.6, metalness: 0.3 });
+  STOP_SPOTS.forEach(([sx, sz]) => {
+    const side = sx > 0 ? 1 : -1;
+    const grp = new THREE.Group();
+    grp.position.set(side * 9.4, 0.26, sz);
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.castShadow = true;
+    const plate = new THREE.Mesh(plateGeo, plateMat);
+    plate.position.set(-side * 0.04, 2.25, 0);
+    const puddle = new THREE.Mesh(puddleGeo, puddleMat);
+    puddle.scale.set(2.3, 1, 1.25);
+    puddle.position.set(-side * 0.5, 0.012, 1.3);
+    puddle.renderOrder = 2;
+    grp.add(pole, plate, puddle);
+    grp.visible = false;
+    world.add(grp);
+    stopPoles.push(grp);
+    // arrival board: a post beside the shelter with an amber LED panel facing the road
+    const bg = new THREE.Group();
+    bg.position.set(side * 10.4, 0.26, sz + 4.4);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.5, 0.1), boardPostMat);
+    post.position.y = 1.25;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), boardMat);
+    panel.position.set(-side * 0.07, 2.35, 0);
+    panel.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    const back = panel.clone();
+    back.rotation.y += Math.PI;
+    back.position.x = side * 0.07;
+    bg.add(post, panel, back);
+    bg.scale.y = 0.001;
+    bg.visible = false;
+    world.add(bg);
+    arrivalBoards.push(bg);
+  });
+
+  function clonePed(src, name) {
+    const o = src.getObjectByName(name);
+    if (!o) return null;
+    const c = o.clone(true);
+    c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(0.001); c.visible = false;
+    c.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    world.add(c);
+    return c;
+  }
+  const BUS_CYCLE = 20;
+  /** Bus that rolls into a stop, waits, and rolls out again. */
+  function makeStopBus(busSrc, x, dir, zStop) {
+    const b = prepGLB(busSrc, 11.4, dir < 0 ? Math.PI : 0);
+    b.position.set(x, 0.12, zStop - dir * 55);
+    b.scale.setScalar(0.001);
+    b.visible = false;
+    world.add(b);
+    const rec = { obj: b, x, dir, zStop, cyc: 10 };
+    stopBuses.push(rec);
+    return rec;
+  }
+  // the lively street that appears where the elevated deck stood (x -21..-12) in the 'what if' stage
+  const promenade = new THREE.Group();
+  promenade.visible = false;
+  promenade.scale.y = 0.001;
+  world.add(promenade);
+  const promPeds = [];
+  function buildPromenade({ treeScene, pedScene, cycleScene }) {
+    const pave = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.88 });
+    surfaces.use('paving', pave, 3.0, (m) => { m.color.setHex(0xd6cbb8).multiplyScalar(1.5); });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.1, 316), pave);
+    strip.position.set(-16.5, 0.06, -84);
+    strip.receiveShadow = true;
+    promenade.add(strip);
+    if (treeScene) {
+      for (let z = 46; z > -230; z -= 18) {
+        [-12.9, -20.1].forEach((x, k) => {
+          const t = prepGLB(treeScene, 6.2, (z + k) * 0.5);
+          t.position.set(x, 0.1, z);
+          promenade.add(t);
+        });
+      }
+    }
+    const canopyCols = [0xd92332, 0x0047ab, 0xffb259, 0x0e7c59];
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.75 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: 0.6 });
+    const tableGeo = new THREE.BoxGeometry(1.7, 0.95, 0.8); tableGeo.translate(0, 0.475, 0);
+    const postGeo = new THREE.BoxGeometry(0.07, 2.3, 0.07); postGeo.translate(0, 1.15, 0);
+    const canopyGeo = new THREE.BoxGeometry(2.4, 0.1, 1.9);
+    [-26, -50, -62, -82, -98, -118, -140, -162].forEach((z, i) => {
+      const g = new THREE.Group();
+      g.position.set(i % 2 ? -19.2 : -13.8, 0.1, z);
+      g.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2;
+      const table = new THREE.Mesh(tableGeo, tableMat); table.castShadow = true;
+      const canopy = new THREE.Mesh(canopyGeo, new THREE.MeshStandardMaterial({ color: canopyCols[i % 4], roughness: 0.7 }));
+      canopy.position.y = 2.35; canopy.castShadow = true;
+      [[-1.05, -0.8], [1.05, -0.8], [-1.05, 0.8], [1.05, 0.8]].forEach(([px, pz]) => { const p = new THREE.Mesh(postGeo, postMat); p.position.set(px, 0, pz); g.add(p); });
+      g.add(table, canopy);
+      promenade.add(g);
+    });
+    const benchGeo = new THREE.BoxGeometry(0.6, 0.45, 2.0); benchGeo.translate(0, 0.32, 0);
+    for (let i = 0; i < 14; i++) {
+      const b = new THREE.Mesh(benchGeo, tableMat);
+      b.position.set(i % 2 ? -17.6 : -15.4, 0.1, 30 - i * 21);
+      b.castShadow = true;
+      promenade.add(b);
+    }
+    if (pedScene) {
+      const names = ['Ped_Student', 'Ped_Worker', 'Ped_Grandmother', 'Ped_Child', 'Ped_Parent_Stroller', 'Ped_Wheelchair'];
+      for (let i = 0; i < 12; i++) {
+        const o = clonePed(pedScene, names[i % names.length]);
+        if (!o) continue;
+        promPeds.push({ obj: o, kind: 'walk', z0: -22 - i * 11, dir: i % 2 ? 1 : -1, x: -16.5 + (((i * 0.43) % 1) - 0.5) * 5.2, ph: (i * 0.137) % 1 });
+      }
+    }
+    if (cycleScene) {
+      for (let i = 0; i < 4; i++) {
+        const o = prepGLB(cycleScene, 1.76, 0);
+        o.userData.base = o.scale.x;
+        o.scale.setScalar(0.001); o.visible = false;
+        world.add(o);
+        promPeds.push({ obj: o, kind: 'ride', z0: -30 - i * 38, dir: i % 2 ? 1 : -1, x: -16.5 + (i % 2 ? 1.2 : -1.2), ph: i * 0.25, base: o.userData.base });
+      }
+    }
+  }
+  function buildStory({ busScene, pedScene, cycleScene, treeScene }) {
+    buildPromenade({ treeScene, pedScene, cycleScene });
+    if (busScene) {
+      makeStopBus(busScene, 6.2, 1, -38);     // stops stage: the z -36 stop on the right
+      makeStopBus(busScene, -6.2, -1, -76);   // jalan stage: students board at the z -76 stop on the left
+    }
+    if (pedScene) {
+      // waiting at the right-hand stop
+      [['Ped_Worker', -37.4], ['Ped_Student', -36.0], ['Ped_Grandmother', -34.6]].forEach(([n, z]) => {
+        const o = clonePed(pedScene, n);
+        if (o) { o.rotation.y = -Math.PI / 2; storyPeds.push({ obj: o, kind: 'wait', x: 9.2, z, base: 1 }); }
+      });
+      // students boarding at the left-hand stop
+      [['Ped_Student', -75.1, 0], ['Ped_Child', -76.3, 0.12], ['Ped_Student', -77.4, 0.24]].forEach(([n, z, lag]) => {
+        const o = clonePed(pedScene, n);
+        if (o) { o.rotation.y = Math.PI / 2; storyPeds.push({ obj: o, kind: 'board', x: -9.2, z, lag }); }
+      });
+      // footbridge: shopping on the stairs in 2026, a stroll on the lowered deck in 2036
+      const climber = clonePed(pedScene, 'Ped_Grandmother');
+      if (climber) storyPeds.push({ obj: climber, kind: 'climb' });
+      [['Ped_Grandmother', 1, 0], ['Ped_Worker', -1, 0.5], ['Ped_Child', 1, 0.3]].forEach(([n, dir, ph]) => {
+        const o = clonePed(pedScene, n);
+        if (o) storyPeds.push({ obj: o, kind: 'deck', dir, ph, z: (dir > 0 ? 0.55 : -0.55) });
+      });
+    }
+    if (cycleScene) {
+      for (let i = 0; i < 12; i++) {
+        const dir = i % 2 === 0 ? -1 : 1;
+        const o = prepGLB(cycleScene, 1.76, dir < 0 ? Math.PI : 0);
+        o.userData.base = o.scale.x;
+        o.position.set(dir * 7.1 + (((i * 0.37) % 1) - 0.5) * 0.5, 0.12, 40 - i * 23);
+        o.scale.setScalar(0.001);
+        o.visible = false;
+        world.add(o);
+        jalanCyclists.push({ obj: o, dir, speed: 4.2 + (i % 3) * 0.6 });
+      }
+    }
+  }
 
   function prepGLB(sceneRoot, targetLen, rotY = 0) {
     const root = sceneRoot.clone(true);
@@ -1162,6 +1368,17 @@ export function createManifestoScene() {
         highwayGroup.add(mod);
         viaductModules.push(mod);
       }
+      // clone the vine/flower materials once so the 'what if' ghost never touches anything else
+      const swapped = new Map();
+      viaductModules.forEach((mod) => mod.traverse((o) => {
+        if (!o.isMesh) return;
+        const sw = (m) => {
+          if (!m || !m.isMeshStandardMaterial) return m;
+          if (!swapped.has(m)) { const c = m.clone(); c.userData.wasTransparent = c.transparent; swapped.set(m, c); viaductGhost.push(c); }
+          return swapped.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material);
+      }));
     }
 
     if (shoplotScene) {
@@ -1173,6 +1390,12 @@ export function createManifestoScene() {
           if (!m || seen.has(m) || !m.color) return;
           seen.add(m);
           shopMats.push({ m, col: m.color.clone(), em: m.emissive ? m.emissiveIntensity : 0 });
+          const nm = (m.name || '').toLowerCase();
+          if (nm.startsWith('stucco')) surfaces.use('plaster', m, 3.6);            // painted render, tinted per row by the model's colours
+          else if (nm === 'paving_terracotta') {   // clay roof tiles: the tile texture carries the terracotta, so the base tint goes soft
+            const entry = shopMats[shopMats.length - 1];
+            surfaces.use('roof', m, 2.4, () => { entry.col.setHex(0xffe0c4); shopPrettyApplied = -1; });
+          }
         });
       });
       [44, 16, -28, -56, -112, -140, -168, -204].forEach((sz) => {
@@ -1225,7 +1448,7 @@ export function createManifestoScene() {
             if (tint) {
               jejantasMats.push({
                 mat: c, rough: m.roughness,
-                grime: c.color.clone().lerp(JEJANTAS_GRIME, 0.8), clean
+                grime: c.color.clone().lerp(JEJANTAS_GRIME, 0.9), clean
               });
             }
           }
@@ -1290,6 +1513,7 @@ export function createManifestoScene() {
     }
 
     if (pedScene) placePedestrians(pedScene);
+    buildStory({ busScene, pedScene, cycleScene, treeScene });
     if (g3BeforeScene || g3AfterScene) {
       sharedSpaces = createSharedSpaces({
         beforeScene: g3BeforeScene, afterScene: g3AfterScene, parkScene: g3ParkScene,
@@ -1307,17 +1531,42 @@ export function createManifestoScene() {
   // Camera path, gaze highlights and field of view live in src/camera/path.js (checked by tools/check-city.mjs).
 
   // ── Goal stages (full-screen 3D moments driven by src/app.js) ─────────────────────────────────────
-  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared'];
-  const goalT = [0, 0, 0, 0];            // stage progress 0..1
-  const goalHold = [false, false, false, false];   // "Hold to see 2026"
-  const goalBlend = [0, 0, 0, 0];
-  const GOAL_POS = [new THREE.Vector3(-6, 11, -18), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -49), new THREE.Vector3(-14, 66, 46)];
-  const GOAL_LOOK = [new THREE.Vector3(3, 0, -78), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0, -76), new THREE.Vector3(-114, 0, 36)];
-  const GOAL_PULL = [0.25, 0.25, 0, 0.25];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
+  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared', 'widen', 'highways', 'stops', 'bridges', 'jalan', 'skyline'];
+  const goalT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];            // stage progress 0..1
+  const goalHold = [false, false, false, false, false, false, false, false, false, false];   // "Hold to see 2026"
+  const goalBlend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const GOAL_POS = [new THREE.Vector3(-6, 11, -18), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -49), new THREE.Vector3(-14, 66, 46),
+    new THREE.Vector3(32, 44, 92),                       // widen: the simulator camera takes over (see simBlend)
+    new THREE.Vector3(-1.5, 6.6, -57),                    // highways: close 3/4 view of the elevated deck and piers
+    new THREE.Vector3(9.0, 2.4, -25),                     // stops: low, sidewalk-height 3/4 view of the z -36 stop
+    new THREE.Vector3(11.8, 7.4, -23),                    // bridges: 3/4 view of the z -46 footbridge from the sidewalk side
+    new THREE.Vector3(-7.6, 2.8, -45),                    // jalan: along the green bike lane
+    new THREE.Vector3(-7.5, 4.6, -12)];                   // skyline: slightly low 3/4 view along the corridor
+  const GOAL_LOOK = [new THREE.Vector3(3, 0, -78), new THREE.Vector3(58, 5, -128), new THREE.Vector3(0, 0, -76), new THREE.Vector3(-114, 0, 36),
+    new THREE.Vector3(-12, 20, -55),
+    new THREE.Vector3(-17, 6.2, -112),
+    new THREE.Vector3(10.6, 1.3, -38),
+    new THREE.Vector3(0, 4.6, -46),
+    new THREE.Vector3(-9.8, 1.4, -80),
+    new THREE.Vector3(-19, 5.2, -82)];
+  const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
   const tmpGoalLook = new THREE.Vector3();
   const tmpGoalDir = new THREE.Vector3();
   let crossFactor = 0;
+  let stopsFactor = 0;
+  let bridgeFactor = 0;
+  let jalanFactor = 0;
+  let eveningFactor = 0;
+  let neverBuiltFactor = 0;
+  let ghostWasOn = false;
+  const EVE_FOG = new THREE.Color(0xf0b07a);
+  const EVE_SUN = new THREE.Color(0xff9a4a);
+  const EVE_HEMI = new THREE.Color(0xffc690);
+  const SUN_OFFSET_EVE = new THREE.Vector3(104, 30, 40);
+  const sunOffsetNow = new THREE.Vector3();
+  let shopEveApplied = 0;
+  let shopPrettyApplied = -1;
   let sharedFactor = 0;
   let sharedSpaces = null;
   let crossStopWas = false;
@@ -1378,6 +1627,26 @@ export function createManifestoScene() {
       trafficLanes.push(cy);
     });
   }
+  // L-plates (driving school): a small red L on a white square, front and rear of the car waiting at each line
+  const lAnchor = [5.4, 1.4, -77];
+  const lAnchor3 = new THREE.Vector3();
+  const lBest = [1e9, 1e9];
+  const lCar = [null, null];
+  const lPlate = [0, 1].map(() => {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#d92332'; g.fillRect(14, 8, 12, 48); g.fillRect(14, 44, 36, 12);
+    const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
+    const grp = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(0.34, 0.34);
+    const f = new THREE.Mesh(geo, m); f.position.set(0, 0.62, 2.2);
+    const r = new THREE.Mesh(geo, m); r.position.set(0, 0.86, -2.14); r.rotation.y = Math.PI;
+    grp.add(f, r);
+    grp.visible = false;
+    return grp;
+  });
   function sortFrontFirst(a, b) { return b.userData.prog - a.userData.prog; }
   /** Once, when the stop begins: shuffle each lane's vehicles back so nothing overlaps in the queue. */
   function respaceLanes() {
@@ -1427,7 +1696,7 @@ export function createManifestoScene() {
   let scrollProgress = 0;
   let smoothScroll = 0;
   let compareRatio = null;
-  let simKey = null; // 'base' | 'bypass2' | 'bypass3' | 'rail' while the simulator is on screen
+  let simKey = playMode ? 'base' : null; // 'base' | 'bypass2' | 'bypass3' | 'rail' while the simulator is on screen
   let simBlend = 0;
   let hwyFill = 0;
   let widenT = 0;           // 0..1 the road widened, shophouses demolished (simulator 'widen' step)
@@ -1439,7 +1708,7 @@ export function createManifestoScene() {
   // so every deck's traffic is visible between the title card and the control panel.
   const simPos = new THREE.Vector3(32, 44, 92);
   const simLook = new THREE.Vector3(-12, 20, -55);
-  let introState = 'waiting';
+  let introState = playMode ? 'active' : 'waiting';
   let introT = 0;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -1502,8 +1771,10 @@ export function createManifestoScene() {
       const i = GOAL_KEYS.indexOf(key);
       if (i >= 0) goalHold[i] = !!on;
     },
+    /** A moving world point for a pin ('lplate' = the L-plate car at the zebra). */
+    getAnchor(name) { return name === 'lplate' ? lAnchor : null; },
     getGoalFactor(key) {
-      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : 0;
+      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : key === 'skyline' ? neverBuiltFactor : key === 'stops' ? stopsFactor : key === 'bridges' ? bridgeFactor : key === 'jalan' ? jalanFactor : key === 'highways' ? greenFactor : 0;
     },
     /** Screen position of a world point, for HUD labels pinned to things in the city. */
     project(x, y, z) {
@@ -1515,7 +1786,7 @@ export function createManifestoScene() {
       };
     },
     setSimScenario(key) {
-      simKey = key || null;
+      simKey = key || (playMode ? 'base' : null);
     },
     triggerBusDeparture
   };
@@ -1574,15 +1845,19 @@ export function createManifestoScene() {
     const ratio = simOn ? (simRail ? 1 : 0) : compareRatio;
     // Pacing against the page: the jam and the stuck bus run to ~30%; the street then transforms;
     // the highway only turns green once its own chapter (47-52%) arrives.
-    const targetGreen = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.47, 0.62, s));
+    const targetGreen = lockedIntro || goalHold[5] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[5]));   // the #stage-highways stage greens the highway
     const targetMorph = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.30, 0.80, s));
     const targetPretty = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.30, 0.82, s));
 
     // Induced-demand stack: each bypass rises, opens, then floods with traffic.
     const jamMode = simOn && !simRail;
+    // the 'what if there were no flyovers' stage: the spaghetti first, then it ghosts away (never a demolition)
+    const skyT = goalT[9], skyHeld = goalHold[9];
+    const spagStage = !lockedIntro && !simOn && ratio === null && skyT > 0.003 && skyT < 0.997;
+    const spagTier = spagStage && (skyHeld || skyT < 0.8);
     const wantTier = [
-      jamMode && (simKey === 'bypass2' || simKey === 'bypass3'),
-      jamMode && simKey === 'bypass3'
+      (jamMode && (simKey === 'bypass2' || simKey === 'bypass3')) || spagTier,
+      (jamMode && simKey === 'bypass3') || spagTier
     ];
     const fillRate = reducedMotion ? 1 : 1 - Math.exp(-0.7 * wallDt);
     let stackMoving = false;
@@ -1592,7 +1867,7 @@ export function createManifestoScene() {
       // Roads are laid at a steady pace (about 4 s per bypass); removal is quicker.
       const step = reducedMotion ? 1 : wallDt * (goal ? 0.26 : 0.9);
       t.built = t.built < goal ? Math.min(goal, t.built + step) : Math.max(goal, t.built - step);
-      t.grp.visible = t.built > 0.001;
+      t.grp.visible = t.built > 0.001 && neverBuiltFactor < 0.97;
       t.fill = lerp(t.fill, goal && t.built >= 1 ? 1 : 0, goal ? fillRate : 1);
       const n = t.ribbons.length;
       t.ribbons.forEach((rb, j) => {
@@ -1623,23 +1898,25 @@ export function createManifestoScene() {
     if (widenT !== prevWiden) sunLight.shadow.needsUpdate = true;
 
     // Consequences of the flyovers: regular roads empty out and the shoplots beside them die.
-    const wantDeadGround = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.6 : 0) : 0;
-    const wantShopDead = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.5 : 0) : 0;
+    const wantDeadGround = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.6 : 0) : (spagStage ? 1 - neverBuiltFactor : 0);
+    const wantShopDead = jamMode ? (simKey === 'bypass3' ? 1 : simKey === 'bypass2' ? 0.5 : 0) : (spagStage ? 1 - neverBuiltFactor : 0);
     const deathRate = reducedMotion ? 1 : 1 - Math.exp(-0.9 * wallDt);
     deadGround = lerp(deadGround, wantDeadGround, deathRate);
     shopDead = lerp(shopDead, wantShopDead, deathRate);
-    if (shopMats.length && Math.abs(shopDead - shopDeadApplied) > 0.003) {
+    if (shopMats.length && (Math.abs(shopDead - shopDeadApplied) > 0.003 || Math.abs(eveningFactor - shopEveApplied) > 0.003 || Math.abs(prettyFactor - shopPrettyApplied) > 0.004)) {
       shopDeadApplied = shopDead;
+      shopPrettyApplied = prettyFactor;
+      shopEveApplied = eveningFactor;
       shopMats.forEach((s) => {
-        s.m.color.copy(s.col).lerp(SHOP_DEAD, shopDead * 0.78);
-        if (s.m.emissive) s.m.emissiveIntensity = s.em * (1 - shopDead);
+        s.m.color.copy(s.col).lerp(SHOP_DEAD, shopDead * 0.78).multiplyScalar(lerp(0.78, 1, prettyFactor));   // stained in 2026, clean in 2036
+        if (s.m.emissive) s.m.emissiveIntensity = s.em * (1 - shopDead) * (1 + eveningFactor * 1.8);
       });
     }
     // Elevated highway: bumper-to-bumper and still while the street is ugly (and in the jam scenarios),
     // free-flowing once the congestion clears.
-    const hwyWant = jamMode ? 1 : (simOn ? 0 : 1 - smoothstep(0.06, 0.30, morphFactor));
+    const hwyWant = (jamMode || spagStage) ? 1 : (simOn ? 0 : 1 - smoothstep(0.06, 0.30, morphFactor));
     hwyFill = lerp(hwyFill, hwyWant, hwyWant > hwyFill ? fillRate : 1);
-    const hwyFlow = jamMode ? 0 : smoothstep(0.18, 0.45, morphFactor);
+    const hwyFlow = (jamMode || spagStage) ? 0 : smoothstep(0.18, 0.45, morphFactor);
     hwyJam.setFill(hwyFill > 0.01 ? hwyFill : 0);
     if (stackMoving) sunLight.shadow.needsUpdate = true;
 
@@ -1657,6 +1934,18 @@ export function createManifestoScene() {
     crossFactor = lerp(crossFactor, targetCross, damp);
     const targetShared = lockedIntro || goalHold[3] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[3]));
     sharedFactor = lerp(sharedFactor, targetShared, damp);
+    const targetStops = lockedIntro || goalHold[6] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.55, goalT[6]));
+    stopsFactor = lerp(stopsFactor, targetStops, damp);
+    const targetBridge = lockedIntro || goalHold[7] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.55, goalT[7]));
+    bridgeFactor = lerp(bridgeFactor, targetBridge, damp);
+    const targetJalan = lockedIntro || goalHold[8] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.55, goalT[8]));
+    jalanFactor = lerp(jalanFactor, targetJalan, damp);
+    // golden-hour evening: rises while the jalan-jalan stage plays and ramps back to day after it (no sim/slider evenings)
+    const targetNever = (lockedIntro || ratio !== null || goalHold[9] || !(goalT[9] > 0.003 && goalT[9] < 0.997)) ? 0
+      : smoothstep(0.35, 0.8, goalT[9]) * (1 - smoothstep(0.97, 1.0, goalT[9]));
+    neverBuiltFactor = lerp(neverBuiltFactor, targetNever, damp);
+    const targetEve = lockedIntro || goalHold[8] || ratio !== null ? 0 : smoothstep(0.05, 0.3, goalT[8]) * (1 - smoothstep(0.9, 1.0, goalT[8]));
+    eveningFactor = lerp(eveningFactor, targetEve, damp);
     if (sharedSpaces) sharedSpaces.update(sharedFactor, dt, speedMult, elapsed);
     // the raised zebra: traffic stops for people (crossFactor), with a respace once so the queue never overlaps
     const stopMode = crossFactor > 0.45;
@@ -1682,15 +1971,40 @@ export function createManifestoScene() {
     dashMat.opacity = lerp(0.82, 0.20, morphFactor);
 
     highwayCars.forEach((hc) => {
-      hc.visible = hwyFill < 0.1;
+      hc.visible = hwyFill < 0.1 && neverBuiltFactor < 0.12;
       hc.position.z += hc.userData.dir * hc.userData.speed * dt * speedMult * hwyFlow;
       if (hc.position.z < -240) hc.position.z = 74;
       if (hc.position.z > 74) hc.position.z = -240;
     });
 
+    // dissolve the highway and the flyovers into a faint ghost (opacity 1 -> 0.08), then hide them
+    {
+      const gk = neverBuiltFactor;
+      const on = gk > 0.002;
+      if (on || ghostWasOn) {
+        const op = 1 - 0.92 * gk;
+        const flip = on !== ghostWasOn;
+        for (let gi = 0; gi < ghostMats.length; gi++) {
+          const m = ghostMats[gi];
+          m.opacity = op;
+          if (flip) { m.transparent = on; m.needsUpdate = true; }
+          m.depthWrite = gk < 0.5;
+          if (m.emissive) { m.emissive.setHex(0x7fb8ff); m.emissiveIntensity = gk * 0.45; }
+        }
+        for (let gi = 0; gi < viaductGhost.length; gi++) {
+          const m = viaductGhost[gi];
+          m.opacity = op;
+          if (flip) { m.transparent = on || m.userData.wasTransparent; m.needsUpdate = true; }
+          m.depthWrite = gk < 0.5;
+        }
+        ghostWasOn = on;
+        sunLight.shadow.needsUpdate = true;
+      }
+      highwayGroup.visible = gk < 0.97;
+    }
     const vScale = Math.max(0.001, greenFactor);
     viaductModules.forEach((mod) => {
-      mod.visible = greenFactor > 0.02;
+      mod.visible = greenFactor > 0.02 && neverBuiltFactor < 0.97;
       if (mod.visible) mod.scale.setScalar(vScale);
     });
 
@@ -1708,10 +2022,10 @@ export function createManifestoScene() {
 
     // Footbridges: tall, grimy and stained in 2026; lower, cleaner and brighter in 2036
     // (scale.y floor 0.88 keeps the deck's underside >= 4.6 m above the road so buses pass).
-    const bridgeFix = smoothstep(0.30, 0.65, morphFactor);
+    const bridgeFix = bridgeFactor;
     if (Math.abs(bridgeFix - jejantasApplied) > 0.002) {
       jejantasApplied = bridgeFix;
-      jejantasBridges.forEach((jb) => { jb.scale.y = lerp(1, 0.88, bridgeFix); });
+      jejantasBridges.forEach((jb) => { jb.scale.y = lerp(1.12, 0.88, bridgeFix); });
       jejantasMats.forEach((e) => {
         e.mat.color.copy(e.grime).lerp(e.clean, bridgeFix);
         e.mat.roughness = lerp(Math.max(e.rough, 0.95), e.rough, bridgeFix);
@@ -1737,7 +2051,7 @@ export function createManifestoScene() {
     });
     raisedCrossings.setGrowth(smoothstep(0.05, 0.45, crossFactor));
 
-    const shelterGrowth = smoothstep(0.20, 0.58, morphFactor);
+    const shelterGrowth = smoothstep(0.3, 0.8, stopsFactor);
     busShelters.forEach((sh) => {
       sh.visible = shelterGrowth > 0.02;
       if (sh.visible) sh.scale.setScalar(Math.max(0.001, shelterGrowth));
@@ -1775,8 +2089,23 @@ export function createManifestoScene() {
         else car.position.z += d * want;
         if (car.position.z < -245) car.position.z = 58;
         if (car.position.z > 58) car.position.z = -245;
+        if (stopMode && !car.userData.inLane) {   // the car waiting right at the line wears the L-plate
+          const li = d < 0 ? 0 : 1;
+          const frontZ = car.position.z + d * car.userData.half;
+          const rem = d < 0 ? frontZ - STOP_LINE_SOUTH : STOP_LINE_NORTH - frontZ;
+          if (rem > -0.5 && rem < lBest[li]) { lBest[li] = rem; lCar[li] = car; }
+        }
       }
     }
+    if (stopMode) {
+      for (let li = 0; li < 2; li++) {
+        const c = lCar[li];
+        if (c && lPlate[li].parent !== c) c.add(lPlate[li]);
+        lBest[li] = 1e9; lCar[li] = null;
+      }
+      if (lPlate[1].parent) { lPlate[1].getWorldPosition(lAnchor3); lAnchor[0] = lAnchor3.x; lAnchor[1] = lAnchor3.y + 0.3; lAnchor[2] = lAnchor3.z; }
+    }
+    lPlate[0].visible = lPlate[1].visible = crossFactor > 0.5;
 
     // Walled lane: hero bus, corridor buses and motorbikes share one speed per side so they never overlap.
     const laneOn = laneFactor > 0.01;
@@ -1856,6 +2185,116 @@ export function createManifestoScene() {
       p.obj.rotation.y = p.dir > 0 ? 0 : Math.PI;
     }
 
+
+    // ── story scenes ──
+    // 2026 "pole and a puddle" -> 2036 shelter + live arrival board (stops stage)
+    const poleK = 1 - smoothstep(0.15, 0.5, stopsFactor);
+    for (let pi = 0; pi < stopPoles.length; pi++) {
+      const g = stopPoles[pi];
+      g.visible = poleK > 0.02;
+      if (g.visible) { g.scale.y = Math.max(0.001, poleK); puddleMat.opacity = 0.94 * poleK; }
+    }
+    const boardK = smoothstep(0.35, 0.8, stopsFactor);
+    for (let bi = 0; bi < arrivalBoards.length; bi++) {
+      const b = arrivalBoards[bi];
+      b.visible = boardK > 0.02;
+      if (b.visible) b.scale.y = Math.max(0.001, boardK);
+    }
+    // buses that pull in and wait (right stop: stops stage; left stop: jalan stage)
+    for (let bi = 0; bi < stopBuses.length; bi++) {
+      const sb = stopBuses[bi];
+      const f = bi === 0 ? stopsFactor : jalanFactor;
+      const k = smoothstep(0.5, 0.8, f);
+      sb.obj.visible = k > 0.02;
+      if (!sb.obj.visible) continue;
+      sb.cyc = reducedMotion ? 10 : (sb.cyc + dt) % BUS_CYCLE;
+      const c = sb.cyc;
+      let travel;                                   // metres past the stop, positive = rolling on in the bus's direction
+      if (c < 7) { const u = c / 7; travel = -55 * (1 - (1 - (1 - u) * (1 - u))); }
+      else if (c < 13) travel = 0;
+      else { const u = (c - 13) / 7; travel = 55 * u * u; }
+      sb.obj.position.z = sb.zStop + sb.dir * travel;
+      sb.obj.scale.setScalar(k);
+      sb.dwell = c >= 7 && c < 13 ? (c - 7) / 6 : (c >= 13 ? 1 : 0);
+      // keep the lane clear of anything the bus would drive through
+      for (let ci = 0; ci < jamCars.length; ci++) {
+        const car = jamCars[ci];
+        if (car.visible && Math.abs(car.position.x - sb.x) < 2.8 && Math.abs(car.position.z - sb.obj.position.z) < 9.5) car.visible = false;
+      }
+      for (let ci = 0; ci < cyclists.length; ci++) {
+        const cy = cyclists[ci];
+        if (cy.visible && Math.abs(cy.position.x - sb.x) < 2.2 && Math.abs(cy.position.z - sb.obj.position.z) < 9.5) cy.visible = false;
+      }
+    }
+    const waitK = smoothstep(0.6, 0.8, stopsFactor);
+    const jalanK = smoothstep(0.55, 0.8, jalanFactor);
+    const stairK = 1 - smoothstep(0.35, 0.55, bridgeFactor);
+    const deckK = smoothstep(0.6, 0.8, bridgeFactor);
+    const jb0 = jejantasBridges[0];
+    for (let pi = 0; pi < storyPeds.length; pi++) {
+      const p = storyPeds[pi];
+      const o = p.obj;
+      if (p.kind === 'wait') {
+        o.visible = waitK > 0.02;
+        if (o.visible) { o.scale.setScalar(Math.max(0.001, waitK)); o.position.set(p.x, 0.26, p.z); }
+      } else if (p.kind === 'board') {
+        o.visible = jalanK > 0.02;
+        if (!o.visible) continue;
+        const sb = stopBuses[1];
+        const d = sb ? clamp(((sb.dwell || 0) - p.lag) / 0.6, 0, 1) : 0;
+        o.position.set(lerp(p.x, -6.9, smoothstep(0.1, 1, d)), 0.26, p.z);
+        o.scale.setScalar(Math.max(0.001, jalanK * (1 - smoothstep(0.82, 1, d))));
+      } else if (jb0) {
+        const sx = jb0.scale.x, sy = jb0.scale.y;
+        if (p.kind === 'climb') {
+          o.visible = stairK > 0.02 && jb0.visible;
+          if (!o.visible) continue;
+          const u = reducedMotion ? 0.45 : ((elapsed * 0.05) % 1);      // up the right-hand stair, shopping in hand
+          const ym = 0.45 + u * 5.55, zm = -6.2 + u * 4.05;
+          o.position.set(jb0.position.x + 15 * sx, ym * sy, jb0.position.z + zm * sx);
+          o.rotation.y = 0;
+          o.scale.setScalar(Math.max(0.001, stairK));
+        } else {
+          o.visible = deckK > 0.02 && jb0.visible;
+          if (!o.visible) continue;
+          const u = reducedMotion ? p.ph : ((p.ph + elapsed * 0.035) % 1);
+          const tri = u < 0.5 ? u * 2 : 2 - u * 2;
+          const fwd = u < 0.5 ? 1 : -1;
+          o.position.set(jb0.position.x + (-11 + tri * 22) * 1, 6.33 * sy, jb0.position.z + p.z);
+          o.rotation.y = fwd * p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          o.scale.setScalar(Math.max(0.001, deckK));
+        }
+      }
+    }
+    // 'what if no flyovers': the street that grows where the deck was, with people, stalls and cyclists
+    const promK = smoothstep(0.35, 0.95, neverBuiltFactor);
+    promenade.visible = promK > 0.02;
+    if (promenade.visible) promenade.scale.y = Math.max(0.001, promK);
+    for (let pi = 0; pi < promPeds.length; pi++) {
+      const p = promPeds[pi];
+      const o = p.obj;
+      o.visible = promK > 0.45;
+      if (!o.visible) continue;
+      const sp = p.kind === 'ride' ? 3.2 : 0.8;
+      const u = reducedMotion ? p.ph : ((p.ph + elapsed * sp / 260) % 1);
+      const tri = u < 0.5 ? u * 2 : 2 - u * 2;
+      const z = -24 - tri * 130;
+      const fwdSouth = u < 0.5;                       // heading towards -z while tri rises
+      o.position.set(p.x, 0.1, z);
+      o.rotation.y = fwdSouth ? Math.PI : 0;
+      o.scale.setScalar(Math.max(0.001, promK) * (p.base || 1));
+    }
+    for (let ji = 0; ji < jalanCyclists.length; ji++) {
+      const c = jalanCyclists[ji];
+      const o = c.obj;
+      o.visible = jalanK > 0.02;
+      if (!o.visible) continue;
+      o.position.z += c.dir * c.speed * dt * speedMult;
+      if (o.position.z > 58) o.position.z -= 303;
+      if (o.position.z < -245) o.position.z += 303;
+      o.scale.setScalar(Math.max(0.001, jalanK) * o.userData.base);
+    }
+
     const railLift = smoothstep(0.20, 0.64, morphFactor);
     railGroup.visible = railLift > 0.02;
     if (railGroup.visible) {
@@ -1932,6 +2371,8 @@ export function createManifestoScene() {
     tmpColor.copy(uglySkyMid).lerp(GOLDEN_PALETTE.skyMid, prettyFactor);
     skyUniforms.uMid.value.lerp(tmpColor, 0.08);
     tmpColor.copy(uglyFogCol).lerp(GOLDEN_PALETTE.fog, prettyFactor);
+    if (eveningFactor > 0.001) tmpColor.lerp(EVE_FOG, eveningFactor * 0.65);
+    skyUniforms.uEve.value = eveningFactor;
     skyUniforms.uHorizon.value.lerp(tmpColor, 0.08);
     scene.background.lerp(tmpColor, 0.08);
     scene.fog.color.lerp(tmpColor, 0.08);
@@ -1947,13 +2388,17 @@ export function createManifestoScene() {
       const pulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 0.9) * 0.04;
       sunHaloSprite.scale.set(300 * pulse, 300 * pulse, 1);
     }
-    sunLight.intensity = lerp(sunLight.intensity, lerp(0.92, GOLDEN_PALETTE.sunInt, prettyFactor), 0.08);
-    hemiLight.intensity = lerp(hemiLight.intensity, lerp(0.68, GOLDEN_PALETTE.hemiInt, prettyFactor), 0.08);
+    sunLight.intensity = lerp(sunLight.intensity, lerp(0.92, GOLDEN_PALETTE.sunInt, prettyFactor) * (1 - 0.3 * eveningFactor), 0.08);
+    hemiLight.intensity = lerp(hemiLight.intensity, lerp(0.68, GOLDEN_PALETTE.hemiInt, prettyFactor) * (1 - 0.12 * eveningFactor) * (1 - 0.3 * (spagStage ? 1 - neverBuiltFactor : 0)), 0.08);
+    sunLight.color.copy(GOLDEN_PALETTE.sun).lerp(EVE_SUN, eveningFactor);
+    hemiLight.color.copy(GOLDEN_PALETTE.hemiSky).lerp(EVE_HEMI, eveningFactor);
     if (post && post.setMood) post.setMood(prettyFactor);
 
     const sunZ = Math.round((camera.position.z - 45) / 6) * 6;
     sunLight.target.position.set(0, 0, sunZ);
-    sunLight.position.copy(sunLight.target.position).add(SUN_OFFSET);
+    sunOffsetNow.copy(SUN_OFFSET).lerp(SUN_OFFSET_EVE, eveningFactor);
+    sunLight.position.copy(sunLight.target.position).add(sunOffsetNow);
+    if (eveningFactor > 0.001 && eveningFactor < 0.999) sunLight.shadow.needsUpdate = true;
 
     // Skip shadow-map update when camera is barely moving (saves ~4 ms/frame at idle)
     const camMoved = Math.abs(camera.position.z - _lastCamZ) > 0.4;

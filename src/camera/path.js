@@ -28,7 +28,7 @@ const HIGHLIGHTS = [
   { at: 0.30, width: 0.07, strength: 0.50, target: [lm.merdeka118[0], 46, lm.merdeka118[1]] },
   { at: 0.47, width: 0.07, strength: 0.50, target: [lm.menara_kl[0], 40, lm.menara_kl[1]] },
   { at: 0.64, width: 0.07, strength: 0.50, target: [lm.exchange106[0], 44, lm.exchange106[1]] },
-  { at: 0.88, width: 0.12, strength: 0.80, target: [lm.klcc[0], 36, lm.klcc[1]] },
+  { at: 0.9, width: 0.12, strength: 0.86, target: [lm.klcc[0], 74, lm.klcc[1]] },   // tilted up a little so the 2036 sky shows in the finale
 ];
 
 const FOV_START = 46, FOV_END = 52;

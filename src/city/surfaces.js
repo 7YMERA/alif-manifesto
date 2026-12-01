@@ -6,6 +6,9 @@ import * as THREE from 'three';
  * projection on walls) so flat boxes, stretched road slabs and instanced piers all get the same tile size.
  * On phones only the colour map is used.
  */
+/** Which maps each set ships (ambientCG, CC0). Sets not listed have all three. */
+const MAPS = { plaster: ['color', 'normal'], roof: ['color', 'normal'], wood: ['color'], stone: ['color'] };
+
 export function createSurfaces({ phone, maxAnisotropy = 4 }) {
   const loader = new THREE.TextureLoader();
   const sets = {};          // name -> { map, normalMap, roughnessMap } once loaded
@@ -23,7 +26,12 @@ export function createSurfaces({ phone, maxAnisotropy = 4 }) {
     if (started[name]) return;
     started[name] = true;
     const base = `./assets/textures/${name}/`;
-    state[name] = { map: tex(base + 'color.jpg'), normalMap: phone ? null : tex(base + 'normal.jpg'), roughnessMap: phone ? null : tex(base + 'rough.jpg') };
+    const has = MAPS[name] || ['color', 'normal', 'rough'];
+    state[name] = {
+      map: tex(base + 'color.jpg'),
+      normalMap: phone || !has.includes('normal') ? null : tex(base + 'normal.jpg'),
+      roughnessMap: phone || !has.includes('rough') ? null : tex(base + 'rough.jpg')
+    };
   }
   const ready = (t) => !t || (t.image && t.image.width > 0);
   function flush() {
