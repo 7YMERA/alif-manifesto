@@ -12,6 +12,7 @@ import { createPost } from './post.js';
 import { createBusMotoLane, createRaisedCrossings } from './city/busMotoLane.js';
 import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.js';
 import { createSharedSpaces } from './city/sharedSpaces.js';
+import { createSurfaces } from './city/surfaces.js';
 
 export function createManifestoScene() {
   const canvas = document.getElementById('scene-canvas');
@@ -60,12 +61,12 @@ export function createManifestoScene() {
 
   const GOLDEN_PALETTE = {
     skyTop: new THREE.Color(0x1e5aa8),
-    skyMid: new THREE.Color(0xf0a85c),
-    skyHorizon: new THREE.Color(0xffdfb0),
-    fog: new THREE.Color(0xf4cfa0),
-    sun: new THREE.Color(0xffbe73),
+    skyMid: new THREE.Color(0x8dbbe6),
+    skyHorizon: new THREE.Color(0xd8e8f4),
+    fog: new THREE.Color(0xcfe1f0),          // 2036: clear, slightly blue-white air so the far skyline stays crisp
+    sun: new THREE.Color(0xffe3b8),
     sunInt: 1.98,
-    hemiSky: new THREE.Color(0xffe6bf),
+    hemiSky: new THREE.Color(0xd6e6ff),
     hemiGround: new THREE.Color(0x9c7e5c),
     hemiInt: 0.94
   };
@@ -128,9 +129,24 @@ export function createManifestoScene() {
     uMid: { value: GOLDEN_PALETTE.skyMid.clone() },
     uHorizon: { value: GOLDEN_PALETTE.skyHorizon.clone() },
     uSunDir: { value: SUN_SKY_DIR },
-    uSunGlow: { value: 0.0 }
+    uSunGlow: { value: 0.0 },
+    uSky: { value: new THREE.DataTexture(new Uint8Array([200, 220, 245, 255]), 1, 1, THREE.RGBAFormat) },
+    uPhoto: { value: 0.0 },     // 0 = today's smog gradient, 1 = the 2036 photo sky
+    uYaw: { value: 0.0556 },    // turns the photo so its sun sits where the scene's sun is
+    uGain: { value: 1.12 }
   };
+  skyUniforms.uSky.value.needsUpdate = true;
+  // 2036 sky: Poly Haven kloofendal_48d_partly_cloudy_puresky (CC0), see assets/city/SKY_CREDITS.md. Loaded lazily.
+  new THREE.TextureLoader().load('./assets/city/sky_2036.jpg', (t) => {
+    t.generateMipmaps = false;          // no mip seam where the equirect wraps
+    t.minFilter = THREE.LinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.wrapS = THREE.RepeatWrapping;
+    skyUniforms.uSky.value = t;
+    skyPhotoReady = true;
+  }, undefined, () => {});
 
+  let skyPhotoReady = false;
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyUniforms,
     side: THREE.BackSide,
@@ -140,15 +156,20 @@ export function createManifestoScene() {
       'varying vec3 vWorldPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
     fragmentShader:
       'uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform float uSunGlow; varying vec3 vWorldPos;' +
+      'uniform sampler2D uSky; uniform float uPhoto; uniform float uYaw; uniform float uGain;' +
       'void main() {' +
       '  vec3 dir = normalize(vWorldPos);' +
       '  float h = dir.y;' +
       '  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, max(h, 0.0)));' +
       '  col = mix(col, uTop, smoothstep(0.20, 0.76, max(h, 0.0)));' +
+      '  vec2 suv = vec2(atan(dir.x, -dir.z) / 6.2831853 + 0.5 + uYaw, 0.5 + asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265);' +
+      '  vec3 photo = texture2D(uSky, suv).rgb * uGain;' +
+      '  photo = mix(uHorizon, photo, smoothstep(-0.03, 0.10, dir.y));' +   // the horizon melts into the fog colour
       '  float sunDot = max(dot(dir, uSunDir), 0.0);' +
       '  float halo = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 96.0) * 0.85;' +
       '  float disc = smoothstep(0.9982, 0.9994, sunDot) * 1.4;' +
-      '  col += vec3(1.0, 0.78, 0.46) * (halo + disc) * uSunGlow;' +
+      '  col += vec3(1.0, 0.78, 0.46) * (halo + disc) * uSunGlow * (1.0 - uPhoto);' +
+      '  col = mix(col, photo, uPhoto);' +
       '  gl_FragColor = vec4(col, 1.0);' +
       '}'
   });
@@ -225,8 +246,12 @@ export function createManifestoScene() {
   // 2. Shah Alam -> KL Corridor Boulevard & KLCC Perimeter Ring Road
   // =========================================================================
 
+  // Real CC0 surface textures (ambientCG), lazy: flat colours until they arrive (src/city/surfaces.js, assets/textures/CREDITS.md)
+  const phoneSurf = window.innerWidth <= 820;
+  const surfaces = createSurfaces({ phone: phoneSurf, maxAnisotropy: renderer.capabilities.getMaxAnisotropy() });
   const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x333a44, roughness: 0.88 });
   const farAsphaltMat = applyHorizonFade(asphaltMat.clone(), 385, 480); // boulevard and cross streets melt into the haze
+  surfaces.use('asphalt', farAsphaltMat, 3.2, (m) => { m.color.setHex(0xb4bac4); });   // the texture carries the dark; the tint keeps it blue-grey
   const roadSlab = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.12, 585), farAsphaltMat);
   roadSlab.renderOrder = -10; // transparent (it fades into the haze), so draw it before the lane overlays above it
   roadSlab.position.set(0, 0.06, 37.5); // z 330 (horizon) to -255 (KLCC junction)
@@ -237,10 +262,12 @@ export function createManifestoScene() {
   // All defined in src/city/network.js; tools/check-city.mjs proves none of them dead-ends.
   world.add(buildGroundRoads());
 
-  const uglySidewalkCol = new THREE.Color(0x88857e);
-  const prettySidewalkCol = new THREE.Color(0xe6d8c0);
+  const uglySidewalkCol = new THREE.Color(0x77736b);      // 2026: darker, stained
+  const prettySidewalkCol = new THREE.Color(0xd6cbb8);    // 2036: clean warm sandstone
+  let sidewalkGain = 1;                                    // lifts the tint once the paving texture (darker than flat grey) loads
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: uglySidewalkCol.clone(), roughness: 0.86 });
 
+  surfaces.use('paving', sidewalkMat, 3.0, () => { sidewalkGain = 1.55; });
   const sidewalkMeshes = [];
   [-11.2, 11.2].forEach((sx) => {
     const sw = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.24, 562), sidewalkMat);
@@ -344,6 +371,9 @@ export function createManifestoScene() {
   }
   // Both ends of the elevated highway come down and land on roads instead of stopping in mid-air.
   const rampConcrete = concreteMat.clone();
+  const concreteDone = (m) => { m.color.setHex(0xd9dde2); };
+  surfaces.use('concrete', concreteMat, 4.0, concreteDone);
+  surfaces.use('concrete', rampConcrete, 4.0, concreteDone);
   rampConcrete.side = THREE.DoubleSide;
   const rampAsphalt = asphaltMat.clone();
   rampAsphalt.side = THREE.DoubleSide;
@@ -479,6 +509,7 @@ export function createManifestoScene() {
   const RIBBON_CAR_STEP = 5.4;
   const PIER_STEP = 15;
   const ribbonMat = concreteMat.clone();
+  surfaces.use('concrete', ribbonMat, 4.0, concreteDone);
   // own material so the bypass decks can be tinted without touching the highway
   const ribbonUp = new THREE.Vector3(0, 1, 0);
   const rbA = new THREE.Vector3(), rbT = new THREE.Vector3(), rbS = new THREE.Vector3(), rbU = new THREE.Vector3();
@@ -976,7 +1007,7 @@ export function createManifestoScene() {
     if (stOldScene || stGrandScene) {
       stationDistrict = createStationDistrict({
         oldScene: stOldScene, grandScene: stGrandScene, todScene: stTodScene, interchangeScene: stInterScene,
-        treeScene, lrtScene, prep: prepGLB, phone: window.innerWidth <= 820
+        treeScene, lrtScene, prep: prepGLB, phone: window.innerWidth <= 820, surfaces
       });
       world.add(stationDistrict.group);
     }
@@ -1499,45 +1530,7 @@ export function createManifestoScene() {
     if (post) post.setSize(window.innerWidth, window.innerHeight, nextDpr);
   });
 
-  // ── Sunlit 2036 breeze motes (inspired by cloud-pass skill) ──────────────
-  // Warm golden pollen/sunlight bokeh particles that shimmer in as the city greens.
-  const moteCount = window.innerWidth <= 820 ? 130 : 280;
-  const motePos = new Float32Array(moteCount * 3);
-  const moteSeed = new Float32Array(moteCount * 3);
-  for (let i = 0; i < moteCount; i++) {
-    moteSeed[i * 3] = (Math.random() - 0.5) * 58;       // x offset around camera
-    moteSeed[i * 3 + 1] = (Math.random() - 0.12) * 22;  // y band
-    moteSeed[i * 3 + 2] = Math.random() * 82;           // depth slice in front of camera
-  }
-  const moteGeo = new THREE.BufferGeometry();
-  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-  const moteCanvas = document.createElement('canvas');
-  moteCanvas.width = 64;
-  moteCanvas.height = 64;
-  const mctx = moteCanvas.getContext('2d');
-  const mgrad = mctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  mgrad.addColorStop(0, 'rgba(255, 252, 232, 1)');
-  mgrad.addColorStop(0.35, 'rgba(255, 222, 148, 0.82)');
-  mgrad.addColorStop(0.7, 'rgba(255, 186, 94, 0.25)');
-  mgrad.addColorStop(1, 'rgba(255, 186, 94, 0)');
-  mctx.fillStyle = mgrad;
-  mctx.fillRect(0, 0, 64, 64);
-  const moteTex = new THREE.CanvasTexture(moteCanvas);
-  const moteMat = new THREE.PointsMaterial({
-    map: moteTex,
-    size: 1.15,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-    color: 0xffdf99,
-  });
-  const motePoints = new THREE.Points(moteGeo, moteMat);
-  motePoints.frustumCulled = false;
-  motePoints.renderOrder = 10;
-  scene.add(motePoints);
+  // (the floating 'breeze motes' were dropped: against the clear 2036 sky they read as dust)
 
   // =========================================================================
   // 8. Animation Loop (Golden Hour Atmosphere + Corridor Transformation)
@@ -1675,6 +1668,7 @@ export function createManifestoScene() {
     stationShopFade = 1 - smoothstep(0.4, 0.8, stationFactor);
 
     sidewalkMat.color.copy(uglySidewalkCol).lerp(prettySidewalkCol, prettyFactor);
+    if (sidewalkGain !== 1) sidewalkMat.color.multiplyScalar(sidewalkGain);
     colorfulTowerMats.forEach((entry) => {
       tmpColor.copy(uglyTowerCol).lerp(entry.dayCol, prettyFactor);
       entry.mat.color.lerp(tmpColor, 0.08);
@@ -1933,28 +1927,6 @@ export function createManifestoScene() {
       camera.lookAt(tmpLook);
     }
 
-    // Update sunlit 2036 breeze motes in a corridor ahead of the camera
-    const moteAlpha = reducedMotion ? 0 : smoothstep(0.18, 0.78, prettyFactor) * 0.78;
-    motePoints.visible = moteAlpha > 0.01;
-    if (motePoints.visible) {
-      moteMat.opacity = moteAlpha;
-      const cx = camera.position.x;
-      const cy = Math.max(3, camera.position.y * 0.72);
-      const cz = camera.position.z;
-      const posArr = moteGeo.attributes.position.array;
-      for (let i = 0; i < moteCount; i++) {
-        const idx = i * 3;
-        const sx = moteSeed[idx];
-        const sy = moteSeed[idx + 1];
-        const sz = moteSeed[idx + 2];
-        const driftZ = (sz + elapsed * 1.65) % 82;
-        posArr[idx] = cx + sx + Math.sin(elapsed * 0.75 + sz) * 1.8;
-        posArr[idx + 1] = Math.max(1.2, cy + sy + Math.cos(elapsed * 0.9 + sx) * 0.95);
-        posArr[idx + 2] = cz - 5 - driftZ;
-      }
-      moteGeo.attributes.position.needsUpdate = true;
-    }
-
     tmpColor.copy(uglySkyTop).lerp(GOLDEN_PALETTE.skyTop, prettyFactor);
     skyUniforms.uTop.value.lerp(tmpColor, 0.08);
     tmpColor.copy(uglySkyMid).lerp(GOLDEN_PALETTE.skyMid, prettyFactor);
@@ -1963,12 +1935,13 @@ export function createManifestoScene() {
     skyUniforms.uHorizon.value.lerp(tmpColor, 0.08);
     scene.background.lerp(tmpColor, 0.08);
     scene.fog.color.lerp(tmpColor, 0.08);
-    scene.fog.density = lerp(scene.fog.density, lerp(0.0038, 0.00145, prettyFactor), 0.08);
+    scene.fog.density = lerp(scene.fog.density, lerp(0.0038, 0.0011, prettyFactor), 0.08);
 
     // Sun breaks through 2026 exhaust haze into radiant 2036 golden hour
     const sunAppear = smoothstep(0.16, 0.86, prettyFactor);
     skyUniforms.uSunGlow.value = lerp(skyUniforms.uSunGlow.value, sunAppear, 0.08);
-    sunHaloMat.opacity = lerp(sunHaloMat.opacity, sunAppear * 0.85, 0.08);
+    skyUniforms.uPhoto.value = lerp(skyUniforms.uPhoto.value, skyPhotoReady ? smoothstep(0.15, 0.60, prettyFactor) : 0, 0.08);
+    sunHaloMat.opacity = lerp(sunHaloMat.opacity, sunAppear * 0.85 * (1 - 0.92 * skyUniforms.uPhoto.value), 0.08);
     sunHaloSprite.visible = sunHaloMat.opacity > 0.01;
     if (sunHaloSprite.visible) {
       const pulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 0.9) * 0.04;

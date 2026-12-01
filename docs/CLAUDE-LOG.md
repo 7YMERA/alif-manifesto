@@ -2,6 +2,13 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Real 2036 sky + CC0 surface textures
+
+- Sky: `assets/city/sky_2036.jpg` (Poly Haven kloofendal_48d_partly_cloudy_puresky, CC0, 2048x1024, 145 KB; credits in `assets/city/SKY_CREDITS.md`). The existing sky dome shader mixes it in by `uPhoto` (smoothstep(0.15, 0.60, prettyFactor)); the horizon blends into the fog colour. 2036 fog/hemi/sun colours moved to clear blue-white, fog density 0.0011. The breeze motes were removed. 2026 smog is unchanged. Loads lazily (flat gradient until it arrives).
+- Textures: `src/city/surfaces.js` + `assets/textures/{asphalt,paving,concrete}/{color,normal,rough}.jpg` (ambientCG Asphalt031, PavingStones128, Concrete031, CC0, 1.5 MB total; `assets/textures/CREDITS.md`). World-space UVs injected with `onBeforeCompile` (chained after the horizon-fade hook), so stretched slabs and instanced piers tile correctly. Applied to the road slab and cross streets, sidewalks and the Goal 2 plaza, highway deck/rails/piers/ribbons. Phones load colour only. Colour tints keep the 2026 stained to 2036 sandstone (#D6CBB8) story. Lane overlays are untouched (still depthWrite false, renderOrder after the road).
+- Total new downloads about 1.7 MB.
+- Known: desktop finale camera looks down, so little sky shows there; the phone finale and the goal stages show it best.
+
 ## 2026-12-01 · Merged to main
 
 - Owner said "merge". `claude/eager-goldberg-x3bp1t` was fast-forwarded into `main` (was `4b34296`), so Vercel production (`jalankita-my.vercel.app`) now builds the three goal stages, the Jalan Kita brand and all new models. Keep using a feature branch for new work.

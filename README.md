@@ -133,3 +133,6 @@ npm run preview    # serves dist/ on :4173
 ## Story structure (2026-12-01)
 
 Five acts, same section ids and order as before so the 3D scroll timing is unchanged: Act 1 `#opening` + `#frustration` (the reality and the 750), Act 2 `#jam-simulator` (why widening fails), Act 3 the fixes (`#highways-reimagined` = Fix 1, `#goal-1` stage then `#phase-1` = Fix 2 buses and motorbikes, `#goal-2` stage then `#phase-2` = Fix 3 station cities, `#goal-3` stage then `#phase-3` = Fix 4 streets, `#goal-shared` stage then `#shared-spaces` = Fix 5 shared spaces / Signature Goal 3), Act 4 `#phase-4` (2036, one morning, charter), Act 5 the `.promise-path` ("Who's making this promise", the 2026-2036 career path) inside `#phase-4`. `#phase-1` to `#phase-3` are no longer "Line 01/02/03 career" chapters.
+
+
+**Asset credits (CC0):** 2036 sky `assets/city/sky_2036.jpg` is Poly Haven's kloofendal_48d_partly_cloudy_puresky by Greg Zaal. Surface textures in `assets/textures/` are ambientCG Asphalt031, PavingStones128 and Concrete031. See `assets/city/SKY_CREDITS.md` and `assets/textures/CREDITS.md`.

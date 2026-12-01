@@ -48,7 +48,7 @@ function cloneMaterials(root, fn) {
   });
 }
 
-export function createStationDistrict({ oldScene, grandScene, todScene, interchangeScene, treeScene, lrtScene, prep, phone }) {
+export function createStationDistrict({ oldScene, grandScene, todScene, interchangeScene, treeScene, lrtScene, prep, phone, surfaces }) {
   const group = new THREE.Group();
   const grow = [];   // { obj, from, to, ease, vis } scale.y growth windows
   const set = (obj, k, minVis = 0.02) => {
@@ -85,9 +85,11 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   // ---- plaza: sandstone paving, shade trees, benches ------------------------------------------
   const plaza = new THREE.Group();
   const pw = PLAZA.x1 - PLAZA.x0, pl = PLAZA.z1 - PLAZA.z0;
+  const pavingMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.88 });
+  if (surfaces) surfaces.use('paving', pavingMat, 3.0, (m) => { m.color.setHex(0xd6cbb8).multiplyScalar(1.5); });
   const paving = new THREE.Mesh(
     new THREE.BoxGeometry(pw, 0.1, pl),
-    new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.88 })
+    pavingMat
   );
   paving.geometry.translate(0, 0.05, 0);
   paving.position.set((PLAZA.x0 + PLAZA.x1) / 2, 0.06, (PLAZA.z0 + PLAZA.z1) / 2);
