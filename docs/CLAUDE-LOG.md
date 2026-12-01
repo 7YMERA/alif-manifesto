@@ -1,6 +1,10 @@
-# Ruang Kita (ruangkita-my, formerly alif-manifesto) handoff & agent log
+# Jalan Kita (jalankita-my, formerly ruangkita-my / alif-manifesto) handoff & agent log
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
+
+## 2026-12-01 · Renamed again: Jalan Kita
+
+- The owner renamed the brand to **Jalan Kita** ("Our Street"; it also echoes *jalan-jalan*) because "Ruang Kita" was hard to remember. The slogan stays **"Selamat, bukan nasib"**. Repo `7YMERA/jalankita-my` (GitHub redirects the old names). Live at `jalankita-my.vercel.app` (`ruangkita-my.vercel.app` now 404s). All site copy, the package name, README and HANDOFF were updated; older log entries below keep the names used at the time.
 
 ## 2026-12-01 · Cross-project handoff
 

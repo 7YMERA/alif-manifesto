@@ -1,23 +1,23 @@
-# Handoff: Ruang Kita + KakiLima (written 2026-12-01)
+# Handoff: Jalan Kita + KakiLima (written 2026-12-01)
 
 This is for a Claude project that works on two repos in parallel. Read this file first, then each repo's own log:
-- **Ruang Kita:** `docs/CLAUDE-LOG.md`, plus the skill at `7YMERA/skills` → `project-skills/ruangkita-my/SKILL.md`.
+- **Jalan Kita:** `docs/CLAUDE-LOG.md`, plus the skill at `7YMERA/skills` → `project-skills/jalankita-my/SKILL.md`.
 - **KakiLima:** `docs/claudes-corner.md`, plus its `CLAUDE.md`.
 
 ---
 
 ## 1. The two sites and how they relate
 
-| | **Ruang Kita** (the plan) | **KakiLima** (the voice) |
+| | **Jalan Kita** (the plan) | **KakiLima** (the voice) |
 |---|---|---|
 | What it is | Interactive 3D manifesto: what the owner will build, 2026–2036 | The owner's advocate blog: walkability news *with his commentary*, the people making Malaysia walkable, a community report wall |
-| Repo | `7YMERA/ruangkita-my` (renamed from `alif-manifesto` on 2026-12-01) | `7YMERA/kakilima` |
-| Live | `ruangkita-my.vercel.app` | `kakilima-iota.vercel.app` |
+| Repo | `7YMERA/jalankita-my` (renamed from `alif-manifesto`, then `ruangkita-my`, on 2026-12-01) | `7YMERA/kakilima` |
+| Live | `jalankita-my.vercel.app` | `kakilima-iota.vercel.app` |
 | Stack | Vite + vanilla JS + Three.js `0.128.0`, Lenis, GSAP, Web Audio. Static `dist/`, no server | Next.js 16 App Router, React 19, TypeScript, Tailwind v4, Neon Postgres, Vercel Blob, server actions |
 | Changes | Slowly; must stay authoritative | Weekly; rides the current Malaysian walkability trend |
 | Language | English | Today EN/MS/ZH/TA. The owner wants **English only** (drop i18n) |
 
-**The link:** every KakiLima story is tagged with the Ruang Kita goal it supports and ends with "What I'd do → Ruang Kita, Goal N", deep-linking to that goal's full-screen stage. Ruang Kita shows a small "Latest from KakiLima" strip fed by a JSON feed from KakiLima. **Decided:** do NOT merge the codebases (owner, 2026-12-01). Keep them as two repos and two deploys, linked.
+**The link:** every KakiLima story is tagged with the Jalan Kita goal it supports and ends with "What I'd do → Jalan Kita, Goal N", deep-linking to that goal's full-screen stage. Jalan Kita shows a small "Latest from KakiLima" strip fed by a JSON feed from KakiLima. **Decided:** do NOT merge the codebases (owner, 2026-12-01). Keep them as two repos and two deploys, linked.
 
 **Owner's positioning:** a **long-term advocate**. KakiLima is *his* coverage and commentary, labelled as such (e.g. "Walkability news and commentary by Alif Najmi"), not neutral news. Date every post and keep a public archive, because the archive proves "since". Credit other advocates generously. Link to sources; never copy full articles. If he becomes a formal candidate, election rules (Election Offences Act) may treat campaign-period posts as campaign material, so flag that to him then. Not legal advice.
 
@@ -34,7 +34,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
 - **English by default.** Malay terms are fine where natural (kaki lima, jalan-jalan, wakaf, pasar malam, Stesen).
 - **Palette:** RapidKL Cobalt `#0047AB`, Signal Red `#D92332`, Tropical Emerald `#0E7C59`, Sandstone `#D6CBB8`, Golden Sky `#FFB259`. **No purple or magenta, ever.**
 - **Highways:** keep existing ones, stop building new urban mega-highways, green the old ones. Never "destroy highways".
-- **Ruang Kita camera:** a calm, straight glide. No mouse-follow, no zig-zags.
+- **Jalan Kita camera:** a calm, straight glide. No mouse-follow, no zig-zags.
 - **Commits:** author as `git -c user.name=Claude -c user.email=noreply@anthropic.com`, and work on a feature branch. **Never push to `main` or open a PR unless the owner asks.** No model names in commits or code.
 - **Model split** (owner's cost/quality benchmark):
   - **Opus** plans, specs and reviews screenshots/diffs.
@@ -64,7 +64,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 ---
 
-## 3. Ruang Kita: exact state
+## 3. Jalan Kita: exact state
 
 - **Branch** `claude/eager-goldberg-x3bp1t` at `7b06055`, **15 commits ahead of `main` (`4b34296`) and NOT merged.**
   - **Vercel production builds `main`, so the live site does not show any of this work yet.**
@@ -94,10 +94,10 @@ This is for a Claude project that works on two repos in parallel. Read this file
   - Eevee/Workbench need a GPU, so preview with **Cycles on CPU**.
 - **Headless screenshots:** Playwright Chromium with `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`. It runs at ~1.5 fps, so use `reducedMotion: 'reduce'` for static shots. **Motion has never been watched at full frame rate.**
 
-### Ruang Kita: open tasks, in priority order
+### Jalan Kita: open tasks, in priority order
 1. **Owner device check (owner, not code).** Scroll the branch preview on an iPhone and a laptop. Look for traffic and walker clipping, the stage camera glides, the hold buttons, and phone readability. Report what feels off.
 2. **New social card.** `assets/og-card.png` (1200×630) still says the old manifesto title.
-   - Render a 3D frame (e.g. the Goal 2 or Goal 3 stage at t≈0.85) plus the text "Ruang Kita · Selamat, bukan nasib" and the three goals.
+   - Render a 3D frame (e.g. the Goal 2 or Goal 3 stage at t≈0.85) plus the text "Jalan Kita · Selamat, bukan nasib" and the three goals.
    - Keep it under 400 KB. Keep the `og:image` meta.
 3. **Print/PDF manifesto.**
    - A separate page (Vite multi-page input, e.g. `print.html`) with an A4 print stylesheet:
@@ -121,7 +121,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
    - The Komuter train's motion was never watched.
    - The z -46 footbridge's grime→clean change is subtle.
 
-**Ruang Kita gotchas:**
+**Jalan Kita gotchas:**
 - Never allocate `THREE.Vector3/Color/Object3D` inside `animate()`.
 - Landmark glass needs `polygonOffset`. Merdeka 118 / TRX need crease-angle normals (`landmarkNormals.js`); never use `flatShading`.
 - The OSM city `groundKept` must stay ≥ 600.
@@ -165,9 +165,9 @@ This is for a Claude project that works on two repos in parallel. Read this file
      - `topics[]`, `image_url` (optional, own or licensed only)
    - **Pages:** `/news` (list, filter by goal), `/news/[id]`.
    - **Admin:** the existing admin page gains a Stories tab: draft queue → edit → publish.
-   - **Feed:** `/api/feed.json` returns the latest 10 published stories, each with `{title, summary, url, goal, published_at}` and a CORS header allowing the Ruang Kita origin. Ruang Kita task 4 reads this.
-   - Every story page ends with a "What I'd do → Ruang Kita" card deep-linking to the goal stage:
-     - `https://ruangkita-my.vercel.app/#goal-1` (lane)
+   - **Feed:** `/api/feed.json` returns the latest 10 published stories, each with `{title, summary, url, goal, published_at}` and a CORS header allowing the Jalan Kita origin. Jalan Kita task 4 reads this.
+   - Every story page ends with a "What I'd do → Jalan Kita" card deep-linking to the goal stage:
+     - `https://jalankita-my.vercel.app/#goal-1` (lane)
      - `#goal-2` (station)
      - `#goal-shared` (car parks)
      - `#goal-3` (safety)
@@ -179,11 +179,11 @@ This is for a Claude project that works on two repos in parallel. Read this file
    - Never auto-publish. Never store full article text.
 5. **People section.** Rename "Directory" to "People making Malaysia walkable" and tag each advocate with the goal they push. Only list public accounts of people who campaign publicly (existing rule in `data/advocates.ts`).
 6. **Cross-navigation and labelling.**
-   - Header link "The plan → Ruang Kita"; Ruang Kita's top bar link "KakiLima" becomes "News".
+   - Header link "The plan → Jalan Kita"; Jalan Kita's top bar link "KakiLima" becomes "News".
    - Site tagline: "Walkability news and commentary by Alif Najmi, a long-term advocate."
 7. **"KakiLima Weekly" anchor kit** (a later phase).
    - Each week, generate from the week's published stories:
-     - a 60–90 s vertical-video script (3 stories, the owner's take, one call to action ending on a Ruang Kita goal)
+     - a 60–90 s vertical-video script (3 stories, the owner's take, one call to action ending on a Jalan Kita goal)
      - a 1080×1920 cover image
      - an optional newsletter draft
    - The owner records on his phone. The owner's father made a similar show; that is a nice "about" story if he wants it told.
@@ -204,11 +204,11 @@ This is for a Claude project that works on two repos in parallel. Read this file
   | `wall_posts` | the current `reports` columns (`category, state, area, title, description, photo_url, photo_alt, ip_hash, status`, …) | anon: `status = 'approved'` | KakiLima server action only (rate limit stays: 5/hour per salted IP hash) |
   | `pledges` | `id, created_at, ip_hash` (no names, no emails) | nobody directly | only the `add_pledge()` function |
 
-- **Pledge counter, no backend for Ruang Kita:**
+- **Pledge counter, no backend for Jalan Kita:**
   - SQL function `add_pledge(p_fingerprint text)`, `SECURITY DEFINER`. It hashes the fingerprint with a server-side salt, rejects a repeat from the same hash within 24 h, inserts, and returns the new total.
   - SQL function `pledge_count()` returns the total.
   - Grant `EXECUTE` on both to `anon`; no direct table access.
-  - Ruang Kita calls both with `@supabase/supabase-js` and the **publishable/anon key** (safe in client code only because RLS + functions guard everything). It falls back silently to today's local-only stamp if Supabase is unreachable or paused.
+  - Jalan Kita calls both with `@supabase/supabase-js` and the **publishable/anon key** (safe in client code only because RLS + functions guard everything). It falls back silently to today's local-only stamp if Supabase is unreachable or paused.
   - Before shipping, check abuse limits. If spam appears, add a Supabase Edge Function with a real rate limit, or Cloudflare Turnstile.
 - **Storage:** bucket `wall-photos`, public read. Uploads only through the KakiLima server action, which keeps today's resize + EXIF strip with `sharp` and then uploads with the service role. Rewrite `lib/photos.ts` from `@vercel/blob` to Supabase Storage.
 - **KakiLima code migration:**
@@ -217,20 +217,20 @@ This is for a Claude project that works on two repos in parallel. Read this file
   - Rename `reports` → `wall_posts` in a migration, with a one-off copy of the existing Neon rows (export, then import) if the owner wants old posts kept. Ask.
 - **Secrets:**
   - Vercel env on **kakilima**: `DATABASE_URL` (Supabase pooler), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only, never in client code or the repo), `ADMIN_PASSWORD`. Remove `BLOB_READ_WRITE_TOKEN` once Blob is gone.
-  - On **ruangkita-my**: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public by design).
-- **Feed:** KakiLima's `/api/feed.json` stays the contract Ruang Kita reads for stories. Alternatively, Ruang Kita may read `stories` directly with the anon key. Pick one and document it in both repos' logs.
+  - On **jalankita-my**: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public by design).
+- **Feed:** KakiLima's `/api/feed.json` stays the contract Jalan Kita reads for stories. Alternatively, Jalan Kita may read `stories` directly with the anon key. Pick one and document it in both repos' logs.
 - **Use the Supabase MCP the safe way:** list tables before changing the schema, apply schema changes as migrations, and run `get_advisors` (security + performance) after every schema change. Never read server files or run OS commands via SQL.
 
 ## 6. Owner to-dos (not code)
-- [ ] Device check on the Ruang Kita branch preview (section 3, task 1), then say "merge" when happy.
-- [ ] In the new project, attach both repos with **push** access: `7YMERA/ruangkita-my` and `7YMERA/kakilima`. `7YMERA/skills` is optional, for the skill files.
+- [ ] Device check on the Jalan Kita branch preview (section 3, task 1), then say "merge" when happy.
+- [ ] In the new project, attach both repos with **push** access: `7YMERA/jalankita-my` and `7YMERA/kakilima`. `7YMERA/skills` is optional, for the skill files.
 - [x] Pledge counter and all data: **Supabase** (decided 2026-12-01).
 - [ ] Create the Supabase project on your **personal** account (region Singapore), or tell a session to create it with the connector. Then put the keys in Vercel (section 5, Secrets).
 - [ ] Say whether old Neon wall posts should be copied over or dropped.
 - [ ] KakiLima Vercel: confirm `ADMIN_PASSWORD` is set. `DATABASE_URL` gets replaced with the Supabase pooler string; `BLOB_READ_WRITE_TOKEN` can go once photos move to Supabase Storage. If the AI-draft step is wanted, add an Anthropic API key in Vercel env.
-- [ ] Optional: custom domains (e.g. `ruangkita.my`, plus `kakilima.my` or a `news.` subdomain).
+- [ ] Optional: custom domains (e.g. `jalankita.my`, plus `kakilima.my` or a `news.` subdomain).
 
 ## 7. Suggested parallel split for the new project
-- **Session A (Ruang Kita):** tasks 3.2 social card → 3.3 print/PDF → 3.6 performance.
+- **Session A (Jalan Kita):** tasks 3.2 social card → 3.3 print/PDF → 3.6 performance.
 - **Session B (KakiLima):** tasks 4.1 → 4.1b Supabase → 4.2 English-only → 4.3 newsroom + feed → 4.6 cross-nav.
 - **Join points:** once the Supabase project exists, A does 3.5 (the pledge counter). When B ships `/api/feed.json`, A does 3.4, the "Latest from KakiLima" strip. Agree on the feed shape above and don't change it without updating both.

@@ -7,7 +7,7 @@ import { ManifestoAudio } from './audio.js';
 
 const CONFETTI_COLORS = ['#0047AB', '#D92332', '#0E7C59', '#FFB259', '#FCF9F3'];
 const CONFETTI_COUNT = 28;
-const SHARE_TEXT = 'Ruang Kita · Selamat, bukan nasib. Alif Najmi’s plan for 2026–2036: a lane for buses & motorbikes, a city around every station, and empty car parks turned into places for people.';
+const SHARE_TEXT = 'Jalan Kita · Selamat, bukan nasib. Alif Najmi’s plan for 2026–2036: a lane for buses & motorbikes, a city around every station, and empty car parks turned into places for people.';
 const HONK_MESSAGE = 'Honk! Bus 750 is still stuck';
 const IGNORED_HONK_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A']);
 

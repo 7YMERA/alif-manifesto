@@ -1,6 +1,6 @@
-# Ruang Kita · Alif Najmi’s plan for 2026–2036
+# Jalan Kita · Alif Najmi’s plan for 2026–2036
 
-> **Ruang Kita** ("Our Space") · slogan **"Selamat, bukan nasib"** (safe, not lucky). Repo `7YMERA/ruangkita-my` (renamed from `alif-manifesto` on 2026-12-01), live at `ruangkita-my.vercel.app`.
+> **Jalan Kita** ("Our Street") · slogan **"Selamat, bukan nasib"** (safe, not lucky). Repo `7YMERA/jalankita-my` (renamed from `alif-manifesto`, then `ruangkita-my`, on 2026-12-01), live at `jalankita-my.vercel.app`.
 
 An interactive, scroll-driven 3D Malaysian civic & political manifesto for **Muhammad Alif Najmi (`7YMERA`)** charting a personal 10-year roadmap (2026–2036) toward Malaysian public office, told as a five-act story with the voter as hero. Three signature goals lead: a shared lane for buses and motorbikes, a city beside every train station, and shared community spaces built on underused car parks. It also covers high-frequency railways, greened & flower-decorated existing highways, continuous shaded sidewalks (*kaki lima*), elderly-first crossings, and vibrant shared community spaces.
 
@@ -8,7 +8,7 @@ An interactive, scroll-driven 3D Malaysian civic & political manifesto for **Muh
 
 ## Agent Handoff & Owner Rules (Read First!)
 
-> **Working on Ruang Kita and KakiLima together?** Start with [`docs/HANDOFF.md`](docs/HANDOFF.md): the exact state, owner rules, three signature goals, and the open task lists for both repos.
+> **Working on Jalan Kita and KakiLima together?** Start with [`docs/HANDOFF.md`](docs/HANDOFF.md): the exact state, owner rules, three signature goals, and the open task lists for both repos.
 
 Read [`docs/CLAUDE-LOG.md`](docs/CLAUDE-LOG.md) and `7YMERA/skills/project-skills/alif-manifesto/SKILL.md` first, and update `docs/CLAUDE-LOG.md` + this `README.md` in the same commit. Follow these non-negotiable rules from the owner:
 
@@ -124,7 +124,7 @@ npm run build      # outputs dist/
 npm run preview    # serves dist/ on :4173
 ```
 
-**Deploy on Vercel**: Import `7YMERA/ruangkita-my` → Framework Preset: **Vite** (settings come from `vercel.json`: `npm run build`, output `dist`).
+**Deploy on Vercel**: Import `7YMERA/jalankita-my` → Framework Preset: **Vite** (settings come from `vercel.json`: `npm run build`, output `dist`).
 
 **Before pushing**: `npm run check` (city and camera oracle), `node --check src/*.js`, `npm run build` with zero errors, and look at a real frame at 1300 px and 390 px (light theme).
 
