@@ -10,6 +10,7 @@
 - Jejantas (owner: bridges are fine, but not tall/tiring/disconnected/unmaintained): z -46 and -142 bridges go grimy+tall (2026) to lower (scale.y 0.88, deck underside >= 4.6 m) + clean (2036). Raised sandstone zebra with green walk signals at z -70.
 - Models built headless with `bpy==5.3.0` (pip, Python 3.13; Eevee/Workbench need a GPU, so previews use Cycles CPU).
 - Known: headless Chromium runs ~1.5 fps, so live vehicle spacing was not watched in motion; check on a real device. On phones the Fix 2 card covers most of the lane (existing card layout).
+- Owner policy added to Fix 4: driving-school module "Pedestrians have the road. Always stop." for new drivers and test retakers (teach the law and penalty, then enforce). Keep it.
 - Next: Goal 2 in 3D (grand KTM station + neighbourhood), then "hold to see 2026" per goal.
 
 ## 2026-12-01 · Story rewrite + two signature goals
