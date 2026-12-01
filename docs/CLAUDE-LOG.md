@@ -2,6 +2,10 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-01 · Cross-project handoff
+
+- `docs/HANDOFF.md` is the single starting point for a project that works on Ruang Kita and KakiLima in parallel: positioning (plan vs advocate's voice), owner rules, exact branch state (15 commits ahead of `main`, unmerged), prioritised tasks for both repos, the feed contract between them, and the owner's to-dos.
+
 ## 2026-12-01 · Rebrand to Ruang Kita
 
 - Owner chose the name **Ruang Kita** ("Our Space"), slogan **"Selamat, bukan nasib"**. GitHub repo renamed by the owner to `7YMERA/ruangkita-my` (agents cannot change repo settings through the session proxy); Vercel project is `ruangkita-my.vercel.app`. Title, top bar, gate eyebrow, OG/Twitter titles, corner badge, share text and package name updated. The owner's name stays on the site (brand sub-line, gate, copyright). `assets/og-card.png` still shows the old title: regenerate it.

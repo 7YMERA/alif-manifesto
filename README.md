@@ -8,6 +8,8 @@ An interactive, scroll-driven 3D Malaysian civic & political manifesto for **Muh
 
 ## Agent Handoff & Owner Rules (Read First!)
 
+> **Working on Ruang Kita and KakiLima together?** Start with [`docs/HANDOFF.md`](docs/HANDOFF.md): the exact state, owner rules, three signature goals, and the open task lists for both repos.
+
 Read [`docs/CLAUDE-LOG.md`](docs/CLAUDE-LOG.md) and `7YMERA/skills/project-skills/alif-manifesto/SKILL.md` first, and update `docs/CLAUDE-LOG.md` + this `README.md` in the same commit. Follow these non-negotiable rules from the owner:
 
 1. **Privacy (Public Repo)**:

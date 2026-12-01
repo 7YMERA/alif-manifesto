@@ -1,0 +1,205 @@
+# Handoff: Ruang Kita + KakiLima (written 2026-12-01)
+
+This is for a Claude project that works on two repos in parallel. Read this file first, then each repo's own log:
+- **Ruang Kita:** `docs/CLAUDE-LOG.md`, plus the skill at `7YMERA/skills` → `project-skills/ruangkita-my/SKILL.md`.
+- **KakiLima:** `docs/claudes-corner.md`, plus its `CLAUDE.md`.
+
+---
+
+## 1. The two sites and how they relate
+
+| | **Ruang Kita** (the plan) | **KakiLima** (the voice) |
+|---|---|---|
+| What it is | Interactive 3D manifesto: what the owner will build, 2026–2036 | The owner's advocate blog: walkability news *with his commentary*, the people making Malaysia walkable, a community report wall |
+| Repo | `7YMERA/ruangkita-my` (renamed from `alif-manifesto` on 2026-12-01) | `7YMERA/kakilima` |
+| Live | `ruangkita-my.vercel.app` | `kakilima-iota.vercel.app` |
+| Stack | Vite + vanilla JS + Three.js `0.128.0`, Lenis, GSAP, Web Audio. Static `dist/`, no server | Next.js 16 App Router, React 19, TypeScript, Tailwind v4, Neon Postgres, Vercel Blob, server actions |
+| Changes | Slowly; must stay authoritative | Weekly; rides the current Malaysian walkability trend |
+| Language | English | Today EN/MS/ZH/TA. The owner wants **English only** (drop i18n) |
+
+**The link:** every KakiLima story is tagged with the Ruang Kita goal it supports and ends with "What I'd do → Ruang Kita, Goal N", deep-linking to that goal's full-screen stage. Ruang Kita shows a small "Latest from KakiLima" strip fed by a JSON feed from KakiLima. **Decided:** do NOT merge the codebases (owner, 2026-12-01). Keep them as two repos and two deploys, linked.
+
+**Owner's positioning:** a **long-term advocate**. KakiLima is *his* coverage and commentary, labelled as such (e.g. "Walkability news and commentary by Alif Najmi"), not neutral news. Date every post and keep a public archive, because the archive proves "since". Credit other advocates generously. Link to sources; never copy full articles. If he becomes a formal candidate, election rules (Election Offences Act) may treat campaign-period posts as campaign material, so flag that to him then. Not legal advice.
+
+---
+
+## 2. Owner rules (both repos, non-negotiable)
+
+- **Privacy:**
+  - Never mention age; use years only.
+  - No employer, client or colleague names.
+  - Residence only as "Section 13, Shah Alam".
+  - No GitHub source links in the UI.
+  - Don't name the hypermarket brand from his Goal 3 story.
+- **English by default.** Malay terms are fine where natural (kaki lima, jalan-jalan, wakaf, pasar malam, Stesen).
+- **Palette:** RapidKL Cobalt `#0047AB`, Signal Red `#D92332`, Tropical Emerald `#0E7C59`, Sandstone `#D6CBB8`, Golden Sky `#FFB259`. **No purple or magenta, ever.**
+- **Highways:** keep existing ones, stop building new urban mega-highways, green the old ones. Never "destroy highways".
+- **Ruang Kita camera:** a calm, straight glide. No mouse-follow, no zig-zags.
+- **Commits:** author as `git -c user.name=Claude -c user.email=noreply@anthropic.com`, and work on a feature branch. **Never push to `main` or open a PR unless the owner asks.** No model names in commits or code.
+- **Model split** (owner's cost/quality benchmark):
+  - **Opus** plans, specs and reviews screenshots/diffs.
+  - **Sonnet** builds and edits (code, Blender).
+  - **Haiku** searches and audits.
+  - Write specs to files and hand them to builder subagents.
+
+### The three signature goals (they must be impossible to miss)
+1. **One lane for buses & motorbikes.**
+   - The idea: a walled, shared lane out of car traffic, extending the Federal Highway motorcycle-lane idea. The real aim is that nobody is *forced* to ride a motorbike.
+   - Includes Dutch-style **Bike & Ride** parking (bikes first, a separate motorbike bay) and separate protected bike lanes.
+2. **A city around every station, not a highway.**
+   - Grand stations: a modern tropical roof plus white heritage arches.
+   - Bus stops with shade, seats, live times and a safe crossing (today they're "a pole and a puddle").
+   - Homes and shops within a 10-minute walk.
+3. **Turn empty car parks into places for people.** The owner's *strongest* goal.
+   - Tax breaks for landowners who convert underused parking into parks or shop lots.
+   - Stack the parking, either underground or in parking buildings.
+   - The building's ground floor holds shop lots, food stalls and a bus stop, so it is also a **park & ride**.
+
+### Other owner positions
+- **"Cross the road and feel safe, not lucky"** (the site slogan in Malay: *"Selamat, bukan nasib"*).
+- Footbridges (jejantas) are fine only if they're low, have lifts, are connected to walkways and are maintained.
+- **A driving-school module:** pedestrians have priority, always stop. It teaches the law and the penalty to new drivers and test retakers, with enforcement after.
+- Evening and weekend buses so young people can *jalan-jalan* without a car.
+- The **RapidKL 750 audit** is the spine: Section 13, Shah Alam → Mid Valley, 18 km in 40 min. *"You can add a bus every second, but if it still shares congestion with cars, what's the point?"*
+
+---
+
+## 3. Ruang Kita: exact state
+
+- **Branch** `claude/eager-goldberg-x3bp1t` at `7b06055`, **15 commits ahead of `main` (`4b34296`) and NOT merged.**
+  - **Vercel production builds `main`, so the live site does not show any of this work yet.**
+  - Merge only when the owner says "merge". Fast-forward is possible.
+- **Checks:** `npm run check` (road graph, OSM clearance, camera oracle), `node --check src/*.js`, `npm run build`. All passed at `7b06055`.
+- **Story:** 5 acts.
+  - Act 1: gate → `#opening` (live "time here" clock) → `#frustration` (750 audit).
+  - Act 2: simulator.
+  - Act 3: Fix 1 highways, then a full-screen **goal stage** + detail card for each of:
+    - Goal 1 (`#goal-1` + `#phase-1`)
+    - Goal 2 (`#goal-2` + `#phase-2`)
+    - the crossing (`#goal-3` + `#phase-3`)
+    - Goal 3 (`#goal-shared` + `#shared-spaces`)
+  - Act 4: `#phase-4`, "7:40 a.m., Section 13, 2036" plus the charter.
+  - Act 5: "Who's making this promise", then the pledge.
+- **Goal stages** (`src/app.js` → `ManifestoScene.setGoalProgress(key, t)`):
+  - Keys `lane` / `station` / `crossing` / `shared` drive `laneFactor` / `stationFactor` / `crossFactor` / `sharedFactor`.
+  - Each stage has its own camera pose, pins (`ManifestoScene.project`), and a "Hold to see 2026" button (`setGoalHold`).
+  - Precedence: Before/After ratio override, then the intro lock, then hold.
+- **3D modules:**
+  - `src/city/busMotoLane.js`
+  - `src/city/stationDistrict.js` (station at (62, -128))
+  - `src/city/sharedSpaces.js` (site at (-115, 0, 38))
+  - Exclusion zones `STATION_DISTRICT` / `SHARED_DISTRICT` in `layout.js` + `clearance.js`.
+- **Models:** 9.4 MB in `assets/models/`, all listed in `CATALOG.md`, sources in `blender/`.
+  - Built headless: `pip install bpy==5.3.0` (Python 3.13).
+  - Eevee/Workbench need a GPU, so preview with **Cycles on CPU**.
+- **Headless screenshots:** Playwright Chromium with `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`. It runs at ~1.5 fps, so use `reducedMotion: 'reduce'` for static shots. **Motion has never been watched at full frame rate.**
+
+### Ruang Kita: open tasks, in priority order
+1. **Owner device check (owner, not code).** Scroll the branch preview on an iPhone and a laptop. Look for traffic and walker clipping, the stage camera glides, the hold buttons, and phone readability. Report what feels off.
+2. **New social card.** `assets/og-card.png` (1200×630) still says the old manifesto title.
+   - Render a 3D frame (e.g. the Goal 2 or Goal 3 stage at t≈0.85) plus the text "Ruang Kita · Selamat, bukan nasib" and the three goals.
+   - Keep it under 400 KB. Keep the `og:image` meta.
+3. **Print/PDF manifesto.**
+   - A separate page (Vite multi-page input, e.g. `print.html`) with an A4 print stylesheet:
+     - title
+     - the three goals, each with a stage render
+     - the four fixes
+     - the 750 audit
+     - the 10-year path
+     - the creed
+   - Export `assets/ruang-kita-manifesto.pdf` via Playwright `page.pdf()`.
+   - Link it from `.proof-links` as "Download the plan (PDF)".
+4. **"Latest from KakiLima" strip.** Near `#phase-4`, read KakiLima's feed (section 4, task 3) at runtime, fail silently, and show 3 items with their goal tag. Needs KakiLima task 3 first.
+5. **Shared pledge counter.** Replace the localStorage-only "I'm in" with a real count. Ruang Kita has no server, so either:
+   - use a Vercel serverless function plus a store, or
+   - post to KakiLima's API (its DB already exists).
+   Ask the owner which.
+6. **Performance.** 10 MB of assets load behind the gate.
+   - Draco/Meshopt-compress the GLBs.
+   - Lazy-load the Goal 2 and Goal 3 models when their stage approaches.
+   - Consider a poster frame for first paint.
+7. **Copy polish.** The six charter cards duplicate the fixes. Consider trimming them to a one-line checklist.
+8. **Known small issues:**
+   - On phones, pins are dropped when they'd overlap (sometimes only 2 show).
+   - The Komuter train's motion was never watched.
+   - The z -46 footbridge's grime→clean change is subtle.
+
+**Ruang Kita gotchas:**
+- Never allocate `THREE.Vector3/Color/Object3D` inside `animate()`.
+- Landmark glass needs `polygonOffset`. Merdeka 118 / TRX need crease-angle normals (`landmarkNormals.js`); never use `flatShading`.
+- The OSM city `groundKept` must stay ≥ 600.
+- Section ids are hooks for the HUD, route drawer and scene. The goal factors come from stage progress, not scroll fractions.
+- The Before/After dock threshold is measured from `#phase-4` (not a fixed 0.86).
+- Rail links spanning a stage are hidden on purpose.
+
+---
+
+## 4. KakiLima: current state (read-only so far in this session)
+
+- **Not changed yet.** Last commit seen: `c89fb55` on its default branch.
+- **Pages:** `app/[lang]/`: home, `about`, `report` (official reporting channels), `directory` (advocates, `data/advocates.ts`), `wall` (community posts with photo upload, pending → approved), `admin` (password-protected moderation).
+- **Data:**
+  - Neon Postgres, table `reports` auto-created in `lib/db.ts`.
+  - Photos in Vercel Blob, re-encoded (EXIF stripped).
+  - Rate limit: 5 posts/hour per salted IP hash.
+  - Env: `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `ADMIN_PASSWORD`.
+- **i18n:** `i18n/dictionaries/{en,ms,zh,ta}.ts` plus `[lang]` routing and `proxy.ts` language redirect.
+- **Its own rules:**
+  - Read `docs/claudes-corner.md` first and keep it current.
+  - Next.js 16 has breaking changes: read `node_modules/next/dist/docs/` before writing code.
+  - Tailwind tokens only (no `dark:` classes).
+  - 44 px tap targets; reduced motion respected.
+
+### KakiLima: open tasks, in order
+1. **Get push access.** In the new project, attach `7YMERA/kakilima` with push. This session only had anonymous read.
+2. **Go English-only.**
+   - Remove `[lang]` routing, `proxy.ts` language redirects, the `LanguageSwitcher`, and the `ms/zh/ta` dictionaries.
+   - Move `en.ts` strings inline or keep a single dictionary.
+   - **Add redirects** from `/en/*`, `/ms/*`, `/zh/*` and `/ta/*` to `/*` so old links keep working.
+   - Run `npm run lint` and `npm run build`.
+3. **Newsroom: "News & commentary by Alif Najmi."**
+   - **Schema:** a new `stories` table (keep `reports` untouched). Columns:
+     - `id`, `created_at`, `published_at`
+     - `status`: `draft` | `published` | `rejected`
+     - `title`, `summary` (owner's words, 2–4 sentences), `take` (owner's comment)
+     - `source_name`, `source_url` (required), `source_published_at`
+     - `goal`: `lane` | `station` | `shared` | `safety` | `general`
+     - `topics[]`, `image_url` (optional, own or licensed only)
+   - **Pages:** `/news` (list, filter by goal), `/news/[id]`.
+   - **Admin:** the existing admin page gains a Stories tab: draft queue → edit → publish.
+   - **Feed:** `/api/feed.json` returns the latest 10 published stories, each with `{title, summary, url, goal, published_at}` and a CORS header allowing the Ruang Kita origin. Ruang Kita task 4 reads this.
+   - Every story page ends with a "What I'd do → Ruang Kita" card deep-linking to the goal stage:
+     - `https://ruangkita-my.vercel.app/#goal-1` (lane)
+     - `#goal-2` (station)
+     - `#goal-shared` (car parks)
+     - `#goal-3` (safety)
+4. **Ingest pipeline (drafts only, the owner approves everything).**
+   - A Vercel Cron route (e.g. daily) fetches RSS from Malaysian outlets that publish feeds. **Verify each feed URL and its terms first; don't scrape sites that forbid it.**
+   - Keyword-filter: pejalan kaki, kaki lima, walkability, bus lane, lorong bas, LRT, MRT, KTM, RapidKL, road safety, MIROS, motorcyclist, car park, parking, jejantas, zebra.
+   - Store matches as `draft` with title, source and link.
+   - Optionally use the Claude API to draft a summary + suggested goal tag for the owner to edit. Before writing that code, read the `claude-api` skill for current model ids; the key goes in Vercel env, never in code.
+   - Never auto-publish. Never store full article text.
+5. **People section.** Rename "Directory" to "People making Malaysia walkable" and tag each advocate with the goal they push. Only list public accounts of people who campaign publicly (existing rule in `data/advocates.ts`).
+6. **Cross-navigation and labelling.**
+   - Header link "The plan → Ruang Kita"; Ruang Kita's top bar link "KakiLima" becomes "News".
+   - Site tagline: "Walkability news and commentary by Alif Najmi, a long-term advocate."
+7. **"KakiLima Weekly" anchor kit** (a later phase).
+   - Each week, generate from the week's published stories:
+     - a 60–90 s vertical-video script (3 stories, the owner's take, one call to action ending on a Ruang Kita goal)
+     - a 1080×1920 cover image
+     - an optional newsletter draft
+   - The owner records on his phone. The owner's father made a similar show; that is a nice "about" story if he wants it told.
+
+---
+
+## 5. Owner to-dos (not code)
+- [ ] Device check on the Ruang Kita branch preview (section 3, task 1), then say "merge" when happy.
+- [ ] In the new project, attach both repos with **push** access: `7YMERA/ruangkita-my` and `7YMERA/kakilima`. `7YMERA/skills` is optional, for the skill files.
+- [ ] Decide where the shared pledge counter lives (Ruang Kita function vs KakiLima API).
+- [ ] KakiLima Vercel: confirm `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN` and `ADMIN_PASSWORD` are set. If the AI-draft step is wanted, add an Anthropic API key in Vercel env.
+- [ ] Optional: custom domains (e.g. `ruangkita.my`, plus `kakilima.my` or a `news.` subdomain).
+
+## 6. Suggested parallel split for the new project
+- **Session A (Ruang Kita):** tasks 3.2 social card → 3.3 print/PDF → 3.6 performance.
+- **Session B (KakiLima):** tasks 4.1 → 4.2 English-only → 4.3 newsroom + feed → 4.6 cross-nav.
+- **Join point:** when B ships `/api/feed.json`, A does 3.4, the "Latest from KakiLima" strip. Agree on the feed shape above and don't change it without updating both.
