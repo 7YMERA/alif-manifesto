@@ -110,10 +110,7 @@ This is for a Claude project that works on two repos in parallel. Read this file
    - Export `assets/ruang-kita-manifesto.pdf` via Playwright `page.pdf()`.
    - Link it from `.proof-links` as "Download the plan (PDF)".
 4. **"Latest from KakiLima" strip.** Near `#phase-4`, read KakiLima's feed (section 4, task 3) at runtime, fail silently, and show 3 items with their goal tag. Needs KakiLima task 3 first.
-5. **Shared pledge counter.** Replace the localStorage-only "I'm in" with a real count. Ruang Kita has no server, so either:
-   - use a Vercel serverless function plus a store, or
-   - post to KakiLima's API (its DB already exists).
-   Ask the owner which.
+5. **Shared pledge counter.** Replace the localStorage-only "I'm in" with a live count via Supabase (`add_pledge()` / `pledge_count()`, section 5). Show the count beside the button: "2,481 people are in". Needs the Supabase project first.
 6. **Performance.** 10 MB of assets load behind the gate.
    - Draco/Meshopt-compress the GLBs.
    - Lazy-load the Goal 2 and Goal 3 models when their stage approaches.
@@ -152,13 +149,14 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 ### KakiLima: open tasks, in order
 1. **Get push access.** In the new project, attach `7YMERA/kakilima` with push. This session only had anonymous read.
+1b. **Move to Supabase** (section 5), once the owner has created or approved the project: migrations, the pooler `DATABASE_URL`, Storage instead of Blob, `reports` → `wall_posts`. Do this before the newsroom so `stories` is born in Supabase.
 2. **Go English-only.**
    - Remove `[lang]` routing, `proxy.ts` language redirects, the `LanguageSwitcher`, and the `ms/zh/ta` dictionaries.
    - Move `en.ts` strings inline or keep a single dictionary.
    - **Add redirects** from `/en/*`, `/ms/*`, `/zh/*` and `/ta/*` to `/*` so old links keep working.
    - Run `npm run lint` and `npm run build`.
 3. **Newsroom: "News & commentary by Alif Najmi."**
-   - **Schema:** a new `stories` table (keep `reports` untouched). Columns:
+   - **Schema:** a new `stories` table in **Supabase** (section 5). Columns:
      - `id`, `created_at`, `published_at`
      - `status`: `draft` | `published` | `rejected`
      - `title`, `summary` (owner's words, 2–4 sentences), `take` (owner's comment)
@@ -192,14 +190,47 @@ This is for a Claude project that works on two repos in parallel. Read this file
 
 ---
 
-## 5. Owner to-dos (not code)
+## 5. Shared backend: Supabase (owner decision, 2026-12-01)
+
+**Decided:** one Supabase project (Postgres + Storage + row-level security) serves BOTH sites. It replaces KakiLima's Neon Postgres and Vercel Blob. Don't add a Google Drive/Sheets database for public writes: rate limits, no transactions, and strangers' uploads in the owner's personal Drive. A Google Sheet is acceptable later ONLY as an optional phone-friendly editor for `stories` that syncs into Supabase (owner-only writes).
+
+- **Account:** the owner's personal Supabase account, never anything work-related. The claude.ai Supabase connector is available in sessions (`mcp__Supabase__*`). **Creating the project, choosing a region (pick Singapore, `ap-southeast-1`) or upgrading needs the owner's explicit go-ahead.** The free tier is fine to start. Free projects pause after ~1 week with no activity; the Pro tier (~US$25/month) doesn't pause. Tell the owner if a pause becomes a problem.
+- **Tables** (all with RLS ON; manage schema as migrations, e.g. `supabase/migrations/` in the KakiLima repo):
+
+  | Table | Columns | Who reads | Who writes |
+  |---|---|---|---|
+  | `stories` | as in section 4, task 3 | anon: rows where `status = 'published'` | owner only, via the KakiLima admin (server, service role) |
+  | `advocates` | `id, name, kind, topics[], links jsonb, goal, sort` | anon: all | owner only |
+  | `wall_posts` | the current `reports` columns (`category, state, area, title, description, photo_url, photo_alt, ip_hash, status`, …) | anon: `status = 'approved'` | KakiLima server action only (rate limit stays: 5/hour per salted IP hash) |
+  | `pledges` | `id, created_at, ip_hash` (no names, no emails) | nobody directly | only the `add_pledge()` function |
+
+- **Pledge counter, no backend for Ruang Kita:**
+  - SQL function `add_pledge(p_fingerprint text)`, `SECURITY DEFINER`. It hashes the fingerprint with a server-side salt, rejects a repeat from the same hash within 24 h, inserts, and returns the new total.
+  - SQL function `pledge_count()` returns the total.
+  - Grant `EXECUTE` on both to `anon`; no direct table access.
+  - Ruang Kita calls both with `@supabase/supabase-js` and the **publishable/anon key** (safe in client code only because RLS + functions guard everything). It falls back silently to today's local-only stamp if Supabase is unreachable or paused.
+  - Before shipping, check abuse limits. If spam appears, add a Supabase Edge Function with a real rate limit, or Cloudflare Turnstile.
+- **Storage:** bucket `wall-photos`, public read. Uploads only through the KakiLima server action, which keeps today's resize + EXIF strip with `sharp` and then uploads with the service role. Rewrite `lib/photos.ts` from `@vercel/blob` to Supabase Storage.
+- **KakiLima code migration:**
+  - `lib/db.ts` keeps the `postgres` client. Point it at Supabase's **pooler** connection string (keep `prepare: false`).
+  - Move the `CREATE TABLE IF NOT EXISTS` into a migration.
+  - Rename `reports` → `wall_posts` in a migration, with a one-off copy of the existing Neon rows (export, then import) if the owner wants old posts kept. Ask.
+- **Secrets:**
+  - Vercel env on **kakilima**: `DATABASE_URL` (Supabase pooler), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only, never in client code or the repo), `ADMIN_PASSWORD`. Remove `BLOB_READ_WRITE_TOKEN` once Blob is gone.
+  - On **ruangkita-my**: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public by design).
+- **Feed:** KakiLima's `/api/feed.json` stays the contract Ruang Kita reads for stories. Alternatively, Ruang Kita may read `stories` directly with the anon key. Pick one and document it in both repos' logs.
+- **Use the Supabase MCP the safe way:** list tables before changing the schema, apply schema changes as migrations, and run `get_advisors` (security + performance) after every schema change. Never read server files or run OS commands via SQL.
+
+## 6. Owner to-dos (not code)
 - [ ] Device check on the Ruang Kita branch preview (section 3, task 1), then say "merge" when happy.
 - [ ] In the new project, attach both repos with **push** access: `7YMERA/ruangkita-my` and `7YMERA/kakilima`. `7YMERA/skills` is optional, for the skill files.
-- [ ] Decide where the shared pledge counter lives (Ruang Kita function vs KakiLima API).
-- [ ] KakiLima Vercel: confirm `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN` and `ADMIN_PASSWORD` are set. If the AI-draft step is wanted, add an Anthropic API key in Vercel env.
+- [x] Pledge counter and all data: **Supabase** (decided 2026-12-01).
+- [ ] Create the Supabase project on your **personal** account (region Singapore), or tell a session to create it with the connector. Then put the keys in Vercel (section 5, Secrets).
+- [ ] Say whether old Neon wall posts should be copied over or dropped.
+- [ ] KakiLima Vercel: confirm `ADMIN_PASSWORD` is set. `DATABASE_URL` gets replaced with the Supabase pooler string; `BLOB_READ_WRITE_TOKEN` can go once photos move to Supabase Storage. If the AI-draft step is wanted, add an Anthropic API key in Vercel env.
 - [ ] Optional: custom domains (e.g. `ruangkita.my`, plus `kakilima.my` or a `news.` subdomain).
 
-## 6. Suggested parallel split for the new project
+## 7. Suggested parallel split for the new project
 - **Session A (Ruang Kita):** tasks 3.2 social card → 3.3 print/PDF → 3.6 performance.
-- **Session B (KakiLima):** tasks 4.1 → 4.2 English-only → 4.3 newsroom + feed → 4.6 cross-nav.
-- **Join point:** when B ships `/api/feed.json`, A does 3.4, the "Latest from KakiLima" strip. Agree on the feed shape above and don't change it without updating both.
+- **Session B (KakiLima):** tasks 4.1 → 4.1b Supabase → 4.2 English-only → 4.3 newsroom + feed → 4.6 cross-nav.
+- **Join points:** once the Supabase project exists, A does 3.5 (the pledge counter). When B ships `/api/feed.json`, A does 3.4, the "Latest from KakiLima" strip. Agree on the feed shape above and don't change it without updating both.
