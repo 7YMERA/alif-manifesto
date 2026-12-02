@@ -43,9 +43,12 @@ This is for a Claude project that works on two repos in parallel. Read this file
   - Write specs to files and hand them to builder subagents.
 
 ### The three signature goals (they must be impossible to miss)
-1. **One lane for buses & motorbikes.**
-   - The idea (owner's design, Phase 2): Malaysia drives on the LEFT, so the bus + motorbike lane is the **leftmost (outermost) lane of each direction**, like the Federal Highway's motorcycle lane but widened to 4.5 m so buses fit. Motorbikes pass a slow or stopped bus inside the lane. At every stop the bus curves into a 3.2 m **bay** cut into the verge, right in front of homes, dwells ~4 s and rejoins. The cross-section lives ONLY in `src/city/layout.js` (`CROSS`, `X`, `STOPS`, `bikeTrackX`); never hard-code lane x values. The real aim is that nobody is *forced* to ride a motorbike.
-   - Includes Dutch-style **Bike & Ride** parking (bikes first, a separate motorbike bay) and separate protected bike lanes.
+1. **Own lanes for buses and motorbikes.**
+   - Cross-section per direction (layout.js `CROSS`/`X`, single source): 1.0 m median, 2 car lanes of 3.3 m, 0.4 m kerb, **bus lane 3.6 m** (cobalt, "BAS SAHAJA"), 0.6 m low kerb with bollards, **motorbike lane 4.2 m** (ochre, "MOTOSIKAL 50"; inner 2.9 m for motorbikes, outer 1.3 m "slow side" with a dashed line and bicycle symbols for the few cyclists), 0.5 m kerb, 4 m kaki lima.
+   - **Floating island stops** at `STOPS` = z 40, 2, -178, -220 (moved from the old -30/-122/-163/-208 to clear the tunnel): the bus lane widens 3.2 m into a 30 m bay, a 2.6 m island carries the shelter and board, the motorbike lane swings 5.8 m outward round it (`stopAt`, `motoCentre`) and crosses a raised zebra; riders go 30 km/h and yield while a pedestrian crosses (`yieldZebra`, first two stops have live pedestrians).
+   - **Motorbike tunnel** under the z -96 cross street (`tunnel.js`, `tunnelDepth`): 4.5 m wide, 3.5 m deep with 3.2 m headroom, ramps 1:14 (z -41 to -151), LED strips, drain grate, cobalt band, portal planters. The bus and car lanes stay at grade; the zebra sits over the roof. Riders follow `motoY(z)`.
+   - Bicycles only on the slow side on the highway; dedicated kerbed tracks live in the station district (`BIKE_TRACK` in stationDistrict.js, 3.2 m two-way, x 21..24, z -100..-150, shown in the jalan stage). Goal 3 / neighbourhood tracks were not widened (not done).
+   - Includes Dutch-style **Bike & Ride** parking (hubs at x +-28.6, z -64 and 88).
 2. **A city around every station, not a highway.**
    - Grand stations: a modern tropical roof plus white heritage arches.
    - Bus stops with shade, seats, live times and a safe crossing (today they're "a pole and a puddle").

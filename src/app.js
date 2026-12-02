@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ManifestoAudio } from './audio.js';
 import { WIDEN_STEPS } from './scenarioCopy.js';
-import { DECK_X, VIADUCT_X, HOME_X, SHOP_X } from './city/layout.js';
+import { DECK_X, VIADUCT_X, HOME_X, SHOP_X, X } from './city/layout.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -200,8 +200,8 @@ export function initApp(ManifestoScene) {
     { id: 'stage-highways',      year: '2027', stage: 'Fix 1 · Green highways', line: 'green', stop: 'highways-reimagined' },
     { id: 'highways-reimagined', year: '2027', stage: 'Fix 1 · Highways',     line: 'green' },
     { id: 'stage-skyline',       year: '2027', stage: 'What if: no flyovers', line: 'green' },
-    { id: 'goal-1',              year: '2027', stage: '★ Goal 1 · Bus + motorbike lane', line: 'blue', stop: 'phase-1' },
-    { id: 'phase-1',             year: '2027', stage: '★ Bus + motorbike lane', line: 'blue' },
+    { id: 'goal-1',              year: '2027', stage: '★ Goal 1 · Own lanes for buses and motorbikes', line: 'blue', stop: 'phase-1' },
+    { id: 'phase-1',             year: '2027', stage: '★ Own lanes for buses and motorbikes', line: 'blue' },
     { id: 'stage-stops',         year: '2028', stage: 'Bus stops you’d wait at', line: 'blue', stop: 'stage-stops' },
     { id: 'goal-2',              year: '2029', stage: '★ Goal 2 · Station cities', line: 'red', stop: 'phase-2' },
     { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
@@ -425,32 +425,34 @@ export function initApp(ManifestoScene) {
       { label: 'Room for trees, stalls & people', at: [DECK_X, 1.2, -50], tone: 'ok' }
     ],
     highways: [
-      { label: 'Still busy: cars & trucks on top', at: [DECK_X, 9.2, -60], tone: 'rail' },
-      { label: 'Vines & flowers on every pier', at: [DECK_X, 3.4, -70], tone: 'ok' },
-      { label: 'No new mega-highways', at: [-30, 1.5, -48], tone: 'bad' }
+      { label: 'Still busy: cars & trucks on top', at: [DECK_X, 9.2, -100], tone: 'rail' },
+      { label: 'Vines & flowers on every pier', at: [DECK_X, 3.4, -108], tone: 'ok' },
+      { label: 'No new mega-highways', at: [-30, 1.5, -92], tone: 'bad' }
     ],
     stops: [
-      { label: 'Shade & seats', at: [20.6, 3.0, -30], tone: 'ok' },
-      { label: 'Live arrival times', at: [20.8, 2.6, -25], tone: 'rail' },
-      { label: 'Safe crossing to the other side', at: [4, 0.3, -12], tone: 'ok' },
-      { label: 'Was: a pole and a puddle', at: [17.9, 0.4, -28.7], tone: 'bad' }
+      { label: 'Shade & seats', at: [X.islandC, 3.0, 40], tone: 'ok' },
+      { label: 'Live arrival times', at: [X.islandC + 0.8, 2.6, 45], tone: 'rail' },
+      { label: 'Raised zebra to the island', at: [19.6, 0.3, 41], tone: 'ok' },
+      { label: 'Was: a pole and a puddle', at: [17.3, 0.4, 41.3], tone: 'bad' }
     ],
     bridges: [
-      { label: 'Low, with a lift', at: [13.7, 6, -46], tone: 'ok' },
-      { label: 'Joined to the kaki lima', at: [11.4, 0.6, -50], tone: 'ok' },
-      { label: 'Clean & maintained', at: [0, 6.6, -46], tone: 'rail' }
+      { label: 'Low, with a lift', at: [16, 6, -60], tone: 'ok' },
+      { label: 'Joined to the kaki lima', at: [17.5, 0.6, -64], tone: 'ok' },
+      { label: 'Clean & maintained', at: [0, 6.6, -60], tone: 'rail' }
     ],
     jalan: [
-      { label: 'Buses every evening & weekend', at: [-13.6, 3.2, -30], tone: 'rail' },
-      { label: 'Protected bike lanes to class & the mall', at: [-13.1, 0.5, -52], tone: 'ok' },
-      { label: 'No lift from a parent needed', at: [-18.4, 1.8, -30], tone: 'ok' }
+      { label: 'Buses every evening & weekend', at: [13.6, 3.2, -178], tone: 'rail' },
+      { label: 'Bike tracks in the neighbourhood, the bus for far', at: [22.8, 1.4, -128], tone: 'ok' },
+      { label: 'No lift from a parent needed', at: [15.6, 2.2, -180], tone: 'ok' }
     ],
     lane: [
-      { label: 'Leftmost lane: buses & motorbikes', at: [9.75, 0.5, -62], tone: 'rail' },
-      { label: 'Bus bay at every stop', at: [13.6, 0.4, -30], tone: 'ok' },
-      { label: 'Motorbikes pass a stopped bus', at: [11.5, 0.9, -38], tone: 'rail' },
-      { label: 'Homes right behind the stop', at: [HOME_X, 6, -30], tone: 'ok' },
-      { label: 'Cars keep their own lanes', at: [3.8, 0.8, -60], tone: 'off' },
+      { label: 'Bus lane: buses only', at: [X.busC, 0.5, -4], tone: 'rail' },
+      { label: 'Motorbike lane, 50 km/h cap', at: [X.motoC + 1.5, 0.3, -6], tone: 'rail' },
+      { label: 'Bicycles: slow side, keep left', at: [15.3, 0.5, -14], tone: 'ok' },
+      { label: 'Island stop + raised zebra', at: [X.islandC, 2.6, 2], tone: 'ok' },
+      { label: 'Motorbike tunnel: wide, lit, dry', at: [X.motoC, 0.4, -40], tone: 'ok' },
+      { label: 'Homes right behind the stop', at: [HOME_X, 6, 2], tone: 'ok' },
+      { label: 'Cars keep their own lanes', at: [3.8, 0.8, 20], tone: 'off' },
       { label: 'Bike & Ride: park, then take the bus', at: [VIADUCT_X, 6, -64], tone: 'ok' }
     ],
     station: [
@@ -468,10 +470,10 @@ export function initApp(ManifestoScene) {
       { label: 'Pasar malam plaza', at: [-158, 3.5, 62], tone: 'ok' }
     ],
     crossing: [
-      { label: 'Raised zebra at street level', at: [0, 0.3, -70], tone: 'ok' },
-      { label: 'Cars wait. Every time.', at: [5.45, 1.3, -80.4], tone: 'bad' },
-      { label: 'Taught in driving school: pedestrians first', at: [5.45, 1.4, -77], anchor: 'lplate', tone: 'ok' },
-      { label: 'Long green for seniors & kids', at: [-14.6, 2.6, -66], tone: 'ok' }
+      { label: 'Raised zebra at street level', at: [0, 0.3, -96], tone: 'ok' },
+      { label: 'Cars wait. Every time.', at: [5.45, 1.3, -106], tone: 'bad' },
+      { label: 'Taught in driving school: pedestrians first', at: [5.45, 1.4, -106], anchor: 'lplate', tone: 'ok' },
+      { label: 'Long green for seniors & kids', at: [-17, 2.6, -90], tone: 'ok' }
     ]
   };
   const phoneQuery = window.matchMedia('(max-width: 720px)');

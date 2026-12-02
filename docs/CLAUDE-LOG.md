@@ -2,6 +2,14 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-02 · Lanes split: bus lane, motorbike lane, island stops, motorbike tunnel
+
+- New cross-section in layout.js (bus lane 3.6 m, motorbike lane 4.2 m with a 1.3 m slow side; deck/viaduct now at +-28.6, homes 37.6, shops 41.2). New modules `city/street.js` (road, islands, bay, lane ribbon, 2026 grade cover), `city/tunnel.js` (underpass at z -96), `city/mergeStatic.js` (merges static boxes per material); `busMotoLane.js` rewritten (kerbs, bollards, decals as instanced meshes, island zebras).
+- Stops moved to z 40, 2, -178, -220 (deviation from the spec's z list, to clear the tunnel ramps). Station plaza shifted to x 31..41, dedicated bike track beside it; jejantas at z -60 / -132 (scale.x 1.2); hubs at z -64 / 88; raised crossing at z -96.
+- Traffic: buses only in the bus lane, motorbikes in their own lists (two files on the inner 2.9 m), 3 cyclists per side on the slow side (2036 only), 30 km/h in stop zones, zebra yield, follow-gap between bikes.
+- Motion test (40 s, sim hook): 17 bay cycles, bus-bus 1.4 m, motorbike-bicycle >=0.48 m worst case in a chicane (axis-aligned), bike-bike 0.6 m, no rider clips a tunnel wall.
+- Perf (1440): open 189 calls / 450k tris, goal 1 260 / 667k, goal 2 206 / 219k, goal 3 208 / 139k, finale 149 / 150k; phone finale 79 / 80k. Goal 1 triangles are above the +10% budget (motorbikes, cyclists, tunnel).
+
 ## 2026-12-01 · Phase 2 leftovers: motion test, deck and viaduct moved, play page, phone Goal 1
 
 - Motion test: `window.__lane.sim(n)` (debug builds) steps the scene n x 50 ms with rendering off. 40 s of Goal 1 at t 0.85, sampled every 0.5 s: 19 full bay cycles, dwell 4 s, no bus stuck, 0 overlaps; min gaps: bus-bus 1.6 m, bus-motorbike 0.11 m. (First run found motorbikes crossing a bus that curved into its bay; bikes now ride the inner side of the lane at all times.)

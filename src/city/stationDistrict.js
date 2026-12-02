@@ -9,7 +9,9 @@ import * as THREE from 'three';
 // All positions are scene units (metres). The cross streets at z -96 and -182 (11.5 wide) bound the site.
 export const STATION_AT = { x: 62, z: -128 };
 export const INTERCHANGE_AT = { x: 41.5, z: -62 };
-export const PLAZA = { x0: 28, x1: 39, z0: -153, z1: -103 };
+export const PLAZA = { x0: 31, x1: 41, z0: -153, z1: -103 };
+/** The dedicated, kerbed two-way bike track beside the plaza (3.2 m wide): bicycles belong here, not on the highway. */
+export const BIKE_TRACK = { x0: 21.2, x1: 24.4, z0: -100, z1: -150 };   // just behind the kaki lima, clear of the stop zones and the viaduct piers
 // shop rows on the +x side that stand in the way in 2026 and are replaced by the plaza in 2036
 export const HIDDEN_SHOP_ROWS = [-112, -140];
 
@@ -115,7 +117,7 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   if (treeScene) {
     // proxies (position / rotation / growth); the instanced draw is registered with the scene (one set for all 10 trees)
     for (let r = 0; r < 5; r++) {
-      [31.2, 36].forEach((x, c) => {
+      [33.2, 38].forEach((x, c) => {
         const t = new THREE.Group();
         t.rotation.y = (r * 2 + c) * 0.7;
         t.position.set(x, 0.1, PLAZA.z1 - 7 - r * 9.5);
@@ -131,9 +133,27 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
   benchGeo.translate(0, 0.32, 0);
   for (let r = 0; r < 5; r++) {
     const b = new THREE.Mesh(benchGeo, benchMat);
-    b.position.set(33.6, 0.1, PLAZA.z1 - 11.7 - r * 9.5);
+    b.position.set(35.6, 0.1, PLAZA.z1 - 11.7 - r * 9.5);
     b.castShadow = true;
     plaza.add(b);
+  }
+  // dedicated bike track: green, 3.2 m two-way, kerbed on both sides, dashed centre line
+  {
+    const tw = BIKE_TRACK.x1 - BIKE_TRACK.x0, tl = BIKE_TRACK.z0 - BIKE_TRACK.z1, tcx = (BIKE_TRACK.x0 + BIKE_TRACK.x1) / 2, tcz = (BIKE_TRACK.z0 + BIKE_TRACK.z1) / 2;
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0x3d8a58, roughness: 0.85 });
+    const track = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.08, tl), trackMat);
+    track.position.set(tcx, 0.04, tcz);
+    track.receiveShadow = true;
+    plaza.add(track);
+    const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.85 });
+    [BIKE_TRACK.x0 - 0.1, BIKE_TRACK.x1 + 0.1].forEach((kx) => {
+      const k = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, tl), kerbMat);
+      k.position.set(kx, 0.08, tcz);
+      plaza.add(k);
+    });
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, tl), new THREE.MeshBasicMaterial({ color: 0xe8e4da }));
+    mid.position.set(tcx, 0.09, tcz);
+    plaza.add(mid);
   }
   plaza.visible = false;
   group.add(plaza);
