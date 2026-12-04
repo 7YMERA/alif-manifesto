@@ -1,0 +1,4 @@
+{"blends":["/home/user/alif-manifesto/blender/kl_g3_after.blend",["/home/user/alif-manifesto/blender/kl_g3_park.blend",[]]],"samples":24,"shots":[
+{"loc":[-95,-95,70],"target":[0,0,3],"lens":38,"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/g3_after_34.png"},
+{"loc":[0,-0.01,150],"target":[0,0,0],"lens":50,"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/g3_park_top.png"},
+{"loc":[-125,-110,28],"target":[0,0,4],"lens":40,"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/g3_after_cam.png"}]}

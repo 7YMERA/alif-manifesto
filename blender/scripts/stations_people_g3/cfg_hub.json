@@ -1,0 +1,4 @@
+{"blend":"/home/user/alif-manifesto/blender/kl_bike_ride_hub.blend","obj":"KL_BikeRideHub","samples":32,"shots":[
+{"loc":[24,-21,4.6],"target":[0,-1,1.5],"lens":48,"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/hub_34.png"},
+{"loc":[40,0,2.0],"target":[0,0,2.2],"lens":55,"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/hub_side.png"},
+{"loc":[17,-19,17],"target":[0,0,0.5],"lens":35,"hide":["Glass","Timber"],"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/hub_top.png"}]}

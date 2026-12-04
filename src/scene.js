@@ -17,6 +17,7 @@ import { createSharedSpaces } from './city/sharedSpaces.js';
 import { createSurfaces } from './city/surfaces.js';
 import { mergeScene, bakeVertexColors } from './city/mergeModel.js';
 import { InstancedSet } from './city/instancedSet.js';
+import { mergeStaticGroup } from './city/mergeStatic.js';
 
 export function createManifestoScene({ mode = 'story' } = {}) {
   const playMode = mode === 'play';
@@ -272,13 +273,15 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   surfaces.use('paving', sidewalkMat, 3.0, () => { sidewalkGain = 1.55; });
   const sidewalkMeshes = [];
 
-  // Cross-streets
+  // Cross-streets (merged with the carriageway strips into one mesh by buildStreet)
+  const roadsG = new THREE.Group();
+  world.add(roadsG);
   [-12, -96, -182].forEach((cz) => {
     const cross = new THREE.Mesh(new THREE.BoxGeometry(940, 0.10, 11.5), farAsphaltMat);
     cross.renderOrder = -10;
     cross.position.set(0, 0.05, cz);
     cross.receiveShadow = true;
-    world.add(cross);
+    roadsG.add(cross);
   });
 
   // Enforced RapidKL Cobalt Bus Lanes (x = ±2.4) & Emerald Bike Lanes (x = ±7.1)
@@ -296,7 +299,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     opacity: 0,
     depthWrite: false
   });
-  const motoLaneMat = new THREE.MeshStandardMaterial({ color: 0xe3921f, roughness: 0.6, transparent: true, opacity: 0, depthWrite: false });   // warm ochre: clearly not the cobalt bus lane
+  const motoLaneMat = new THREE.MeshStandardMaterial({ color: 0xb4600a, roughness: 0.7, transparent: true, opacity: 0, depthWrite: false });   // warm ochre: clearly not the cobalt bus lane
   const zebraMat = new THREE.MeshBasicMaterial({ color: 0xf7f5ef, transparent: true, opacity: 0, depthWrite: false });
   const dashMat = new THREE.MeshBasicMaterial({ color: 0xe3dfd5, transparent: true, opacity: 0.82, depthWrite: false });
 
@@ -309,7 +312,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
   // The street itself, from the cross-section constants (src/city/street.js): road strips, 2026 and 2036 verges, floating bus stop
   // islands, the motorbike lane ribbon; plus the underpass beneath the z -96 cross street (src/city/tunnel.js).
-  const street = buildStreet({ world, roadMat: farAsphaltMat, sidewalkMat, sidewalkMeshes, busLaneMat, motoLaneMat, surfaces, asphaltMat });
+  const street = buildStreet({ roads: roadsG, world, roadMat: farAsphaltMat, sidewalkMat, sidewalkMeshes, busLaneMat, motoLaneMat, surfaces, asphaltMat });
   const tunnel = buildTunnel();
   tunnel.name = 'tunnel'; street.g36.name = 'g36'; street.g26.name = 'g26';
   world.add(tunnel);
@@ -668,6 +671,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // =========================================================================
 
   const railGroup = new THREE.Group();
+  const railStatic = new THREE.Group();   // the static viaduct, piers, portals and canopy: merged below into one mesh per material
+  railGroup.add(railStatic);
   const viaductMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.72 });
   const rapidBlueMat = new THREE.MeshStandardMaterial({ color: 0x0047ab, roughness: 0.45 });
   const rapidRedMat = new THREE.MeshStandardMaterial({ color: 0xd92332, roughness: 0.45 });
@@ -675,37 +680,37 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const viaductBeam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.25, 446), viaductMat);
   viaductBeam.position.set(VIADUCT_X, 8.4, 27); // z 250 to -196
   viaductBeam.castShadow = true;
-  railGroup.add(viaductBeam);
+  railStatic.add(viaductBeam);
 
   const viaductTrim = new THREE.Mesh(new THREE.BoxGeometry(5.96, 0.26, 446), rapidBlueMat);
   viaductTrim.position.set(VIADUCT_X, 8.95, 27);
-  railGroup.add(viaductTrim);
+  railStatic.add(viaductTrim);
 
   for (let rz = 244; rz >= -188; rz -= 24) {
     const rPier = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 8.4, 10), viaductMat);
     rPier.position.set(VIADUCT_X, 4.2, rz);
     rPier.castShadow = true;
-    railGroup.add(rPier);
+    railStatic.add(rPier);
   }
 
   // Underground tunnel portal before KLCC (z = -196 -> -236)
   const tunnelRamp = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.25, 42), viaductMat);
   tunnelRamp.position.set(VIADUCT_X, 4.2, -216);
   tunnelRamp.rotation.x = 0.207;
-  railGroup.add(tunnelRamp);
+  railStatic.add(tunnelRamp);
 
   const portalArch = new THREE.Mesh(new THREE.BoxGeometry(7.4, 5.2, 6.0), viaductMat);
   portalArch.position.set(VIADUCT_X, 2.5, -236);
-  railGroup.add(portalArch);
+  railStatic.add(portalArch);
 
   // Shah Alam end: the viaduct dives underground too (z 250 -> 292), so it never just stops
   const tunnelRampNear = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.25, 42), viaductMat);
   tunnelRampNear.position.set(VIADUCT_X, 4.2, 271);
   tunnelRampNear.rotation.x = -0.207;
-  railGroup.add(tunnelRampNear);
+  railStatic.add(tunnelRampNear);
   const portalNear = new THREE.Mesh(new THREE.BoxGeometry(7.4, 5.2, 6.0), viaductMat);
   portalNear.position.set(VIADUCT_X, 2.5, 292);
-  railGroup.add(portalNear);
+  railStatic.add(portalNear);
 
   // LRT Station Canopy at z = -102
   const stRoof = new THREE.Mesh(
@@ -714,17 +719,19 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   );
   stRoof.position.set(VIADUCT_X, 12.6, -102);
   stRoof.castShadow = true;
-  railGroup.add(stRoof);
+  railStatic.add(stRoof);
   const stAccent = new THREE.Mesh(new THREE.BoxGeometry(8.75, 0.16, 34.1), rapidRedMat);
   stAccent.position.set(VIADUCT_X, 12.35, -102);
-  railGroup.add(stAccent);
+  railStatic.add(stAccent);
   [-3.6, 3.6].forEach((cx) => {
     for (let cz = -116; cz <= -88; cz += 7) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 3.8, 8), viaductMat);
       col.position.set(VIADUCT_X + cx, 10.6, cz);
-      railGroup.add(col);
+      railStatic.add(col);
     }
   });
+
+  mergeStaticGroup(railStatic);
 
   // 4-Car Elevated LRT Train (lrt_train.glb)
   const train = new THREE.Group();
@@ -1119,7 +1126,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
   // Cars: the full 8.6k-triangle sedan only near the camera; beyond CAR_LOD_NEAR metres a two-box stand-in (shared geometry,
   // one material per colour) takes over. 110 jam cars at full detail were ~1M triangles per frame.
-  const CAR_LOD_NEAR = 38;
+  const CAR_LOD_NEAR = 26;
   const carSphere = new THREE.Sphere(new THREE.Vector3(), 3.4);
   const lodBodyGeo = new THREE.BoxGeometry(1.85, 0.7, 4.2); lodBodyGeo.translate(0, 0.62, 0);
   const lodCabinGeo = new THREE.BoxGeometry(1.5, 0.55, 2.1); lodCabinGeo.translate(0, 1.2, -0.25);
@@ -1342,7 +1349,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           coveredWalkways.push(wk);
         });
       }
-      instSets.push(new InstancedSet({ template: wkTpl, proxies: coveredWalkways, parent: world, chunkSize: 4, extent: 9, cull: 8 }));
+      instSets.push(new InstancedSet({ template: wkTpl, proxies: coveredWalkways, parent: world, chunkSize: 40, extent: 9, cull: 8 }));
     }
 
     if (jejantasScene) {
@@ -1394,7 +1401,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           flowerPlanters.push(pl);
         });
       }
-      instSets.push(new InstancedSet({ template: plTpl, proxies: flowerPlanters, parent: world, chunkSize: 4, extent: 9, cull: 8 }));
+      instSets.push(new InstancedSet({ template: plTpl, proxies: flowerPlanters, parent: world, chunkSize: 40, extent: 9, cull: 8 }));
     }
 
     if (shelterScene) {
@@ -1423,7 +1430,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           treeClusters.push(tr);
         });
       }
-      instSets.push(new InstancedSet({ template: prepGLB(treeScene, 0, 0), proxies: treeClusters, parent: world, chunkSize: 4, extent: 9, cull: 9 }));
+      instSets.push(new InstancedSet({ template: prepGLB(treeScene, 0, 0), proxies: treeClusters, parent: world, chunkSize: 40, extent: 9, cull: 9, lod: { dist: 34, cell: 0.35 } }));
     }
 
     if (plazaScene) {
@@ -1462,7 +1469,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         world.add(hub);
         bikeHubs.push(hub);
       });
-      instSets.push(new InstancedSet({ template: prepGLB(hubScene, 20, 0), proxies: bikeHubs, parent: world, chunkSize: 0, cull: 12 }));
+      instSets.push(new InstancedSet({ template: prepGLB(hubScene, 20, 0), proxies: bikeHubs, parent: world, chunkSize: 0, cull: 12, lod: { dist: 36, cell: 0.3 } }));
     }
 
     if (cycleScene) {
@@ -1528,19 +1535,19 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           laneBikes.push(bike);
         }
       });
-      instSets.push(new InstancedSet({ template: bikeTpl, proxies: laneBikes, parent: world, chunkSize: 0, cull: 2.6, tint: (p, part) => (part.mat.name === 'Body' ? p.userData.tint : null) }));
+      instSets.push(new InstancedSet({ template: bikeTpl, proxies: laneBikes, parent: world, chunkSize: 0, cull: 2.6, lod: { dist: 20, cell: 0.1 }, tint: (p, part) => (part.mat.name === 'Body' ? p.userData.tint : null) }));
     }
 
     if (pedScene) placePedestrians(pedScene);
     buildStory({ busScene, pedScene, cycleScene, treeScene });
     if (busScene) {
       // the 6 corridor buses and the 2 stop buses are one instanced set (hero bus stays a real model: it carries the LED panel)
-      instSets.push(new InstancedSet({ template: prepGLB(busScene, 11.4, 0), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj)), parent: world, chunkSize: 0, cull: 8 }));
+      instSets.push(new InstancedSet({ template: prepGLB(busScene, 11.4, 0), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj)), parent: world, chunkSize: 0, cull: 8, lod: { dist: 30, cell: 0.22 } }));
     }
     if (cycleScene) {
       // every rider (green lanes, jalan-jalan stage, the what-if promenade) is one instanced set
       const riders = cyclists.concat(jalanCyclists.map((c) => c.obj), promPeds.filter((p) => p.kind === 'ride').map((p) => p.obj));
-      instSets.push(new InstancedSet({ template: getCycleTemplate(cycleScene), proxies: riders, parent: world, chunkSize: 0, cull: 2.4, tint: (p, part) => (part.mat.name === 'Rider_Clothes' ? p.userData.tint : null) }));
+      instSets.push(new InstancedSet({ template: getCycleTemplate(cycleScene), proxies: riders, parent: world, chunkSize: 0, cull: 2.4, lod: { dist: 18, cell: 0.07 }, tint: (p, part) => (part.mat.name === 'Rider_Clothes' ? p.userData.tint : null) }));
     }
     buildTrafficLists();
     // 2. Goal 2: the station district
@@ -2625,7 +2632,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     camProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     camFrustum.setFromProjectionMatrix(camProj);
-    for (let si = 0; si < instSets.length; si++) instSets[si].sync(camFrustum);
+    for (let si = 0; si < instSets.length; si++) instSets[si].sync(camFrustum, camera.position);
     if (perfBox) { renderer.info.reset(); perfFrame(); }
     if (!(post && post.render(frameMs))) {
       if (post && renderer.toneMapping === THREE.NoToneMapping) {

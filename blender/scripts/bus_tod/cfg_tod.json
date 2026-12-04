@@ -1,0 +1,3 @@
+{"blend":"/home/user/alif-manifesto/blender/kl_tod_blocks.blend","ground":1,"samples":24,
+"shots":[{"lens":35,"loc":[0,70,110],"target":[0,10,0],"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/tod_34.png"},
+{"lens":28,"loc":[-38,1.7,28],"target":[-30,2.2,9],"out":"/tmp/claude-0/-home-user/31e87e38-8b60-5b78-b972-398eda51e7fc/scratchpad/tod_street.png"}]}

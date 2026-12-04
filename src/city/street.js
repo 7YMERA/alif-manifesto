@@ -24,7 +24,7 @@ function strip(width, zs, centreAt, yAt, mat, flip) {
   return new THREE.Mesh(g, mat);
 }
 
-export function buildStreet({ world, roadMat, sidewalkMat, sidewalkMeshes, busLaneMat, motoLaneMat, surfaces, asphaltMat }) {
+export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes, busLaneMat, motoLaneMat, surfaces, asphaltMat }) {
   const g36 = new THREE.Group();   // 2036 only
   const g26 = new THREE.Group();   // 2026 only
   world.add(g36, g26);
@@ -38,11 +38,11 @@ export function buildStreet({ world, roadMat, sidewalkMat, sidewalkMeshes, busLa
     parent.add(m);
     return m;
   };
-  const road = box(world, -X.busOuter, X.busOuter, 330, -760, 0, 0.12, roadMat);
+  const road = box(roads, -X.busOuter, X.busOuter, 330, -760, 0, 0.12, roadMat);
   road.renderOrder = -10;
   [-1, 1].forEach((sd) => {
     const x0 = sd > 0 ? X.busOuter : -X.walkIn, x1 = sd > 0 ? X.walkIn : -X.busOuter;
-    [[330, TUNNEL_Z0], [TUNNEL_Z1, -760]].forEach(([a, b]) => { box(world, x0, x1, a, b, 0, 0.12, roadMat).renderOrder = -10; });
+    [[330, TUNNEL_Z0], [TUNNEL_Z1, -760]].forEach(([a, b]) => { box(roads, x0, x1, a, b, 0, 0.12, roadMat).renderOrder = -10; });
     box(g26, x0, x1, TUNNEL_Z0, TUNNEL_Z1, 0, 0.12, roadMat).renderOrder = -10;                     // 2026: the road runs over the hole at grade
   });
 
@@ -93,12 +93,16 @@ export function buildStreet({ world, roadMat, sidewalkMat, sidewalkMeshes, busLa
 
   // ---- the motorbike lane ribbon: follows the chicane round each island and the dip of the underpass ---------------------------
   const zs = []; for (let z = 330; z >= -760; z -= 1.5) zs.push(z);
+  const ribbons = new THREE.Group();
+  world.add(ribbons);
   [-1, 1].forEach((sd) => {
     const r = strip(CROSS.motoLane, zs, (z) => sd * motoCentre(z), (z) => motoY(z) + 0.135, motoLaneMat);
     r.renderOrder = -3;
-    world.add(r);
+    ribbons.add(r);
   });
+  mergeStaticGroup(ribbons);                                // both lanes, one draw call
 
   mergeStaticGroup(g36); mergeStaticGroup(g26);
+  mergeStaticGroup(roads);                                  // carriageway, motorbike-lane strips and the cross streets: one draw call
   return { g36, g26, zones };
 }

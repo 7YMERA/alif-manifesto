@@ -2,13 +2,15 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
-## 2026-12-02 · Lanes split: bus lane, motorbike lane, island stops, motorbike tunnel
+## 2026-12-02 · Lanes split: bus lane, motorbike lane, island stops, motorbike tunnel (fixes)
 
-- New cross-section in layout.js (bus lane 3.6 m, motorbike lane 4.2 m with a 1.3 m slow side; deck/viaduct now at +-28.6, homes 37.6, shops 41.2). New modules `city/street.js` (road, islands, bay, lane ribbon, 2026 grade cover), `city/tunnel.js` (underpass at z -96), `city/mergeStatic.js` (merges static boxes per material); `busMotoLane.js` rewritten (kerbs, bollards, decals as instanced meshes, island zebras).
-- Stops moved to z 40, 2, -178, -220 (deviation from the spec's z list, to clear the tunnel ramps). Station plaza shifted to x 31..41, dedicated bike track beside it; jejantas at z -60 / -132 (scale.x 1.2); hubs at z -64 / 88; raised crossing at z -96.
+- New cross-section in layout.js (bus lane 3.6 m, motorbike lane 4.2 m with a 1.3 m slow side; deck/viaduct now at +-28.6, homes 37.6, shops 41.2). New modules `city/street.js` (road, islands, bay, lane ribbon, 2026 grade cover), `city/tunnel.js` (underpass at z -96), `city/mergeStatic.js` (merges static boxes per material), `city/simplify.js` (vertex-clustering far LOD); `busMotoLane.js` rewritten (kerbs, bollards, decals as instanced meshes, island zebras).
+- Fixes pass: motorbike lane is now a deeper amber (`0xb4600a`; three treats hex as linear, the old ochre rendered as pale sand) with white edge lines, dashed slow-side line, bicycle symbols, MOTOSIKAL and "50"; the "50 km/h" pin sits on it (z -27). Tunnel: walls and floor carry a warm emissive lift, ceiling LED strips under the cross street, thicker wall LEDs; the dip was always in the geometry (ramp, walls, roof, riders follow `motoY`) but is only obvious from low in the lane: `p3_tunnel_1440.png` is framed there. All old p3 shots were stale (old title); retaken from a fresh dev server.
+- Perf: `InstancedSet` takes `lod: { dist, cell }` (far instances use a clustered copy of each part); used for buses, trees, hubs, bikes and riders. Hi-detail cars only within 26 m (was 38). Empty instanced meshes no longer stay visible. Fewer draws: planters / trees / walkways in one chunk, road strips + cross streets merged, both lane ribbons merged, tunnel baked to 2 meshes, static LRT viaduct merged per material.
+- Stops are at z 40, 2, -178, -220 (deviation from the spec's z list, to clear the tunnel ramps). Station plaza shifted to x 31..41, dedicated bike track beside it; jejantas at z -60 / -132; hubs at z -64 / 88; raised crossing at z -96.
 - Traffic: buses only in the bus lane, motorbikes in their own lists (two files on the inner 2.9 m), 3 cyclists per side on the slow side (2036 only), 30 km/h in stop zones, zebra yield, follow-gap between bikes.
-- Motion test (40 s, sim hook): 17 bay cycles, bus-bus 1.4 m, motorbike-bicycle >=0.48 m worst case in a chicane (axis-aligned), bike-bike 0.6 m, no rider clips a tunnel wall.
-- Perf (1440): open 189 calls / 450k tris, goal 1 260 / 667k, goal 2 206 / 219k, goal 3 208 / 139k, finale 149 / 150k; phone finale 79 / 80k. Goal 1 triangles are above the +10% budget (motorbikes, cyclists, tunnel).
+- Motion test (40 s, sim hook): 17 bay cycles, bus-bus 1.1 m, motorbike-bicycle >=0.51 m worst case (axis-aligned, in a chicane; straight-road gap is 1.3 m, so the 1.2 m target is not met in the chicanes), motorbike-motorbike 0.6 m, no rider clips a tunnel wall.
+- Perf (1440, `?perf=1`): goal 1 252 calls / 461k tris (was 260 / 667k), goal 2 164 / 220k (was 206 / 219k).
 
 ## 2026-12-01 · Phase 2 leftovers: motion test, deck and viaduct moved, play page, phone Goal 1
 

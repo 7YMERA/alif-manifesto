@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeStaticGroup } from './mergeStatic.js';
+import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CROSS, X, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, tunnelDepth } from './layout.js';
 
 /**
@@ -9,8 +9,8 @@ import { CROSS, X, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, tunnelDepth } from './layout.
  */
 export function buildTunnel() {
   const group = new THREE.Group();
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.85, side: THREE.DoubleSide });
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.9 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x4a3f2c, emissiveIntensity: 1 });   // the warm LED light lifts the walls even under the roof
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.9, emissive: 0x2a2316, emissiveIntensity: 1 });
   const bandMat = new THREE.MeshStandardMaterial({ color: 0x0047ab, roughness: 0.6, side: THREE.DoubleSide });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xffbe5c, toneMapped: false, side: THREE.DoubleSide });
   ledMat.color.multiplyScalar(1.15);                           // glows through the bloom
@@ -70,13 +70,19 @@ export function buildTunnel() {
       wall.receiveShadow = true;
       group.add(wall);
       group.add(wallRibbon(wx, 0.9, 1.4, bandMat, sd, wx === inner ? 0.02 : -0.02));
-      group.add(wallRibbon(wx, 2.45, 2.6, ledMat, sd, (wx === inner ? 0.03 : -0.03)));
+      group.add(wallRibbon(wx, 2.4, 2.65, ledMat, sd, (wx === inner ? 0.03 : -0.03)));
     });
     // roof: the structure the cross street rides on (0.3 m slab, 3.2 m clear above the floor)
     const rz0 = TUNNEL_Z + CROSS.tunnelStreet, rz1 = TUNNEL_Z - CROSS.tunnelStreet;
     const roof = new THREE.Mesh(new THREE.BoxGeometry(outer - inner + 0.6, 0.3, rz0 - rz1), roofMat);
     roof.position.set(sd * ((inner + outer) / 2), -0.15, (rz0 + rz1) / 2);
     group.add(roof);
+    // ceiling LED strips under the cross street (two continuous lines)
+    [inner + 1.2, outer - 1.2].forEach((lx) => {
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, rz0 - rz1 - 0.4), ledMat);
+      led.position.set(sd * lx, -0.32, (rz0 + rz1) / 2);
+      group.add(led);
+    });
     // drainage channel with a grate along the low point
     const grate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, rz0 - rz1), grateMat);
     grate.position.set(sd * ((inner + outer) / 2 + 0.9), -tunnelDepth(TUNNEL_Z) + 0.02, (rz0 + rz1) / 2);
@@ -92,7 +98,32 @@ export function buildTunnel() {
       });
     });
   });
-  mergeStaticGroup(group);
+  // two draw calls in all: the body (every surface, colours baked to vertex colours) and the glowing LED strips
+  const bake = (list, mat, colored) => {
+    const geos = list.map((m) => {
+      m.updateMatrix();
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      if (!g.attributes.normal) g.computeVertexNormals();
+      ['uv', 'uv2', 'color', 'tangent'].forEach((n) => { if (g.attributes[n]) g.deleteAttribute(n); });
+      g.applyMatrix4(m.matrix);
+      if (colored) {
+        const n = g.attributes.position.count, c = new Float32Array(n * 3), k = m.material.color;
+        for (let i = 0; i < n; i++) { c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      }
+      m.geometry.dispose();
+      return g;
+    });
+    const merged = BufferGeometryUtils.mergeBufferGeometries(geos, false);
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+  const kids = group.children.slice();
+  const ledMeshes = kids.filter((m) => m.material === ledMat), bodyMeshes = kids.filter((m) => m.material !== ledMat);
+  kids.forEach((m) => group.remove(m));
+  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x3a3123, emissiveIntensity: 1 });
+  group.add(bake(bodyMeshes, bodyMat, true), bake(ledMeshes, ledMat, false));
   group.visible = false;
   return group;
 }
