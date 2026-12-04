@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { mergeStaticGroup } from './mergeStatic.js';
+import { mergeStaticGroup, bakePlain } from './mergeStatic.js';
+import { promenadeParts } from './promenade.js';
+import { residentialParts } from './residential.js';
 import { CROSS, X, STOPS, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, stopZones, stopAt, motoCentre, motoY, bikeCentre } from './layout.js';
 
 /**
@@ -39,25 +41,33 @@ function wall(xAt, y0, y1, zs, mat, face) {
   return new THREE.Mesh(g, mat);
 }
 
-/** A raised band (top face plus both side skirts down to y = 0) that follows centreAt(z) through the chicanes. One merged draw per material later. */
-function raised(parent, width, zsList, centreAt, top, mat) {
+/** A raised band (top face plus skirts down to the ground) that follows centreAt(z) through the chicanes. `sink(geometry)` receives each piece.
+ *  `skirts`: which edges are ever seen from the side: 'in' (toward the road), 'out', 'both' or 'none' (a band between two others needs none). */
+function raised(sink, width, zsList, centreAt, top, skirts, sd) {
   zsList.forEach((zs) => {
     if (zs.length < 2) return;
-    const t = strip(width, zs, centreAt, () => top, mat);
-    t.receiveShadow = true;
-    parent.add(t);
-    [-1, 1].forEach((e) => { const w = wall((z) => centreAt(z) + e * width / 2, -0.1, top, zs, mat, e); w.receiveShadow = true; parent.add(w); });
+    sink(strip(width, zs, centreAt, () => top, null).geometry);
+    [-1, 1].forEach((e) => {
+      const inner = e === -sd;                                   // the edge toward the road
+      if (skirts === 'none' || (skirts === 'in' && !inner) || (skirts === 'out' && inner)) return;
+      sink(wall((z) => centreAt(z) + e * width / 2, -0.1, top, zs, null, e).geometry);
+    });
   });
 }
 
-/** z samples every 1.5 m from hi to lo, split where a gap [centre, half] is cut out. */
+/** z samples for a band that only bends inside the stop zones: every 1.5 m where it bends, just the ends of the straight runs elsewhere
+ *  (a long quad instead of hundreds), split where a gap [centre, half] is cut out. */
 function zRuns(hi, lo, gaps = []) {
+  const all = []; for (let z = hi; z >= lo - 0.01; z -= 1.5) all.push(z);
+  const dense = (i) => i % 4 === 0;                          // inside a bend every 6 m is smooth enough
+  const bends = (z) => stopAt(z) > 0 || stopAt(z + 1.5) > 0 || stopAt(z - 1.5) > 0;
+  const cut = (z) => gaps.some(([c, h]) => Math.abs(z - c) < h);
   const runs = [[]];
-  for (let z = hi; z >= lo - 0.01; z -= 1.5) {
-    const cut = gaps.some(([c, h]) => Math.abs(z - c) < h);
-    if (cut) { if (runs[runs.length - 1].length) runs.push([]); continue; }
-    runs[runs.length - 1].push(z);
-  }
+  all.forEach((z, i) => {
+    if (cut(z)) { if (runs[runs.length - 1].length) runs.push([]); return; }
+    const edge = i === 0 || i === all.length - 1 || cut(all[i - 1]) || cut(all[i + 1]);
+    if ((bends(z) && dense(i)) || edge || (bends(z) && !bends(all[i + 1]))) runs[runs.length - 1].push(z);
+  });
   return runs;
 }
 
@@ -94,22 +104,22 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
   };
   // 2036: the shared promenade. Every band follows the same S as the motorbike lane round each island (stopAt), so the whole
   // 7.5 m swings out together: planted buffer, two-way bike track, tactile strip, walking zone.
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.9 });
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0x5e4630, roughness: 1 });
-  const bikeTrackMat = new THREE.MeshStandardMaterial({ color: 0x1f7a52, roughness: 0.78 });          // green-tinted asphalt: not the amber lane, not the cobalt bus lane
-  const stripMat = new THREE.MeshStandardMaterial({ color: 0x8d7f6e, roughness: 0.85 });              // tactile paver strip, darker than the walking zone
+  const plain = [];                                                                                   // every plain-coloured piece: ONE vertex-coloured draw
+  const add = (color) => (geo) => plain.push({ geo, color });
+  const KERB = 0xc9c6bf, SOIL = 0x2a1c10, BIKE = 0x053a1a, STRIP = 0x8d7f6e;                          // BIKE: green-tinted asphalt, not the amber lane, not the cobalt bus lane
   const shift = X.stopShift;
   const gapZ = STOPS.map((z) => [z, 2.1]);                                                           // the buffer opens for the island crossing
   const allRuns = zRuns(Z_TOP, Z_BOT36);
   const bufRuns = zRuns(Z_TOP, Z_BOT36, gapZ);
   const cx = (x) => (z) => x + shift * stopAt(z);
+  const walkSink = (geo) => { const m = new THREE.Mesh(geo, sidewalkMat); m.receiveShadow = true; g36.add(m); };
   [-1, 1].forEach((sd) => {
     addWalk(g26, sd, X.walkIn, X.walkIn + CROSS.walk, Z_TOP, Z_BOT);                      // 2026: one plain kaki lima
-    raised(g36, CROSS.kerb3, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 / 2)(z), 0.26, kerbMat);
-    raised(g36, CROSS.buffer, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 + CROSS.buffer / 2)(z), 0.22, soilMat);
-    raised(g36, CROSS.bikeTrack, allRuns, (z) => sd * cx(X.bikeC)(z), 0.14, bikeTrackMat);
-    raised(g36, CROSS.strip, allRuns, (z) => sd * cx(X.bikeOut + CROSS.strip / 2)(z), 0.2, stripMat);
-    raised(g36, CROSS.walk, allRuns, (z) => sd * cx(X.walkC)(z), 0.26, sidewalkMat);
+    raised(add(KERB), CROSS.kerb3, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 / 2)(z), 0.26, 'in', sd);
+    raised(add(SOIL), CROSS.buffer, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 + CROSS.buffer / 2)(z), 0.22, 'out', sd);
+    raised(add(BIKE), CROSS.bikeTrack, allRuns, (z) => sd * cx(X.bikeC)(z), 0.14, 'none', sd);
+    raised(add(STRIP), CROSS.strip, allRuns, (z) => sd * cx(X.bikeOut + CROSS.strip / 2)(z), 0.2, 'none', sd);
+    raised(walkSink, CROSS.walk, allRuns, (z) => sd * cx(X.walkC)(z), 0.26, 'out', sd);
     // apron: the asphalt the motorbike lane runs on once it has swung out round an island
     zones.forEach(([hi, lo]) => {
       const m = box(g36, sd > 0 ? X.walkIn : -X.walkInStop, sd > 0 ? X.walkInStop : -X.walkIn, Math.min(hi, Z_TOP), lo, 0, 0.12, roadMat);
@@ -148,7 +158,12 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
   });
   mergeStaticGroup(ribbons);                                // both lanes, one draw call
 
+  // the residential street (kerbs, bike lanes: plain; asphalt and sidewalks: the shared road and paving materials) and the promenade furniture
+  const res = residentialParts({ g36, roadMat, sidewalkMat, plain });
+  promenadeParts(plain);
+  const plainMesh = bakePlain(plain);
   mergeStaticGroup(g36); mergeStaticGroup(g26);
+  g36.add(plainMesh, res.paint);
   mergeStaticGroup(roads);                                  // carriageway, motorbike-lane strips and the cross streets: one draw call
-  return { g36, g26, zones, bikeTrackMat };
+  return { g36, g26, zones };
 }

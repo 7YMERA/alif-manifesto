@@ -16,7 +16,8 @@ Read this first if you're picking up the project. Then read docs/OWNER-STORIES.m
     - a motorbike tunnel
   - the Blender build scripts in `blender/scripts/`
 - **Branch `claude/eager-goldberg-x3bp1t`:** ahead of main by docs only: OWNER-STORIES, NEXT-STEPS and specs.
-- **Uncommitted work in progress:** at the time of writing, an agent was building step 1 below. Files touched:
+- **Step 1 is committed on the branch, not merged.** The note below is historical.
+- **Uncommitted work in progress (historical):** at the time of writing, an agent was building step 1 below. Files touched:
   - `src/city/{busMotoLane,clearance,homes,layout,network,stationDistrict,street,tunnel}.js`
   - `src/scene.js`
   - new `src/city/promenade.js` and `src/city/residential.js`
@@ -55,7 +56,7 @@ Read this first if you're picking up the project. Then read docs/OWNER-STORIES.m
 ## The queue, in order
 Each step has a full spec in `docs/specs/`. Do them one at a time. They all edit `src/city/layout.js`, so running them in parallel will conflict.
 
-### 1. Highway promenade + residential bike streets: IN PROGRESS
+### 1. Highway promenade + residential bike streets: DONE (on the branch, not merged)
 Spec: `docs/specs/1-promenade-residential.md`.
 - The motorbike lane becomes motorbikes only.
 - A planted buffer separates it from a ~7.5 m promenade: a 3 m two-way bike track plus a 4.2 m sidewalk with trees and benches.
@@ -90,6 +91,9 @@ Same spec, Part C.
 - Link docs/OWNER-STORIES.md from the README.
 
 ### 5. Known issues to fix along the way
+- From step 1:
+  - bicycles can slightly overlap while queueing at the zebras; add spacing
+  - the station-plaza bike track now duplicates the promenade track in that z range; merge them or drop one, but keep the `#stage-jalan` shot as it is
 - The motorbike tunnel reads as an open trench. It needs to look covered: the cross street visibly passes over it.
 - The car-park stage (Goal 3) is heavy, at about 585k triangles and ~307 draw calls. Trim it.
 - The bike tracks at the Goal 3 site and in neighbourhoods aren't widened yet (2.5 m one-way, or 3.2 m two-way).

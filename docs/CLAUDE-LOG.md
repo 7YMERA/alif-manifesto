@@ -2,6 +2,14 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-04 · Bicycles leave the motorbike lane: highway promenade, residential bike-lane street
+
+- layout.js: motorbike lane 3.6 m (motorbikes only), 0.3 m kerb + 1.0 m planted buffer, ~7.5 m promenade (3.0 m two-way bike track, 0.3 m strip, 4.2 m walk); frontage, DECK_X/VIADUCT_X and everything derived moved out (FRONT_SHIFT). `RES` holds the residential cross-section; `bikeCentre` follows the stop chicanes.
+- New: `city/promenade.js` (hedge, benches, grates, tree positions), `city/residential.js` (road, kerbs, bike lanes, doors; one merged mesh plus `bakePlain` vertex-coloured draw in mergeStatic.js). street.js, tunnel.js, busMotoLane.js (give-way triangles, zebra over the track), homes.js, network.js (road check passes), clearance.js updated.
+- Traffic: boulevard cyclists ride the bike track both directions (2036); residential street has 6 cyclists, 2 slow motorbikes, 3 walkers. Goal 1 pins and copy replaced; stops stage pans late to the residential street (pin "Home streets: bike lanes, no motorbike lane"); `#stage-jalan` camera and pins unchanged.
+- Perf kept within 5% of 5888913 at all six stages (tris: lane trees LOD, bridge foliage simplified, fewer bend samples, boxes without bottom faces; calls within +-3).
+- Sim 40 s: 17 bay cycles, bus-bus 1.1-1.4 m, motorbike-motorbike 0.6 m, bicycle-bicycle ~0-0.6 m (queued at a zebra), bicycle-pedestrian 0.64 m; no motorbike-bicycle interaction (separate lanes).
+
 ## 2026-12-02 · Lanes split: bus lane, motorbike lane, island stops, motorbike tunnel (fixes)
 
 - New cross-section in layout.js (bus lane 3.6 m, motorbike lane 4.2 m with a 1.3 m slow side; deck/viaduct now at +-28.6, homes 37.6, shops 41.2). New modules `city/street.js` (road, islands, bay, lane ribbon, 2026 grade cover), `city/tunnel.js` (underpass at z -96), `city/mergeStatic.js` (merges static boxes per material), `city/simplify.js` (vertex-clustering far LOD); `busMotoLane.js` rewritten (kerbs, bollards, decals as instanced meshes, island zebras).

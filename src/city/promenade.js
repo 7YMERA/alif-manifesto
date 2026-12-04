@@ -20,64 +20,33 @@ export function promenadeTrees() {
   return out;
 }
 
-export function buildPromenade() {
-  const group = new THREE.Group();
+/** Pushes the hedge, benches and tree grates into `plain` ([{ geo, color }], baked into one vertex-coloured draw by street.js). */
+export function promenadeParts(plain) {
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sv = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3(), m4 = new THREE.Matrix4();
   const yawAt = (z, sd) => Math.atan2(sd * (off(z - 1) - off(z + 1)) / 2, 1);
-
-  // low hedge: 3 m runs with 1 m gaps, in the planted buffer (the buffer opens at each stop crossing and at the cross streets)
-  const hedgeZ = [];
-  for (let z = Z_TOP; z > Z_BOT; z -= 4) if (!keepClear(z, 1.5)) hedgeZ.push(z);
-  const hedgeGeo = new THREE.BoxGeometry(0.8, 0.55, 3.0); hedgeGeo.translate(0, 0.22 + 0.275, 0);
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3f8a4a, roughness: 0.85 });
-  const hedge = new THREE.InstancedMesh(hedgeGeo, hedgeMat, hedgeZ.length * 2);
-  let n = 0;
-  [-1, 1].forEach((sd) => hedgeZ.forEach((z) => {
-    q.setFromAxisAngle(up, yawAt(z, sd));
-    pv.set(sd * (X.bufC + 0.25 + off(z)), 0, z);
-    hedge.setMatrixAt(n++, m4.compose(pv, q, sv));
-  }));
-  hedge.count = n;
-  hedge.frustumCulled = false; hedge.receiveShadow = true;
-  group.add(hedge);
-
-  // benches (seat + back in one geometry), facing the bike track, every 20 m between the trees
+  const put = (geo, color, x, y, z, yaw) => {
+    q.setFromAxisAngle(up, yaw); pv.set(x, y, z);
+    const g = geo.clone().applyMatrix4(m4.compose(pv, q, sv));
+    if (g.index && g.index.count === 36) { const ix = Array.from(g.index.array); ix.splice(18, 6); g.setIndex(ix); }   // a box: the bottom face is never seen
+    plain.push({ geo: g, color });
+  };
+  // low hedge in the planted buffer: 3 m runs with 1 m gaps inside the bends, 11 m runs along the straights (it opens at each stop crossing and at the cross streets)
+  const hedge3 = new THREE.BoxGeometry(0.8, 0.55, 3.0); hedge3.translate(0, 0.22 + 0.275, 0);
+  const hedge11 = new THREE.BoxGeometry(0.8, 0.55, 11.0); hedge11.translate(0, 0.22 + 0.275, 0);
+  for (let z = Z_TOP; z > Z_BOT;) {
+    const bend = stopAt(z) > 0 || stopAt(z - 6) > 0 || stopAt(z + 6) > 0;
+    const run = bend ? 3 : 11, step = bend ? 4 : 12;
+    if (!keepClear(z, run / 2 + 0.5)) [-1, 1].forEach((sd) => put(bend ? hedge3 : hedge11, 0x0c3f16, sd * (X.bufC + 0.25 + off(z)), 0, z, yawAt(z, sd)));
+    z -= step;
+  }
+  // benches (seat and back), facing the bike track, every 20 m between the trees
   const seat = new THREE.BoxGeometry(0.55, 0.08, 1.9); seat.translate(0, 0.48, 0);
   const back = new THREE.BoxGeometry(0.08, 0.5, 1.9); back.translate(-0.24, 0.75, 0);
-  const legL = new THREE.BoxGeometry(0.5, 0.45, 0.08); legL.translate(0, 0.225, -0.8);
-  const legR = legL.clone(); legR.translate(0, 0, 1.6);
-  const parts = [seat, back, legL, legR].map((g) => g.toNonIndexed());
-  const tot = parts.reduce((t, g) => t + g.attributes.position.count, 0);
-  const bp = new Float32Array(tot * 3), bn = new Float32Array(tot * 3);
-  let o = 0;
-  parts.forEach((g) => { bp.set(g.attributes.position.array, o * 3); bn.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; });
-  const bg = new THREE.BufferGeometry();
-  bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(bn, 3));
-  const benchMat = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.75 });
-  const benchZ = [];
-  for (let z = 40; z > -250; z -= 20) if (!keepClear(z, 1.2)) benchZ.push(z);
-  const benches = new THREE.InstancedMesh(bg, benchMat, benchZ.length * 2);
-  n = 0;
-  [-1, 1].forEach((sd) => benchZ.forEach((z) => {
-    // back to the frontage, seat toward the bike track: the +x side faces -x
-    q.setFromAxisAngle(up, yawAt(z, sd) + (sd > 0 ? Math.PI : 0));
-    pv.set(sd * (X.walkC + 1.2 + off(z)), 0.26, z);
-    benches.setMatrixAt(n++, m4.compose(pv, q, sv));
-  }));
-  benches.count = n;
-  benches.frustumCulled = false; benches.castShadow = false; benches.receiveShadow = true;
-  group.add(benches);
-
+  for (let z = 40; z > -250; z -= 20) {
+    if (keepClear(z, 1.2)) continue;
+    [-1, 1].forEach((sd) => [seat, back].forEach((g) => put(g, 0x3d2412, sd * (X.walkC + 1.2 + off(z)), 0.26, z, yawAt(z, sd) + (sd > 0 ? Math.PI : 0))));
+  }
   // tree grates: dark square plates at the foot of each tree
-  const spots = promenadeTrees();
-  const grateGeo = new THREE.BoxGeometry(1.3, 0.03, 1.3); grateGeo.translate(0, 0.27, 0);
-  const grateMat = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.6, metalness: 0.4 });
-  const grates = new THREE.InstancedMesh(grateGeo, grateMat, spots.length * 2);
-  n = 0;
-  [-1, 1].forEach((sd) => spots.forEach((p) => grates.setMatrixAt(n++, m4.makeTranslation(sd * p.x, 0, p.z))));
-  grates.frustumCulled = false;
-  group.add(grates);
-
-  group.visible = false;
-  return group;
+  const grateGeo = new THREE.PlaneGeometry(1.3, 1.3); grateGeo.rotateX(-Math.PI / 2); grateGeo.translate(0, 0.275, 0);
+  promenadeTrees().forEach((p) => [-1, 1].forEach((sd) => put(grateGeo, 0x2a2d31, sd * p.x, 0, p.z, 0)));
 }

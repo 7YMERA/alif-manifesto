@@ -206,40 +206,36 @@ export function createBusMotoLane() {
   const stopsG = new THREE.Group();
   group.add(stopsG);
   {
-    const sandMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.85 });
-    const motoHumpMat = new THREE.MeshStandardMaterial({ color: 0xb4600a, roughness: 0.75 });
-    const bikeHumpMat = new THREE.MeshStandardMaterial({ color: 0x1f7a52, roughness: 0.75 });
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });   // one unit box, scaled and coloured per instance
     const barMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x2b2f35, roughness: 0.6, metalness: 0.3 });
     const lamp = new THREE.MeshBasicMaterial({ color: 0x3dff8a }); lamp.color.multiplyScalar(1.6);
     const shift = X.stopShift;
-    const mW = CROSS.motoLane + 0.4, bW = CROSS.bikeTrack + 0.4, midW = (X.bikeC - CROSS.bikeTrack / 2) - (X.motoOuter + 0.2);   // table pieces across the three bands
-    const mGeo = new THREE.BoxGeometry(mW, 0.08, 3.4); mGeo.translate(0, 0.04, 0);
-    const bGeo2 = new THREE.BoxGeometry(bW, 0.085, 3.4); bGeo2.translate(0, 0.0425, 0);
-    const midGeo = new THREE.BoxGeometry(midW + 0.4, 0.09, 3.4); midGeo.translate(0, 0.045, 0);
+    const tableGeo = new THREE.BoxGeometry(1, 1, 1); tableGeo.translate(0, 0.5, 0);
+    const midW = (X.bikeC - CROSS.bikeTrack / 2) - (X.motoOuter + 0.2);                      // the buffer's width: the table pieces across the three bands
     const barGeo = new THREE.BoxGeometry(0.5, 0.02, 3.0); barGeo.translate(0, 0.1, 0);
     const pGeo = new THREE.BoxGeometry(0.1, 2.2, 0.1); pGeo.translate(0, 1.1, 0);
     const lGeo = new THREE.BoxGeometry(0.22, 0.22, 0.12); lGeo.translate(0, 2.0, 0.08);
     const nStop = STOPS.length * 2, nBars = 9;
-    const humpM = new THREE.InstancedMesh(mGeo, motoHumpMat, nStop);
-    const humpB = new THREE.InstancedMesh(bGeo2, bikeHumpMat, nStop);
-    const humpMid = new THREE.InstancedMesh(midGeo, sandMat, nStop);
+    const tables = new THREE.InstancedMesh(tableGeo, tableMat, nStop * 3);
     const bars = new THREE.InstancedMesh(barGeo, barMat, nStop * nBars);
     const poles = new THREE.InstancedMesh(pGeo, poleMat, nStop * 2);
     const lamps = new THREE.InstancedMesh(lGeo, lamp, nStop * 2);
     const m = new THREE.Matrix4();
     let hi = 0, bi = 0, pi = 0;
+    const tv = new THREE.Vector3(), tq = new THREE.Quaternion(), ts = new THREE.Vector3(), tcol = new THREE.Color();
     const x0 = X.islandOut + 0.7, x1 = X.stripOut + shift - 0.3;                  // the zebra runs from the island to the walking zone
     STOPS.forEach((sz) => [-1, 1].forEach((sd) => {
-      m.makeTranslation(sd * (X.motoC + shift), 0, sz); humpM.setMatrixAt(hi, m);
-      m.makeTranslation(sd * (X.bikeC + shift), 0, sz); humpB.setMatrixAt(hi, m);
-      m.makeTranslation(sd * (X.motoOuter + shift + 0.2 + midW / 2), 0, sz); humpMid.setMatrixAt(hi++, m);
+      [[X.motoC + shift, CROSS.motoLane + 0.4, 0.08, 0xb4600a], [X.bikeC + shift, CROSS.bikeTrack + 0.4, 0.085, 0x053a1a], [X.motoOuter + shift + 0.2 + midW / 2, midW + 0.4, 0.09, 0xd6cbb8]].forEach(([tx, tw, th, tc]) => {
+        m.compose(tv.set(sd * tx, 0, sz), tq, ts.set(tw, th, 3.4)); tables.setMatrixAt(hi, m); tables.setColorAt(hi++, tcol.setHex(tc));
+      });
       for (let k = 0; k < nBars; k++) { m.makeTranslation(sd * (x0 + (k + 0.5) * (x1 - x0) / nBars), 0, sz); bars.setMatrixAt(bi++, m); }
       [X.islandOut - 0.2, X.stripOut + shift + 0.3].forEach((px) => {
         m.makeTranslation(sd * px, 0, sz + 2.2); poles.setMatrixAt(pi, m); lamps.setMatrixAt(pi++, m);
       });
     }));
-    [humpM, humpB, humpMid, bars, poles, lamps].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = false; stopsG.add(im); });
+    tables.instanceColor.needsUpdate = true;
+    [tables, bars, poles, lamps].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = false; stopsG.add(im); });
   }
 
   group.visible = false;

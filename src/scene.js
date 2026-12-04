@@ -6,9 +6,10 @@ import { BASIN, MODEL_SCALE, CROSS, X, STOPS, DECK_X, VIADUCT_X, SHOP_X, MOTO_OF
 import { buildStreet } from './city/street.js';
 import { buildTunnel } from './city/tunnel.js';
 import { buildBackdropMesh } from './city/backdrop.js';
-import { buildHomes, buildStreetHomes } from './city/homes.js';
-import { buildPromenade as buildPromenadeFurniture, promenadeTrees } from './city/promenade.js';
-import { buildResidential, residentialTrees } from './city/residential.js';
+import { buildHomes } from './city/homes.js';
+import { clusterSimplify } from './city/simplify.js';
+import { promenadeTrees } from './city/promenade.js';
+import { residentialTrees } from './city/residential.js';
 import { cameraPose } from './camera/path.js';
 import { buildCommunity } from './city/community.js';
 import { orientAndSmooth } from './city/landmarkNormals.js';
@@ -834,12 +835,6 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const backdropUgly = new THREE.Color(0x8e949b);
   const homes = buildHomes();
   world.add(homes.group);   // terraces right behind the bus stops (two instanced draws)
-  // promenade furniture (hedge, benches, tree grates) and the residential street with its homes: 2036 only, flipped with the street
-  const promFurniture = buildPromenadeFurniture();
-  const resStreet = buildResidential({ roadMat: farAsphaltMat, sidewalkMat, bikeTrackMat: street.bikeTrackMat });
-  const resHomes = buildStreetHomes(homes.wallMat);
-  world.add(promFurniture, resStreet, resHomes);
-  resStreet.visible = false; resHomes.visible = false;
 
   // Planned community spaces (pocket park with a basketball court; a KL Sentral-style hub) that grow in
   // with the transformation. They sit in the gaps between shophouse rows, beside the street.
@@ -995,7 +990,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     strip.receiveShadow = true;
     promenade.add(strip);
     if (treeScene) {
-      for (let z = 46; z > -230; z -= 18) {
+      for (let z = 46; z > -230; z -= 36) {
         [DECK_X + 3.6, DECK_X - 3.6].forEach((x, k) => {
           const t = prepGLB(treeScene, 6.2, (z + k) * 0.5);
           t.position.set(x, 0.1, z);
@@ -1073,7 +1068,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         if (o) zebraPeds.push({ obj: o, side, z, off, i: z === STOPS[0] ? 0 : 1 });
       });
       // the residential street: a few people on the sidewalks (a student, a parent with a child, a grandmother), walking slowly
-      [['Ped_Student', 1, 90, 0], ['Ped_Parent_Stroller', -1, 60, 1], ['Ped_Child', -1, 59, 1], ['Ped_Grandmother', 1, 30, 2]].forEach(([n, dir, z0, k]) => {
+      [['Ped_Student', 1, 90, 0], ['Ped_Parent_Stroller', -1, 60, 1], ['Ped_Child', -1, 59, 1]].forEach(([n, dir, z0, k]) => {
         const o = clonePed(pedScene, n);
         if (o) resPeds.push({ obj: o, dir, x: RES.x + (k % 2 ? -1 : 1) * (RES.walkC - 0.3) + (n === 'Ped_Child' ? 0.5 : 0), z: z0 });
       });
@@ -1378,8 +1373,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       });
       // materials are cloned once so the refurbishment tint never touches anything else
       const seen = new Map();
+      const simplified = new Map();
       jejantasBridges.forEach((jb) => jb.traverse((o) => {
         if (!o.isMesh) return;
+        if (/foliage/.test(o.name || '')) o.geometry = simplified.get(o.geometry) || (simplified.set(o.geometry, clusterSimplify(o.geometry, 0.55)), simplified.get(o.geometry));   // the greenery is a mass of leaves: a coarser mesh reads the same
         if (o.userData.tag === 'hanger') bridgeHangers.push(o);   // the dangling greenery hides while the what-if street is shown
         const swap = (m) => {
           if (!m || !m.isMeshStandardMaterial) return m;
@@ -1450,7 +1447,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const addLaneTree = (x, z, ry) => { const tr = makeProxy(ry); tr.position.set(x, 0.26, z); tr.scale.setScalar(0.001); tr.visible = false; world.add(tr); laneTrees.push(tr); };
       promenadeTrees().forEach((t, i) => [-1, 1].forEach((sd) => addLaneTree(sd * t.x, t.z, (i + sd) * 0.9)));
       residentialTrees().forEach((t, i) => addLaneTree(t.x, t.z, i * 1.3));
-      instSets.push(new InstancedSet({ template: prepGLB(treeScene, 0, 0), proxies: treeClusters.concat(laneTrees), parent: world, chunkSize: 40, extent: 9, cull: 9, lod: { dist: 34, cell: 0.35 } }));
+      instSets.push(new InstancedSet({ template: prepGLB(treeScene, 0, 0), proxies: treeClusters, parent: world, chunkSize: 40, extent: 9, cull: 9, lod: { dist: 34, cell: 0.35 } }));
+      // the street trees are seen close to the lane: a coarser far copy takes over sooner
+      instSets.push(new InstancedSet({ template: prepGLB(treeScene, 0, 0), proxies: laneTrees, parent: world, chunkSize: 0, extent: 9, cull: 8, lod: { dist: 7, cell: 1.2 } }));
     }
 
     if (plazaScene) {
@@ -1517,7 +1516,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         cy.position.set(RES.x + side * RES.bikeC + (k % 2 ? 0.2 : -0.2), 0.14, z0);
         cy.scale.setScalar(0.001); cy.visible = false;
         world.add(cy);
-        resCyclists.push({ obj: cy, dir: side, speed: 3.6 + (k % 3) * 0.5, ox: cy.position.x });
+        resCyclists.push({ obj: cy, dir: side, speed: 4.0, ox: cy.position.x });
       });
     }
 
@@ -1633,20 +1632,22 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const goalT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];            // stage progress 0..1
   const goalHold = [false, false, false, false, false, false, false, false, false, false];   // "Hold to see 2026"
   const goalBlend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-  const GOAL_POS = [new THREE.Vector3(-4, 8.5, 27), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -67), new THREE.Vector3(-14, 66, 46),
+  const GOAL_POS = [new THREE.Vector3(4, 9, 30), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -67), new THREE.Vector3(-14 - FRONT_SHIFT, 66, 46),
     new THREE.Vector3(32, 44, 92),                       // widen: the simulator camera takes over (see simBlend)
     new THREE.Vector3(-1.5, 6.6, -78),                    // highways: close 3/4 view of the elevated deck and piers
     new THREE.Vector3(1.5, 5.4, 63),                      // stops: low 3/4 view of the first island stop (z 40)
     new THREE.Vector3(3, 8, -35),                         // bridges: 3/4 view of the z -60 footbridge
     new THREE.Vector3(26.5 + FRONT_SHIFT, 4.2, -92),                       // jalan: a bus at the island stop, the dedicated bike track behind the kaki lima
     new THREE.Vector3(-3.2, 4.6, -12)];                   // skyline: slightly low 3/4 view along the corridor
-  const GOAL_LOOK = [new THREE.Vector3(14.5, 0.8, -8), new THREE.Vector3(58 + FRONT_SHIFT, 5, -128), new THREE.Vector3(0, 0, -96), new THREE.Vector3(-114, 0, 36),
+  const GOAL_LOOK = [new THREE.Vector3(23, 0.3, -8), new THREE.Vector3(58 + FRONT_SHIFT, 5, -128), new THREE.Vector3(0, 0, -96), new THREE.Vector3(-114, 0, 36),
     new THREE.Vector3(-12, 20, -55),
     new THREE.Vector3(DECK_X, 6.2, -112),
     new THREE.Vector3(16, 1.2, 38),
     new THREE.Vector3(7, 3.8, -61),
     new THREE.Vector3(18.5 + FRONT_SHIFT, 1.2, -165),
     new THREE.Vector3(-19, 5.2, -82)];
+  const RES_END_POS = new THREE.Vector3(54, 5.5, 126);
+  const RES_END_LOOK = new THREE.Vector3(63, 0.6, 54);
   const SKY_END_POS = new THREE.Vector3(-3.2, 2.8, -16);
   const SKY_END_LOOK = new THREE.Vector3(DECK_X - 4, 4.2, -70);
   const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
@@ -1938,7 +1939,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   let debugCam = null;
   if (new URLSearchParams(window.location.search).has('debug')) {
     window.__stage = { scene, camera, renderer, setCam: (a) => { debugCam = a; } };
-    window.__lane = { corridorBuses, laneBikes, cyclists, zebraBusyAt, busBays, heroBus, STOPS,
+    window.__lane = { corridorBuses, laneBikes, cyclists, zebraPeds, resCyclists, resMotos, resPeds, laneTrees, homes, zebraBusyAt, busBays, heroBus, STOPS,
       /** advance the simulation by n frames of 50 ms with rendering off (headless fps is far too low to watch motion live) */
       sim: (n) => { skipRender = true; for (let i = 0; i < n; i++) animate(lastTime + 50); skipRender = false; lastTime = performance.now(); } };   // lastTime is put back on the real clock   // for screenshot scripts: pose a bus in its bay
   }
@@ -2122,7 +2123,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     laneFactor = lerp(laneFactor, targetLane, damp);
     busMotoLane.setFactor(laneFactor);
     const is36 = laneFactor > 0.4;   // the 2036 street (islands, set-back verge, underpass) replaces the 2026 one
-    if (street.g36.visible !== is36) { street.g36.visible = is36; street.g26.visible = !is36; tunnel.visible = is36; promFurniture.visible = is36; resStreet.visible = is36; resHomes.visible = is36; }
+    if (street.g36.visible !== is36) { street.g36.visible = is36; street.g26.visible = !is36; tunnel.visible = is36; homes.setStreet(is36); }   // the residential street (road, lanes, paint, doors) is part of g36; its homes are the last instances of the homes set
     motoLaneMat.opacity = Math.min(1, laneFactor * 1.1);
     hubFactor = smoothstep(0.30, 0.75, laneFactor);   // Bike & Ride follows the lane
     const targetStation = lockedIntro || goalHold[1] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[1]));
@@ -2630,6 +2631,11 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           tmpGoalDir.subVectors(tmpGoalLook, tmpGoalPos);
           tmpGoalPos.addScaledVector(tmpGoalDir, -GOAL_PULL[gi]);
           tmpGoalPos.y += 4;
+        }
+        if (gi === 6) {   // the stops camera ends on the residential street behind the homes (late in the stage): same subject first, then a calm pan
+          const pan = smoothstep(0.62, 0.92, goalT[6]);
+          tmpGoalPos.lerp(RES_END_POS, pan);
+          tmpGoalLook.lerp(RES_END_LOOK, pan);
         }
         if (gi === 9) {   // the what-if camera drifts from the spaghetti to the promenade where the deck stood
           tmpGoalPos.lerp(SKY_END_POS, neverBuiltFactor);

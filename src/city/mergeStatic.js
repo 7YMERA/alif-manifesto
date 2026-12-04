@@ -32,3 +32,25 @@ export function mergeStaticGroup(group) {
   });
   return group;
 }
+
+/**
+ * Bakes plain-coloured geometries ({ geo, color }) into ONE vertex-coloured mesh (one draw call for kerbs, planted strips, lanes,
+ * hedges, benches...). Position + normal only. The mesh is flagged `keep` so mergeStaticGroup leaves its colours alone.
+ */
+export function bakePlain(list, { roughness = 0.85, receive = true } = {}) {
+  const geos = list.map(({ geo, color }) => {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    ['uv', 'uv2', 'color', 'tangent'].forEach((n) => { if (g.attributes[n]) g.deleteAttribute(n); });
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const n = g.attributes.position.count, c = new Float32Array(n * 3), k = new THREE.Color(color);
+    for (let i = 0; i < n; i++) { c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    return g;
+  });
+  const merged = BufferGeometryUtils.mergeBufferGeometries(geos, false);
+  geos.forEach((g) => g.dispose());
+  const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness }));
+  mesh.receiveShadow = receive;
+  mesh.userData.keep = true;
+  return mesh;
+}
