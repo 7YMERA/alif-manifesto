@@ -5,7 +5,7 @@
  * tunnel, merges onto a road as a ramp, or runs off to a horizon node that sits inside the fog.
  * No road may stop in the middle of the city.
  */
-import { MAIN, RING, BASIN, DECK_X, VIADUCT_X } from './layout.js';
+import { MAIN, RING, BASIN, DECK_X, VIADUCT_X, RES } from './layout.js';
 
 const ringPt = (phi) => [RING.cx + RING.r * Math.cos(phi), RING.cz + RING.r * Math.sin(phi)];
 const round = (p) => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
@@ -19,6 +19,7 @@ export const NODES = {
   // boulevard
   mainS:  { pos: [0, MAIN.zStart], type: 'horizon' },
   mainN:  { pos: [0, MAIN.zEnd], type: 'horizon' },   // dead straight toward the horizon, dissolving into the fog
+  x0:     { pos: [0, RES.zN], type: 'junction' },   // the connector street to the residential street
   x1:     { pos: [0, -12], type: 'junction' },
   x2:     { pos: [0, -96], type: 'junction' },
   x3:     { pos: [0, -182], type: 'junction' },
@@ -26,6 +27,10 @@ export const NODES = {
   c1W: { pos: [-470, -12], type: 'horizon' },  c1E: { pos: [470, -12], type: 'horizon' },
   c2W: { pos: [-470, -96], type: 'horizon' },  c2E: { pos: [470, -96], type: 'horizon' },
   c3W: { pos: [-470, -182], type: 'horizon' }, c3E: { pos: [470, -182], type: 'horizon' },
+  // the residential street (no motorbike lane): joined to the boulevard by the connector at z 112 and by the cross street at z -12
+  rN: { pos: [RES.x, RES.zN], type: 'junction' },
+  rS: { pos: [RES.x, RES.zS], type: 'junction' },
+  c0E: { pos: [470, RES.zN], type: 'horizon' },
   // elevated highway: ends are ramps that land on ground roads
   hwyNearLand: { pos: [-11.5, 240], type: 'merge' },
   hwyFarLand:  { pos: [-11.5, -336], type: 'merge' },
@@ -40,14 +45,20 @@ export const NODES = {
 // 'legacy' = existing boxes in scene.js, 'ribbon' = src/city/roadMesh.js.
 export const ROADS = [
   // boulevard, split at the cross streets
-  { id: 'main-1', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'mainS', b: 'x1', pts: [] },
+  { id: 'main-1a', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'mainS', b: 'x0', pts: [] },
+  { id: 'main-1b', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x0', b: 'x1', pts: [] },
   { id: 'main-2', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x1', b: 'x2', pts: [] },
   { id: 'main-3', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x2', b: 'x3', pts: [] },
   { id: 'main-4', kind: 'ground', built: 'legacy', w: MAIN.width, a: 'x3', b: 'mainN', pts: [] },
 
   // cross streets
   { id: 'c1-w', kind: 'ground', built: 'legacy', w: 11.5, a: 'c1W', b: 'x1', pts: [] },
-  { id: 'c1-e', kind: 'ground', built: 'legacy', w: 11.5, a: 'x1', b: 'c1E', pts: [] },
+  { id: 'c1-e-a', kind: 'ground', built: 'legacy', w: 11.5, a: 'x1', b: 'rS', pts: [] },
+  { id: 'c1-e-b', kind: 'ground', built: 'legacy', w: 11.5, a: 'rS', b: 'c1E', pts: [] },
+  // connector street and the residential street (drawn by src/city/residential.js)
+  { id: 'c0-a', kind: 'ground', built: 'legacy', w: RES.connector, a: 'x0', b: 'rN', pts: [] },
+  { id: 'c0-b', kind: 'ground', built: 'legacy', w: RES.connector, a: 'rN', b: 'c0E', pts: [] },
+  { id: 'res', kind: 'ground', built: 'legacy', w: RES.half * 2, a: 'rN', b: 'rS', pts: [] },
   { id: 'c2-w', kind: 'ground', built: 'legacy', w: 11.5, a: 'c2W', b: 'x2', pts: [] },
   { id: 'c2-e', kind: 'ground', built: 'legacy', w: 11.5, a: 'x2', b: 'c2E', pts: [] },
   { id: 'c3-w', kind: 'ground', built: 'legacy', w: 11.5, a: 'c3W', b: 'x3', pts: [] },

@@ -3,7 +3,7 @@ import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtil
 import { CROSS, X, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, tunnelDepth } from './layout.js';
 
 /**
- * The motorbike underpass beneath the z -96 cross street: 4.5 m wide per direction, 3.2 m clear headroom, ramps at 1:14, light walls
+ * The motorbike underpass beneath the z -96 cross street: 3.6 m wide per direction, 3.2 m clear headroom, ramps at 1:14, light walls
  * with a cobalt band, a continuous warm LED strip on both walls, a drainage channel with a grate along the low point, and planters
  * on the portal walls. The bus and car lanes stay at grade. Riders follow motoY(z) (layout.js), which is the same dip.
  */
@@ -21,7 +21,7 @@ export function buildTunnel() {
 
   const zs = []; for (let z = TUNNEL_Z0; z >= TUNNEL_Z1 - 0.01; z -= 1.5) zs.push(z);
   zs.push(TUNNEL_Z1);
-  const inner = X.motoIn, outer = X.motoIn + 4.5;     // the 4.5 m interior (the 0.6 m kerb2 is the inner wall's thickness)
+  const inner = X.motoIn, outer = X.motoOuter;        // the 3.6 m interior, exactly the motorbike lane (the 0.6 m kerb2 is the inner wall's thickness)
 
   // vertical ribbon along a wall: from height h0 to h1 above the floor, at wall x
   function wallRibbon(x, h0, h1, mat, side, push = 0) {
@@ -89,7 +89,7 @@ export function buildTunnel() {
     group.add(grate);
     // planters on top of the portal walls (both ends, both walls)
     [[TUNNEL_Z0, -1], [TUNNEL_Z1, 1]].forEach(([pz, dirIn]) => {
-      [inner - 0.3, outer + 0.2].forEach((wx) => {
+      [inner - 0.3].forEach((wx) => {
         const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 7), soilMat);
         base.position.set(sd * wx, 0.12 + 0.15, pz + dirIn * 4.5);
         const plants = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.35, 6.6), plantMat);

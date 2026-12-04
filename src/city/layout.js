@@ -16,7 +16,7 @@ export const LANDMARKS = [
 ];
 
 /** The built-up corridor where shop rows, the highway and the viaduct live. */
-export const CORRIDOR = { halfWidth: 38, zNear: 340, zFar: -250 };
+export const CORRIDOR = { halfWidth: 42, zNear: 340, zFar: -250 };
 
 /** Station district (Signature Goal 2): station, plaza, bus interchange and mixed-use blocks. Real-KL buildings are cleared here. */
 export const STATION_DISTRICT = { x0: 24, x1: 132, z0: -24, z1: -180 };
@@ -35,10 +35,11 @@ export const MODEL_SCALE = 86 / 444.138;
  * The street cross-section: ONE source of truth (metres, per direction, measured outward from the boulevard axis).
  * Malaysia drives on the LEFT, so traffic heading away from the camera (-z) uses the -x side. From the median outward:
  *   median kerb | 2 car lanes | kerb | BUS lane (buses only) | low mountable kerb with bollards | MOTORBIKE lane (outermost,
- *   Federal Highway style, with a 1.3 m "slow side" on its outer edge that cyclists may use) | kerb | kaki lima.
- * Cyclists have no boulevard-length track: dedicated, wider bike tracks live in the station district and the neighbourhoods.
- * At a stop the bus lane widens into a bay, a 2.6 m island carries the shelter, the motorbike lane chicanes around the island and
- * crosses a raised zebra, and the kaki lima sits behind it. Near the z -96 cross street the motorbike lane dips under it.
+ *   Federal Highway style, motorbikes only) | kerb + 1.0 m planted buffer | a 7.5 m shared PROMENADE in one surface:
+ *   3.0 m two-way bike track, 0.3 m tactile paver strip, 4.2 m walking zone with trees and benches.
+ * Bicycles never share space with motorbikes on the highway. In residential streets (RES, below) there is no motorbike lane at all.
+ * At a stop the bus lane widens into a bay, a 2.6 m island carries the shelter, the motorbike lane and the whole promenade chicane
+ * round the island (bike track gives way at a zebra), and a raised zebra crosses both. Near the z -96 cross street the motorbike lane dips under it.
  */
 export const CROSS = {
   median: 1.0,                      // shared kerb, centred on x = 0
@@ -46,9 +47,10 @@ export const CROSS = {
   kerb: 0.4,                        // between the car lanes and the bus lane
   busLane: 3.6,                     // buses only
   kerb2: 0.6,                       // low, mountable, with short bollards
-  motoLane: 4.2, slowSide: 1.3,     // the slow side is on the outer edge; motorbikes pass on the inner 2.9 m
-  kerb3: 0.5,
-  walk: 4.0,                        // kaki lima
+  motoLane: 3.6,                    // motorbikes only
+  kerb3: 0.5,                       // low kerb, then the planted buffer
+  buffer: 1.0,
+  bikeTrack: 3.0, strip: 0.3, walk: 4.2,   // the shared promenade (7.5 m): two-way bike track, tactile paver strip, walking zone
   bay: 3.2, island: 2.6, islandGap: 0.6,
   bayLength: 30, bayTaper: 5,       // straight part of the bay and its tapered ends
   islandLength: 24, chicane: 15,    // island platform length; length of each S-curve of the motorbike lane
@@ -64,15 +66,19 @@ X.kerbOuter = X.carOuter + _c.kerb;                            // 7.5   (bus lan
 X.busOuter = X.kerbOuter + _c.busLane;                         // 11.1
 X.motoIn = X.busOuter + _c.kerb2;                              // 11.7
 X.motoOuter = X.motoIn + _c.motoLane;                          // 15.9
-X.walkIn = X.motoOuter + _c.kerb3;                             // 16.4
-X.walkOut = X.walkIn + _c.walk;                                // 20.4  (frontage line)
+X.walkIn = X.motoOuter;                                        // 15.3  (carriageway edge; the raised kerb + buffer start here)
+X.bikeIn = X.motoOuter + _c.kerb3 + _c.buffer;                 // 16.8  (promenade starts: bike track on the motorbike side)
+X.bikeOut = X.bikeIn + _c.bikeTrack;                           // 19.8
+X.stripOut = X.bikeOut + _c.strip;                             // 20.1
+X.walkOut = X.stripOut + _c.walk;                              // 24.3  (frontage line)
 X.carLaneC = [X.carInner + _c.carLane / 2, X.carInner + _c.carLane * 1.5];   // 2.15, 5.45
 X.kerbC = (X.carOuter + X.kerbOuter) / 2;                      // 7.3
 X.busC = (X.kerbOuter + X.busOuter) / 2;                       // 9.3
 X.kerb2C = (X.busOuter + X.motoIn) / 2;                        // 11.4
 X.motoC = (X.motoIn + X.motoOuter) / 2;                        // 13.8
-X.slowIn = X.motoOuter - _c.slowSide;                          // 14.6
-X.slowC = (X.slowIn + X.motoOuter) / 2;                        // 15.25  (offset from the lane centre: +1.45)
+X.bufC = (X.motoOuter + X.bikeIn) / 2 + 0.25;                  // 16.3: the hedge row (centre of the 1.0 m buffer behind the 0.5 m kerb)
+X.bikeC = (X.bikeIn + X.bikeOut) / 2;                          // 18.3
+X.walkC = (X.stripOut + X.walkOut) / 2;                        // 22.2
 // stop geometry, on the far side of the bus lane
 X.bayIn = X.busOuter;                                          // 11.1
 X.bayOut = X.busOuter + _c.bay;                                // 14.3
@@ -81,12 +87,17 @@ X.islandIn = X.bayOut;                                         // 14.3
 X.islandOut = X.islandIn + _c.island;                          // 16.9
 X.islandC = (X.islandIn + X.islandOut) / 2;                    // 15.6
 X.stopShift = X.islandOut + _c.islandGap - X.motoIn;           // 5.8: how far the motorbike lane (and the verge) move out at a stop
-X.walkInStop = X.walkIn + X.stopShift;                         // 22.2
-X.walkOutStop = X.walkOut + X.stopShift;                       // 26.2
+X.walkInStop = X.walkIn + X.stopShift;                         // 21.1
+X.walkOutStop = X.walkOut + X.stopShift;                       // 30.1
 X.busRide = X.busC;                                            // buses ride the lane centre
-// lateral offsets from the motorbike lane centre: two motorbike files on the inner 2.9 m, cyclists on the slow side
-export const MOTO_OFF = [-1.6, -0.6];
-export const CYCLE_OFF = _c.motoLane / 2 - _c.slowSide / 2;    // +1.45
+// lateral offsets from the motorbike lane centre: two motorbike files, away from the bay side
+export const MOTO_OFF = [-1.0, 0.2];
+// the bike track: riders keep left, so those heading -z use the lower-x half of the two-way track (offset in world x, either side of the road)
+export const BIKE_OFF = 0.75;
+/** Centre x of the promenade bike track at z (positive side): it swings out with the motorbike lane round each island. */
+export function bikeCentre(z) { return X.bikeC + X.stopShift * stopAt(z); }
+/** Width added by the promenade, relative to the old cross-section (4.0 m kaki lima, 4.2 m motorbike lane): the station district moved out by this much. */
+export const FRONT_SHIFT = 3.9;
 // The elevated highway and the LRT viaduct stand just beyond the widest verge, so no pier is ever in the kaki lima, a stop or the lanes.
 export const DECK_X = -(X.walkOutStop + 2.4);                  // -28.6
 export const VIADUCT_X = X.walkOutStop + 2.4;                  //  28.6
@@ -152,3 +163,15 @@ export const TUNNEL_Z0 = TUNNEL_Z + _c.tunnelStreet + _c.tunnelDepth * _c.tunnel
 export const TUNNEL_Z1 = TUNNEL_Z - _c.tunnelStreet - _c.tunnelDepth * _c.tunnelRamp;   // ramp ends (low z)    -150.75
 /** Height of the motorbike lane surface at z (it follows the dip). */
 export function motoY(z) { return -tunnelDepth(z); }
+
+/**
+ * The residential street (no motorbike lane): runs along z behind the stop homes, joined to the boulevard by a connector street at
+ * its north end (z 112, between two viaduct piers) and by the existing cross street at z -12 at its south end.
+ * Cross-section from the centre: 2 x 3.0 m car lanes (30 km/h), 0.3 m kerb, 2.2 m protected bike lane each side, 0.4 m kerb, 2.5 m sidewalk.
+ */
+export const RES = { x: 62.5, zN: 112, zS: -12, car: 3.0, kerb: 0.3, bike: 2.2, kerb2: 0.4, walk: 2.5, connector: 11.5 };
+RES.half = RES.car + RES.kerb + RES.bike + RES.kerb2 + RES.walk;     // 8.4
+RES.bikeC = RES.car + RES.kerb + RES.bike / 2;                       // 4.4: centre of each bike lane
+RES.walkC = RES.car + RES.kerb + RES.bike + RES.kerb2 + RES.walk / 2;
+RES.homeW = RES.x - RES.half - 0.9 - 3.8;                            // x of the homes' row on the boulevard side
+RES.homeE = RES.x + RES.half + 0.9 + 3.8;                            // and on the far side

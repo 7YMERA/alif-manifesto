@@ -3,7 +3,7 @@
  * Roads, elevated ramps, landmark plots and the built-up corridor all count as obstacles.
  */
 import { clearanceFromRoads, ROADS } from './network.js';
-import { LANDMARKS, CORRIDOR, STATION_DISTRICT, SHARED_DISTRICT } from './layout.js';
+import { LANDMARKS, CORRIDOR, STATION_DISTRICT, SHARED_DISTRICT, RES } from './layout.js';
 
 const RAMP_PATHS = ROADS.filter((r) => r.kind === 'elevated').map((r) => r.h.map((p) => [p[0], p[2]]));
 
@@ -31,6 +31,12 @@ export function freeSpace(x, z) {
   const dx = Math.max(D.x0 - x, x - D.x1, 0), dz = Math.max(D.z1 - z, z - D.z0, 0);
   const inside = x > D.x0 && x < D.x1 && z < D.z0 && z > D.z1;
   free = Math.min(free, inside ? -1 : Math.hypot(dx, dz));
+  // the residential street and the homes on both sides of it
+  {
+    const x0 = RES.homeW - 5, x1 = RES.homeE + 5, z0 = RES.zN + 8, z1 = RES.zS - 8;
+    const rdx = Math.max(x0 - x, x - x1, 0), rdz = Math.max(z1 - z, z - z0, 0);
+    free = Math.min(free, x > x0 && x < x1 && z < z0 && z > z1 ? -1 : Math.hypot(rdx, rdz));
+  }
   const S = SHARED_DISTRICT;
   const sx = Math.max(S.x0 - x, x - S.x1, 0), sz = Math.max(S.z1 - z, z - S.z0, 0);
   const sIn = x > S.x0 && x < S.x1 && z < S.z0 && z > S.z1;

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeStaticGroup } from './mergeStatic.js';
-import { CROSS, X, STOPS, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, stopZones, motoCentre, motoY } from './layout.js';
+import { CROSS, X, STOPS, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, stopZones, stopAt, motoCentre, motoY, bikeCentre } from './layout.js';
 
 /**
  * The static street from the CROSS constants (layout.js): road strips, the verge (kaki lima) in its 2026 and 2036 forms, floating
  * bus stop islands and aprons, the motorbike lane ribbon, and the grade cover that closes the underpass hole in 2026.
  * Everything that only exists in 2036 sits in `g36`; what only exists in 2026 sits in `g26`. The caller flips them with laneFactor.
  */
-const Z_TOP = 330, Z_BOT = -232;
+const Z_TOP = 330, Z_BOT = -232, Z_BOT36 = -252;
 
 function strip(width, zs, centreAt, yAt, mat, flip) {
   const pos = [], idx = [];
@@ -22,6 +22,43 @@ function strip(width, zs, centreAt, yAt, mat, flip) {
   g.computeVertexNormals();
   if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
   return new THREE.Mesh(g, mat);
+}
+
+/** A vertical ribbon along x = xAt(z), from y0 to y1; the face looks toward `face` (+1: +x). */
+function wall(xAt, y0, y1, zs, mat, face) {
+  const pos = [], idx = [];
+  zs.forEach((z, i) => {
+    const x = xAt(z);
+    pos.push(x, y0, z, x, y1, z);
+    if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (g.attributes.normal.getX(0) * face < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
+  return new THREE.Mesh(g, mat);
+}
+
+/** A raised band (top face plus both side skirts down to y = 0) that follows centreAt(z) through the chicanes. One merged draw per material later. */
+function raised(parent, width, zsList, centreAt, top, mat) {
+  zsList.forEach((zs) => {
+    if (zs.length < 2) return;
+    const t = strip(width, zs, centreAt, () => top, mat);
+    t.receiveShadow = true;
+    parent.add(t);
+    [-1, 1].forEach((e) => { const w = wall((z) => centreAt(z) + e * width / 2, -0.1, top, zs, mat, e); w.receiveShadow = true; parent.add(w); });
+  });
+}
+
+/** z samples every 1.5 m from hi to lo, split where a gap [centre, half] is cut out. */
+function zRuns(hi, lo, gaps = []) {
+  const runs = [[]];
+  for (let z = hi; z >= lo - 0.01; z -= 1.5) {
+    const cut = gaps.some(([c, h]) => Math.abs(z - c) < h);
+    if (cut) { if (runs[runs.length - 1].length) runs.push([]); continue; }
+    runs[runs.length - 1].push(z);
+  }
+  return runs;
 }
 
 export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes, busLaneMat, motoLaneMat, surfaces, asphaltMat }) {
@@ -55,15 +92,24 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
     sw.receiveShadow = true;
     parent.add(sw);
   };
+  // 2036: the shared promenade. Every band follows the same S as the motorbike lane round each island (stopAt), so the whole
+  // 7.5 m swings out together: planted buffer, two-way bike track, tactile strip, walking zone.
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.9 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x5e4630, roughness: 1 });
+  const bikeTrackMat = new THREE.MeshStandardMaterial({ color: 0x1f7a52, roughness: 0.78 });          // green-tinted asphalt: not the amber lane, not the cobalt bus lane
+  const stripMat = new THREE.MeshStandardMaterial({ color: 0x8d7f6e, roughness: 0.85 });              // tactile paver strip, darker than the walking zone
+  const shift = X.stopShift;
+  const gapZ = STOPS.map((z) => [z, 2.1]);                                                           // the buffer opens for the island crossing
+  const allRuns = zRuns(Z_TOP, Z_BOT36);
+  const bufRuns = zRuns(Z_TOP, Z_BOT36, gapZ);
+  const cx = (x) => (z) => x + shift * stopAt(z);
   [-1, 1].forEach((sd) => {
-    addWalk(g26, sd, X.walkIn, X.walkOut, Z_TOP, Z_BOT);                                  // 2026: one plain kaki lima
-    let top = Z_TOP;                                                                      // 2036: set back behind every stop island
-    zones.forEach(([hi, lo]) => {
-      addWalk(g36, sd, X.walkIn, X.walkOut, top, Math.min(top, hi));
-      addWalk(g36, sd, X.walkInStop, X.walkOutStop, Math.min(hi, Z_TOP), Math.max(lo, Z_BOT));
-      top = lo;
-    });
-    addWalk(g36, sd, X.walkIn, X.walkOut, top, Z_BOT);
+    addWalk(g26, sd, X.walkIn, X.walkIn + CROSS.walk, Z_TOP, Z_BOT);                      // 2026: one plain kaki lima
+    raised(g36, CROSS.kerb3, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 / 2)(z), 0.26, kerbMat);
+    raised(g36, CROSS.buffer, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 + CROSS.buffer / 2)(z), 0.22, soilMat);
+    raised(g36, CROSS.bikeTrack, allRuns, (z) => sd * cx(X.bikeC)(z), 0.14, bikeTrackMat);
+    raised(g36, CROSS.strip, allRuns, (z) => sd * cx(X.bikeOut + CROSS.strip / 2)(z), 0.2, stripMat);
+    raised(g36, CROSS.walk, allRuns, (z) => sd * cx(X.walkC)(z), 0.26, sidewalkMat);
     // apron: the asphalt the motorbike lane runs on once it has swung out round an island
     zones.forEach(([hi, lo]) => {
       const m = box(g36, sd > 0 ? X.walkIn : -X.walkInStop, sd > 0 ? X.walkInStop : -X.walkIn, Math.min(hi, Z_TOP), lo, 0, 0.12, roadMat);
@@ -104,5 +150,5 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
 
   mergeStaticGroup(g36); mergeStaticGroup(g26);
   mergeStaticGroup(roads);                                  // carriageway, motorbike-lane strips and the cross streets: one draw call
-  return { g36, g26, zones };
+  return { g36, g26, zones, bikeTrackMat };
 }

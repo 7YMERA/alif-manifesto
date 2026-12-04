@@ -1,6 +1,6 @@
 import { mergeStaticGroup } from './mergeStatic.js';
 import * as THREE from 'three';
-import { CROSS, X, STOPS, CYCLE_OFF, TUNNEL_Z0, TUNNEL_Z1, stopZones, motoCentre } from './layout.js';
+import { CROSS, X, STOPS, BIKE_OFF, TUNNEL_Z0, TUNNEL_Z1, stopZones, motoCentre, bikeCentre } from './layout.js';
 
 /**
  * Fix 2 in 3D: the centre bus lanes become a walled "BAS & MOTOSIKAL" lane (low concrete kerbs,
@@ -32,7 +32,7 @@ function segments(gaps) {
 }
 
 /** A road-text decal: `lines` are [text, px, y] rows, drawn white on a transparent canvas; `icon` draws a pictogram on top. */
-function makeDecal(lines, icon, w = 512, h = 1024) {
+export function makeDecal(lines, icon, w = 512, h = 1024) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
@@ -58,7 +58,7 @@ const busIcon = (g) => {
   g.beginPath(); g.arc(170, 186, 26, 0, Math.PI * 2); g.arc(350, 186, 26, 0, Math.PI * 2); g.fill();
   g.restore();
 };
-const bikeIcon = (g, w, h) => {      // a bicycle with a rider, drawn upright on the canvas
+export const bikeIcon = (g, w, h) => {      // a bicycle with a rider, drawn upright on the canvas
   g.save(); g.translate(w / 2, h / 2); g.lineWidth = 26; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.arc(-120, 150, 90, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(120, 150, 90, 0, Math.PI * 2); g.stroke();
   g.beginPath(); g.moveTo(-120, 150); g.lineTo(-30, 20); g.lineTo(80, 20); g.lineTo(120, 150); g.moveTo(-30, 20); g.lineTo(30, 150); g.lineTo(-120, 150); g.moveTo(80, 20); g.lineTo(70, -40); g.lineTo(110, -50); g.stroke();
@@ -123,6 +123,9 @@ export function createBusMotoLane() {
   }));
   const bikeM = dmat('bike', makeDecal([], bikeIcon, 512, 512));
   const thirtyM = dmat('thirty', makeDecal([['30', 360, 400]], null, 512, 512));
+  const giveM = dmat('give', makeDecal([], (g, w, h) => {      // "bikes give way": a row of white shark-teeth triangles, tips up
+    for (let k = 0; k < 6; k++) { const cx = 42 + k * 86; g.beginPath(); g.moveTo(cx - 36, 230); g.lineTo(cx + 36, 230); g.lineTo(cx, 120); g.closePath(); g.fill(); }
+  }, 512, 256));
   const decals = new THREE.Group();
   decals.position.y = 0.15 - 0.12;
   group.add(decals);
@@ -136,20 +139,26 @@ export function createBusMotoLane() {
     if (!placed.has(mat)) placed.set(mat, { geo, list: [] });
     placed.get(mat).list.push(new THREE.Matrix4().compose(_v, _q, _s));
   };
-  const busGeo = new THREE.PlaneGeometry(2.6, 5.2), motoGeo = new THREE.PlaneGeometry(2.4, 4.8), bikeGeo = new THREE.PlaneGeometry(1.0, 1.0), thirtyGeo = new THREE.PlaneGeometry(2.0, 2.0);
+  const busGeo = new THREE.PlaneGeometry(2.6, 5.2), motoGeo = new THREE.PlaneGeometry(2.4, 4.8), bikeGeo = new THREE.PlaneGeometry(1.1, 1.1), thirtyGeo = new THREE.PlaneGeometry(2.0, 2.0), giveGeo = new THREE.PlaneGeometry(3.0, 1.5);
   for (let z = 40; z > LANE_Z_MIN; z -= 36) {
     if (gaps.some(([c, h]) => Math.abs(z - c) < h + 3.5) || inZone(z)) continue;
     [-1, 1].forEach((sd) => place(busGeo, busM, sd * X.busC, z, sd));
   }
   for (let z = 52; z > LANE_Z_MIN; z -= 20.5) {
     if (gaps.some(([c, h]) => Math.abs(z - c) < h + 3.5) || inZone(z)) continue;
-    [-1, 1].forEach((sd) => {
-      place(motoGeo, motoM, sd * (motoCentre(z) - 0.65), z, sd);
-      if (Math.round((52 - z) / 20.5) % 2 === 0) place(bikeGeo, bikeM, sd * (motoCentre(z) + CYCLE_OFF), z - 10, sd);
-    });
+    [-1, 1].forEach((sd) => place(motoGeo, motoM, sd * motoCentre(z), z, sd));
+  }
+  // the bike track: a bicycle symbol in each half every 30 m (each pointing the way that half rides), alternating halves
+  for (let z = 50; z > LANE_Z_MIN - 6; z -= 30) {
+    if (gaps.some(([c, h]) => Math.abs(z - c) < h + 3.5) || inZone(z)) continue;
+    [-1, 1].forEach((sd) => [-1, 1].forEach((hd) => place(bikeGeo, bikeM, sd * bikeCentre(z) + hd * BIKE_OFF, z + (hd > 0 ? 15 : 0), hd)));
   }
   STOPS.forEach((sz) => [-1, 1].forEach((sd) => {          // "30" before the raised zebra, on both approaches
-    [sz + 17, sz - 17].forEach((z) => place(thirtyGeo, thirtyM, sd * (motoCentre(z) - 0.65), z, sd, z < sz ? 0 : 0));
+    [sz + 17, sz - 17].forEach((z) => place(thirtyGeo, thirtyM, sd * motoCentre(z), z, sd));
+  }));
+  STOPS.forEach((sz) => [-1, 1].forEach((sd) => {          // bikes give way, on both approaches, before the island zebra (tips toward the oncoming rider)
+    place(giveGeo, giveM, sd * bikeCentre(sz + 5.2), sz + 5.2, 1);
+    place(giveGeo, giveM, sd * bikeCentre(sz - 5.2), sz - 5.2, -1);
   }));
   placed.forEach(({ geo, list }, mat) => {
     const im = new THREE.InstancedMesh(geo, mat, list.length);
@@ -159,28 +168,27 @@ export function createBusMotoLane() {
     im.renderOrder = 3;
     decals.add(im);
   });
-  // the slow side's dashed white line, following the chicane
+  // the bike track's white centre dashes, and the motorbike lane's edge lines, both following the chicane
   {
-    const dg = new THREE.PlaneGeometry(0.12, 1.5); dg.rotateX(-Math.PI / 2);
-    const lineZ = []; for (let z = LANE_Z_MAX; z > LANE_Z_MIN; z -= 3) { if (z < TUNNEL_Z0 + 2 && z > TUNNEL_Z1 - 2) continue; lineZ.push(z); }
     const dm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     decalMats.dash = dm;
-    const dashes = new THREE.InstancedMesh(dg, dm, lineZ.length * 2);
+    const dg = new THREE.PlaneGeometry(0.12, 1.5); dg.rotateX(-Math.PI / 2);
+    const lineZ = []; for (let z = 330; z > -255; z -= 3) lineZ.push(z);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    const dashes = new THREE.InstancedMesh(dg, dm, lineZ.length * 2);
     let n = 0;
     [-1, 1].forEach((sd) => lineZ.forEach((z) => {
-      const x = sd * (motoCentre(z) + (X.slowIn - X.motoC));
-      const dx = sd * (motoCentre(z - 0.75) - motoCentre(z + 0.75)) / 1.5;
+      const dx = sd * (bikeCentre(z - 0.75) - bikeCentre(z + 0.75)) / 1.5;
       q.setFromAxisAngle(up, Math.atan2(dx, 1));
-      pv.set(x, 0.03, z);
+      pv.set(sd * bikeCentre(z), 0.045, z);
       m4.compose(pv, q, sv);
       dashes.setMatrixAt(n++, m4);
     }));
     dashes.frustumCulled = false;
     decals.add(dashes);
+    const edgeZ = []; for (let z = LANE_Z_MAX; z > LANE_Z_MIN; z -= 3) { if (z < TUNNEL_Z0 + 2 && z > TUNNEL_Z1 - 2) continue; edgeZ.push(z); }
     // solid white edge lines on both sides of the lane (3.1 m overlapping segments follow the chicane)
     const eg = new THREE.PlaneGeometry(0.14, 3.2); eg.rotateX(-Math.PI / 2);
-    const edgeZ = []; for (let z = LANE_Z_MAX; z > LANE_Z_MIN; z -= 3) { if (z < TUNNEL_Z0 + 2 && z > TUNNEL_Z1 - 2) continue; edgeZ.push(z); }
     const edges = new THREE.InstancedMesh(eg, dm, edgeZ.length * 4);
     let ne = 0;
     [-1, 1].forEach((sd) => [-1, 1].forEach((es) => edgeZ.forEach((z) => {
@@ -194,35 +202,44 @@ export function createBusMotoLane() {
     decals.add(edges);
   }
 
-  // ---- raised zebra across the motorbike lane at every stop (island to kaki lima), with a small hump and walk signals ----------
+  // ---- raised zebra at every stop: island -> motorbike lane -> planted buffer (open here) -> bike track -> walking zone ----------
   const stopsG = new THREE.Group();
   group.add(stopsG);
   {
-    const humpMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.85 });
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.85 });
+    const motoHumpMat = new THREE.MeshStandardMaterial({ color: 0xb4600a, roughness: 0.75 });
+    const bikeHumpMat = new THREE.MeshStandardMaterial({ color: 0x1f7a52, roughness: 0.75 });
     const barMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x2b2f35, roughness: 0.6, metalness: 0.3 });
     const lamp = new THREE.MeshBasicMaterial({ color: 0x3dff8a }); lamp.color.multiplyScalar(1.6);
-    const laneW = CROSS.motoLane, shift = X.stopShift;
-    const hGeo = new THREE.BoxGeometry(laneW + 0.4, 0.08, 3.4); hGeo.translate(0, 0.04, 0);
-    const bGeo = new THREE.BoxGeometry(0.5, 0.02, 3.0); bGeo.translate(0, 0.09, 0);
+    const shift = X.stopShift;
+    const mW = CROSS.motoLane + 0.4, bW = CROSS.bikeTrack + 0.4, midW = (X.bikeC - CROSS.bikeTrack / 2) - (X.motoOuter + 0.2);   // table pieces across the three bands
+    const mGeo = new THREE.BoxGeometry(mW, 0.08, 3.4); mGeo.translate(0, 0.04, 0);
+    const bGeo2 = new THREE.BoxGeometry(bW, 0.085, 3.4); bGeo2.translate(0, 0.0425, 0);
+    const midGeo = new THREE.BoxGeometry(midW + 0.4, 0.09, 3.4); midGeo.translate(0, 0.045, 0);
+    const barGeo = new THREE.BoxGeometry(0.5, 0.02, 3.0); barGeo.translate(0, 0.1, 0);
     const pGeo = new THREE.BoxGeometry(0.1, 2.2, 0.1); pGeo.translate(0, 1.1, 0);
     const lGeo = new THREE.BoxGeometry(0.22, 0.22, 0.12); lGeo.translate(0, 2.0, 0.08);
-    const nStop = STOPS.length * 2, nBars = 8;
-    const humps = new THREE.InstancedMesh(hGeo, humpMat, nStop);
-    const bars = new THREE.InstancedMesh(bGeo, barMat, nStop * nBars);
+    const nStop = STOPS.length * 2, nBars = 9;
+    const humpM = new THREE.InstancedMesh(mGeo, motoHumpMat, nStop);
+    const humpB = new THREE.InstancedMesh(bGeo2, bikeHumpMat, nStop);
+    const humpMid = new THREE.InstancedMesh(midGeo, sandMat, nStop);
+    const bars = new THREE.InstancedMesh(barGeo, barMat, nStop * nBars);
     const poles = new THREE.InstancedMesh(pGeo, poleMat, nStop * 2);
     const lamps = new THREE.InstancedMesh(lGeo, lamp, nStop * 2);
     const m = new THREE.Matrix4();
     let hi = 0, bi = 0, pi = 0;
+    const x0 = X.islandOut + 0.7, x1 = X.stripOut + shift - 0.3;                  // the zebra runs from the island to the walking zone
     STOPS.forEach((sz) => [-1, 1].forEach((sd) => {
-      const cx = sd * (X.motoC + shift);
-      m.makeTranslation(cx, 0, sz); humps.setMatrixAt(hi++, m);
-      for (let k = 0; k < nBars; k++) { m.makeTranslation(cx + (k - (nBars - 1) / 2) * 0.52, 0, sz); bars.setMatrixAt(bi++, m); }
-      [X.islandOut - 0.2, X.walkInStop + 0.2].forEach((px) => {
+      m.makeTranslation(sd * (X.motoC + shift), 0, sz); humpM.setMatrixAt(hi, m);
+      m.makeTranslation(sd * (X.bikeC + shift), 0, sz); humpB.setMatrixAt(hi, m);
+      m.makeTranslation(sd * (X.motoOuter + shift + 0.2 + midW / 2), 0, sz); humpMid.setMatrixAt(hi++, m);
+      for (let k = 0; k < nBars; k++) { m.makeTranslation(sd * (x0 + (k + 0.5) * (x1 - x0) / nBars), 0, sz); bars.setMatrixAt(bi++, m); }
+      [X.islandOut - 0.2, X.stripOut + shift + 0.3].forEach((px) => {
         m.makeTranslation(sd * px, 0, sz + 2.2); poles.setMatrixAt(pi, m); lamps.setMatrixAt(pi++, m);
       });
     }));
-    [humps, bars, poles, lamps].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = false; stopsG.add(im); });
+    [humpM, humpB, humpMid, bars, poles, lamps].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = false; stopsG.add(im); });
   }
 
   group.visible = false;

@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ManifestoAudio } from './audio.js';
 import { WIDEN_STEPS } from './scenarioCopy.js';
-import { DECK_X, VIADUCT_X, HOME_X, SHOP_X, X, motoCentre, CYCLE_OFF } from './city/layout.js';
+import { DECK_X, VIADUCT_X, HOME_X, SHOP_X, X, RES, FRONT_SHIFT, motoCentre, bikeCentre } from './city/layout.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -432,8 +432,9 @@ export function initApp(ManifestoScene) {
     stops: [
       { label: 'Shade & seats', at: [X.islandC, 3.0, 40], tone: 'ok' },
       { label: 'Live arrival times', at: [X.islandC + 0.8, 2.6, 45], tone: 'rail' },
-      { label: 'Raised zebra to the island', at: [19.6, 0.3, 41], tone: 'ok' },
-      { label: 'Was: a pole and a puddle', at: [17.3, 0.4, 41.3], tone: 'bad' }
+      { label: 'Raised zebra to the island', at: [21.4, 0.3, 41], tone: 'ok' },
+      { label: 'Was: a pole and a puddle', at: [16.6, 0.4, 41.3], tone: 'bad' },
+      { label: 'Home streets: bike lanes, no motorbike lane', at: [RES.x, 1.2, 40], tone: 'ok' }
     ],
     bridges: [
       { label: 'Low, with a lift', at: [16, 6, -60], tone: 'ok' },
@@ -442,25 +443,23 @@ export function initApp(ManifestoScene) {
     ],
     jalan: [
       { label: 'Buses every evening & weekend', at: [13.6, 3.2, -178], tone: 'rail' },
-      { label: 'Bike tracks in the neighbourhood, the bus for far', at: [22.8, 1.4, -128], tone: 'ok' },
+      { label: 'Bike tracks in the neighbourhood, the bus for far', at: [22.8 + FRONT_SHIFT, 1.4, -128], tone: 'ok' },
       { label: 'No lift from a parent needed', at: [15.6, 2.2, -180], tone: 'ok' }
     ],
     lane: [
       { label: 'Bus lane: buses only', at: [X.busC, 0.5, -4], tone: 'rail' },
-      { label: 'Motorbike lane, 50 km/h cap', at: [X.motoC - 0.8, 0.3, -27], tone: 'rail' },
-      { label: 'Bicycles: slow side, keep left', at: [motoCentre(-18) + CYCLE_OFF, 0.4, -18], tone: 'ok' },
+      { label: 'Motorbike lane: motorbikes only, 50 km/h', at: [motoCentre(-27), 0.3, -27], tone: 'rail' },
+      { label: 'Bike track + wide sidewalk, behind the trees', at: [bikeCentre(-18), 0.5, -18], tone: 'ok' },
       { label: 'Island stop + raised zebra', at: [X.islandC, 2.6, 2], tone: 'ok' },
       { label: 'Motorbike tunnel: wide, lit, dry', at: [X.motoC, 0.4, -40], tone: 'ok' },
-      { label: 'Homes right behind the stop', at: [HOME_X, 6, 2], tone: 'ok' },
-      { label: 'Cars keep their own lanes', at: [3.8, 0.8, 20], tone: 'off' },
-      { label: 'Bike & Ride: park, then take the bus', at: [VIADUCT_X, 6, -64], tone: 'ok' }
+      { label: 'Homes right behind the stop', at: [HOME_X, 6, 2], tone: 'ok' }
     ],
     station: [
-      { label: 'Grand station', at: [40, 10, -128], tone: 'rail' },
-      { label: 'Plaza, was a car park', at: [31, 1, -128], tone: 'ok' },
-      { label: 'Bus interchange, step-free', at: [38, 4, -62], tone: 'rail' },
-      { label: 'Homes & shops, 10-minute walk', at: [72, 32, -62], tone: 'ok' },
-      { label: 'Komuter every few minutes', at: [74.2, 5, -128], tone: 'rail' }
+      { label: 'Grand station', at: [40 + FRONT_SHIFT, 10, -128], tone: 'rail' },
+      { label: 'Plaza, was a car park', at: [31 + FRONT_SHIFT, 1, -128], tone: 'ok' },
+      { label: 'Bus interchange, step-free', at: [38 + FRONT_SHIFT, 4, -62], tone: 'rail' },
+      { label: 'Homes & shops, 10-minute walk', at: [72 + FRONT_SHIFT, 32, -62], tone: 'ok' },
+      { label: 'Komuter every few minutes', at: [74.2 + FRONT_SHIFT, 5, -128], tone: 'rail' }
     ],
     shared: [
       { label: 'Was an empty car park', at: [-105, 0.4, 10], tone: 'bad' },
