@@ -5,24 +5,70 @@ These are first-hand experiences from the owner. Every design choice on the site
 ---
 
 ## Waiting for the bus beside Old Klang Road
-*Recorded 2026-12. Drives: noise walls, protected bus stops, the separate bus lane.*
+*Drives: noise walls, protected bus stops, the separate bus lane.*
 
 > "I'm waiting for buses beside a roaring highway full of cars and motorcycles, and a single misstep and I can literally fall onto the highway."
 
-What it means for the design:
-- **No bus stop sits on the edge of live traffic.** Waiting areas are set back behind a kerb and a physical barrier (railing, planter wall or bollards), on an island or in a bay, never on a strip of verge beside fast lanes.
-- **Noise is a safety and dignity issue, not just comfort.** Use, in order of effect:
+- **No bus stop sits on the edge of live traffic.** Waiting areas are set back behind a kerb and a physical barrier (railing, planter wall or bollards), on an island or in a bay.
+- **Noise is a safety and dignity issue.** In order of effect:
   1. Cut it at the source: noise cameras for illegal exhausts, electric buses, lower speeds.
   2. Quiet (porous) asphalt.
-  3. A low solid **green noise wall** (a planted planter or gabion wall, ~1.2 m) right beside the car lanes.
-  4. Earth berms where there's room.
-  5. Absorptive panels under and on the edges of elevated decks.
-  6. Trees, hedges and water for the feeling of calm. Trees alone cut only ~1–2 dB unless the belt is very deep.
+  3. A ~1.2 m planted **green noise wall** right beside the car lanes.
+  4. Earth berms.
+  5. Absorptive panels under elevated decks.
+  6. Trees, hedges and water for the feeling of calm. Trees alone cut only ~1–2 dB.
 
-## Where the earlier stories live
-These are already in the story copy and in docs/HANDOFF.md section 2:
-- the 18 km / 40 min RapidKL 750 commute
-- the hypermarket car park near home
-- footbridges that are too tall
-- the gravel car parks under the DASH by the Klang River in Shah Alam
-- the covered walk under LRT Hang Tuah
+## The gravel under the DASH, by the Klang River (Shah Alam)
+*Drives: the "Under the highway" stage.*
+
+> "It's empty, full of cars and just ugly gravel. Under built highways: gravel car parks, no areas of recreation, ugly."
+
+After: courts, seats, bike lanes, walk paths, parks, a riverside, flood mitigation and more. Highways are never destroyed; the land under them is given back.
+
+## The covered walk under LRT Hang Tuah
+*Drives: the "Under the line" stage.*
+
+> "Below the station there's a Hong Kong-esque walk path under it. Not only a walk path, but also bike lanes AND easy access to bus stops."
+
+## Motorbikes, bicycles and the Federal Highway
+*Drives: Goal 1, the lane layout.*
+
+- On the Federal Highway, motorcycles already have the leftmost lane and their own tunnels. Keep that idea, but give buses their own dedicated lane.
+- The tunnels are too small. They should be wide, lit and dry.
+- Bicycles and motorbikes must not share on highways ("you know how dangerous motorcycles are"). Bicycles get a track inside a wide sidewalk, like major cities do. In residential areas there's no motorbike lane, just bike lanes.
+- To reduce motorcycle deaths, make sure nobody feels *forced* to ride one: the bus has to be quick enough to choose instead. The owner doesn't fancy motorcycles much either.
+
+## The 750: stuck in the same jam as the cars
+*Drives: the whole site, the opening, `#frustration`, Goal 1.*
+
+- The owner timed RapidKL 750 from Section 13, Shah Alam to Mid Valley: **18 km in 40 minutes**, every morning.
+- The bus isn't the problem. It shares a lane with cars, so it crawls with them.
+- In the owner's words: *"You can add a bus every second, but if it still shares congestion with cars, what's the point?"*
+- With its own lane (a projection, not measured): ~22 minutes, or **≈140 hours a year back** for one daily rider.
+- Bus stops today are "a pole and a puddle". Nobody uses the bus to go *jalan-jalan* in the evenings or at weekends.
+
+## Crossing the road: safe, not lucky
+*Drives: the crossing stage, the footbridge stage, the driving-school course.*
+
+> "I want to cross the road and feel SAFE, not feel LUCKY."
+
+- Footbridges (jejantas) are fine, but not so tall they're a climb with your shopping, and not disconnected or left unmaintained until they're ugly. Keep them low, with lifts, and joined to the kaki lima.
+- Add a driving-school course: **pedestrians have the road. Always stop.** Teach it to new and repeat licence takers, with the law and the punishment.
+
+## The hypermarket car park near home
+*Drives: Goal 3, shared spaces.*
+
+- There's a car park the size of a neighbourhood that mostly sits empty, and nobody goes there unless they're shopping.
+- Give landowners tax breaks for sharing that land.
+- Stack the parking, in a building or underground.
+- Put mini shop lots, food and a bus stop (park & ride) at street level.
+- Use the rest for parks, courts and a pasar malam.
+- Don't name the brand.
+
+## Stations should be grand
+*Drives: Goal 2.*
+
+- KTM stations should feel grand, not like sheds behind a highway.
+- The style: modern tropical mixed with heritage arches.
+- Build a real city around every station: homes, shops and a bus interchange within a 10-minute walk.
+- Bike & Ride parking at stops, Dutch style, with bicycles and motorbikes kept separate.
