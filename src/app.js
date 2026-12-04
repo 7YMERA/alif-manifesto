@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ManifestoAudio } from './audio.js';
 import { WIDEN_STEPS } from './scenarioCopy.js';
-import { DECK_X, VIADUCT_X, HOME_X, SHOP_X, X } from './city/layout.js';
+import { DECK_X, VIADUCT_X, HOME_X, SHOP_X, X, motoCentre, CYCLE_OFF } from './city/layout.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -447,8 +447,8 @@ export function initApp(ManifestoScene) {
     ],
     lane: [
       { label: 'Bus lane: buses only', at: [X.busC, 0.5, -4], tone: 'rail' },
-      { label: 'Motorbike lane, 50 km/h cap', at: [X.motoC + 1.5, 0.3, -6], tone: 'rail' },
-      { label: 'Bicycles: slow side, keep left', at: [15.3, 0.5, -14], tone: 'ok' },
+      { label: 'Motorbike lane, 50 km/h cap', at: [motoCentre(-6) - 0.8, 0.3, -6], tone: 'rail' },
+      { label: 'Bicycles: slow side, keep left', at: [motoCentre(-18) + CYCLE_OFF, 0.4, -18], tone: 'ok' },
       { label: 'Island stop + raised zebra', at: [X.islandC, 2.6, 2], tone: 'ok' },
       { label: 'Motorbike tunnel: wide, lit, dry', at: [X.motoC, 0.4, -40], tone: 'ok' },
       { label: 'Homes right behind the stop', at: [HOME_X, 6, 2], tone: 'ok' },
