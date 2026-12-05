@@ -24,6 +24,7 @@ import { createSurfaces } from './city/surfaces.js';
 import { mergeScene, bakeVertexColors } from './city/mergeModel.js';
 import { InstancedSet } from './city/instancedSet.js';
 import { mergeStaticGroup } from './city/mergeStatic.js';
+import { addBusPassengers } from './city/busPassengers.js';
 
 export function createManifestoScene({ mode = 'story' } = {}) {
   const playMode = mode === 'play';
@@ -1300,6 +1301,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
     if (busScene) {
       const busModel = prepGLB(busScene, 11.8, 0, true);
+      addBusPassengers(busModel, 11.8);   // Fix A: passengers in the seats and aisle (one draw call)
       heroBus.add(busModel);
 
       // The rear destination sign: amber LED dot matrix, "RapidKL / KL SENTRAL" (the model's panel is blank)
@@ -1688,7 +1690,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     buildStory({ busScene, pedScene, cycleScene, treeScene });
     if (busScene) {
       // the 6 corridor buses and the 2 stop buses are one instanced set (hero bus stays a real model: it carries the LED panel)
-      instSets.push(new InstancedSet({ template: prepGLB(busScene, 11.4, 0), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj), underBus.obj ? [underBus.obj] : [], feederBuses.map((r) => r.obj), journey.bus ? [journey.bus] : []), parent: world, chunkSize: 0, cull: 8, lod: { dist: 30, cell: 0.22 } }));
+      instSets.push(new InstancedSet({ template: (() => { const t = prepGLB(busScene, 11.4, 0); addBusPassengers(t, 11.4); return t; })(), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj), underBus.obj ? [underBus.obj] : [], feederBuses.map((r) => r.obj), journey.bus ? [journey.bus] : []), parent: world, chunkSize: 0, cull: 8, lod: { dist: 30, cell: 0.22 } }));
     }
     if (cycleScene) {
       // every rider (green lanes, jalan-jalan stage, the what-if promenade) is one instanced set
