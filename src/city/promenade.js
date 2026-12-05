@@ -30,9 +30,9 @@ export function promenadeParts(plain) {
     if (g.index && g.index.count === 36) { const ix = Array.from(g.index.array); ix.splice(18, 6); g.setIndex(ix); }   // a box: the bottom face is never seen
     plain.push({ geo: g, color });
   };
-  // low hedge in the planted buffer: 3 m runs with 1 m gaps inside the bends, 11 m runs along the straights (it opens at each stop crossing and at the cross streets)
-  const hedge3 = new THREE.BoxGeometry(0.8, 0.55, 3.0); hedge3.translate(0, 0.22 + 0.275, 0);
-  const hedge11 = new THREE.BoxGeometry(0.8, 0.55, 11.0); hedge11.translate(0, 0.22 + 0.275, 0);
+  // hedge on a low stone wall in the planted buffer: 3 m runs with 1 m gaps inside the bends, 11 m runs along the straights (it opens at each stop crossing and at the cross streets)
+  const hedge3 = new THREE.BoxGeometry(0.8, 0.65, 3.0); hedge3.translate(0, 0.46 + 0.325, 0);
+  const hedge11 = new THREE.BoxGeometry(0.8, 0.65, 11.0); hedge11.translate(0, 0.46 + 0.325, 0);
   for (let z = Z_TOP; z > Z_BOT;) {
     const bend = stopAt(z) > 0 || stopAt(z - 6) > 0 || stopAt(z + 6) > 0;
     const run = bend ? 3 : 11, step = bend ? 4 : 12;

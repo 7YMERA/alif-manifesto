@@ -136,6 +136,14 @@ function rippleTexture() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
   return t;
 }
+function ribTexture() {   // absorptive acoustic panel: pale green-grey ribs with dark slots (the texture varies along u only)
+  const W = 64, c = document.createElement('canvas'); c.width = W; c.height = 8;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a9b8ae'; g.fillRect(0, 0, W, 8);
+  for (let i = 0; i < 4; i++) { g.fillStyle = '#56655d'; g.fillRect(i * 16 + 10, 0, 5, 8); g.fillStyle = '#c3d0c6'; g.fillRect(i * 16 + 2, 0, 3, 8); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
+  return t;
+}
 function gridTexture() {   // permeable pavers: grey blocks with grass joints
   const W = 128, c = document.createElement('canvas'); c.width = c.height = W;
   const g = c.getContext('2d');
@@ -148,7 +156,7 @@ function gridTexture() {   // permeable pavers: grey blocks with grass joints
 export function createUnderDeck({ surfaces }) {
   const group = new THREE.Group();
   const g36 = new THREE.Group(), g26 = new THREE.Group();
-  const p36 = [], p26 = [], paving = [], perm = [], led = [];
+  const p36 = [], p26 = [], paving = [], perm = [], led = [], panels = [];
   const box = (list, xa, xb, za, zb, y0, y1, color) => list.push({ geo: dropBottom(slab(xa, xb, za, zb, y0, y1)), color });
   const put = (list, geo, x, y, z, color, ry = 0) => { const g = geo.clone(); if (ry) g.rotateY(ry); g.translate(x, y, z); list.push({ geo: g, color }); };
   const { zTop, zBot, crossZ0: cz0, crossZ1: cz1 } = DK;
@@ -269,6 +277,17 @@ export function createUnderDeck({ surfaces }) {
     let k = 0;
     for (let z = -31.5; z > zBot; z -= 2.6) { if (z < cz0 + 1 && z > cz1 - 1) continue; k++; put(p36, tuft, -38.0 - (k % 2) * 1.4, 0.14, z, [0x3f8a4a, 0x6bab4f, 0x9ab84a][k % 3]); }
   }
+  // planted berm facing the courts: a low earth bank between the boulevard kerb and the courts (where no court, kiosk or wakaf stands), with shrubs on its crest
+  {
+    const prof = new THREE.Shape(); prof.moveTo(-24.8, 0); prof.lineTo(-25.35, 1.3); prof.lineTo(-25.95, 1.3); prof.lineTo(-27.6, 0); prof.lineTo(-24.8, 0);
+    const shrub = new THREE.IcosahedronGeometry(0.5, 0); shrub.scale(1, 0.8, 1.5); shrub.translate(0, 0.4, 0);
+    let k = 0;
+    [[-30.8, -36.0], [-43.0, -50.0], [-72.8, -78.8], [-122.8, -133.8]].forEach(([za, zb]) => {
+      const g = new THREE.ExtrudeGeometry(prof, { depth: za - zb, bevelEnabled: false }); g.translate(0, 0, zb);
+      p36.push({ geo: g, color: 0x4f9a55 });
+      for (let z = za - 0.8; z > zb + 0.4; z -= 1.5, k++) put(p36, shrub, -25.65, 1.22, z, [0x2c7a45, 0x3f8a4a, 0x5aa04f][k % 3]);
+    });
+  }
   // wakaf pavilion (zone A) with benches, hawker kiosks, plain benches
   {
     const cx = -30.6, cz = -39;
@@ -304,6 +323,21 @@ export function createUnderDeck({ surfaces }) {
       });
     });
     [DECK_X - 3.4, DECK_X + 3.4, DECK_X - 1.4, DECK_X + 1.4].forEach((x) => [[zTop + 6, -62], [-62, -108], [-108, zBot - 4]].forEach(([a, b]) => led.push(slab(x - 0.07, x + 0.07, a, b, 6.62, 6.7))));
+  }
+
+  // absorptive panels: ribbed acoustic lining on the underside of the deck (between the LED strips) and on both fascias, so the roar of the deck above stays above
+  {
+    const z0 = zTop + 4, z1 = zBot - 4, len = z0 - z1, cz = (z0 + z1) / 2;
+    [[-4.35, -3.5], [-3.3, -1.5], [-1.3, 1.3], [1.5, 3.3], [3.5, 4.35]].forEach(([a, b]) => {
+      const g = new THREE.PlaneGeometry(b - a, len); g.rotateX(Math.PI / 2);
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (b - a) / 0.5, uv.getY(i));
+      g.translate(DECK_X + (a + b) / 2, 6.63, cz); panels.push(g);
+    });
+    [-1, 1].forEach((sd) => {
+      const g = new THREE.PlaneGeometry(len, 0.95); g.rotateY(sd * Math.PI / 2);
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len / 0.5, uv.getY(i));
+      g.translate(DECK_X + sd * 4.42, 7.2, cz); panels.push(g);
+    });
   }
 
   // trees (lawn, buffer line, around the wetland), playground, wetland pond
@@ -342,6 +376,8 @@ export function createUnderDeck({ surfaces }) {
   // grow the people and the totem-free layout from here: the scene adds pedestrians and riders as instances
 
   // 2036 meshes
+  const panelMat = new THREE.MeshStandardMaterial({ map: ribTexture(), roughness: 0.95, color: 0xdfe8e2 });
+  g36.add(new THREE.Mesh(mergeGeos(panels), panelMat));
   const pavingMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.88 });
   if (surfaces) surfaces.use('paving', pavingMat, 3.0, (m) => { m.color.setHex(0xd6cbb8).multiplyScalar(1.5); });
   const permMat = new THREE.MeshStandardMaterial({ map: gridTexture(), roughness: 0.9 });

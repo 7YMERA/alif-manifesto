@@ -10,6 +10,8 @@ An interactive, scroll-driven 3D Malaysian civic & political manifesto for **Muh
 
 > **Working on Jalan Kita and KakiLima together?** Start with [`docs/HANDOFF.md`](docs/HANDOFF.md): the exact state, owner rules, three signature goals, and the open task lists for both repos.
 
+> **Why the project looks the way it does:** the owner's own stories (the 750 bus, Old Klang Road, the gravel under the DASH, LRT Hang Tuah) are in [`docs/OWNER-STORIES.md`](docs/OWNER-STORIES.md). Read them before changing any scene.
+
 Read [`docs/CLAUDE-LOG.md`](docs/CLAUDE-LOG.md) and `7YMERA/skills/project-skills/alif-manifesto/SKILL.md` first, and update `docs/CLAUDE-LOG.md` + this `README.md` in the same commit. Follow these non-negotiable rules from the owner:
 
 1. **Privacy (Public Repo)**:
@@ -57,7 +59,7 @@ Plain HTML5, Vanilla CSS, Vanilla JS (ES modules) + Three.js `0.128.0` from npm,
 | `src/city/network.js` | The road network as a graph (nodes + roads). Every road ends at another road, a tunnel portal, a ramp landing, or a horizon node. Pure data. |
 | `src/city/roadMesh.js` | Builds ground roads (lane-marked strips that fade into the haze), curved deck ramps and piers from the network. |
 | `src/city/backdrop.js` | The background city: ~165 instanced low mid-rise blocks (one draw call), placed clear of roads, ramps and the story sites. |
-| `src/city/underDeck.js` | "Under the highway": the river (a channel swept along `RIVER` in layout.js, cut through the terrain, one water strip) and the park beside the deck: courts, rain gardens, permeable paving, wakaf, kiosks, playground, wetland pond, riverside walk and bike track, terraced bank, flood post; 2026 state is gravel, fence, parked cars, concrete channel. Draws: channel 1, water 1, 2036 park 4, 2026 park 2. |
+| `src/city/underDeck.js` | "Under the highway": the river (a channel swept along `RIVER` in layout.js, cut through the terrain, one water strip) and the park beside the deck: courts, rain gardens, permeable paving, wakaf, kiosks, playground, wetland pond, riverside walk and bike track, terraced bank, flood post, ribbed absorptive panels on the deck underside and fascias, a planted berm facing the courts; 2026 state is gravel, fence, parked cars, concrete channel. Draws: channel 1, water 1, 2036 park 4, 2026 park 2. |
 | `src/city/underLine.js` | "Under the line": the covered street beneath the LRT (bike track, paved walkway, planted pier colonnade, concourse with glass lift and escalator, kiosks, LED strips, feeder bus stop) and its 2026 state (gravel, fence, parked cars). Four draws in 2036. |
 | `src/city/homes.js` | Terrace houses behind the bus stops (two instanced draws), placed from the cross-section in `layout.js`. |
 | `src/city/mergeModel.js` | Folds each loaded glTF into one mesh per material (or one vertex-coloured mesh for flat-colour models). |
@@ -67,7 +69,7 @@ Plain HTML5, Vanilla CSS, Vanilla JS (ES modules) + Three.js `0.128.0` from npm,
 | `src/city/sharedSpaces.js` | Signature Goal 3 in 3D: hypermarket car park (2026) to parking building + shop lots + bus stop + community park with strollers and cyclists (2036), driven by `sharedFactor` from the `#goal-shared` stage. |
 | `src/city/stationDistrict.js` | Signature Goal 2 in 3D: 2026 shed + car park swapping to the grand station, plaza, bus interchange, mixed-use blocks and Komuter train, driven by `stationFactor`. |
 | Goal stages (`#goal-1..3`) | Full-screen card-free 3D moments before the Goal 1, Goal 2 and Fix 4 cards: big title, camera shot (`GOAL_POS`/`GOAL_LOOK` in `scene.js`), 3D pins (`GOAL_PINS` in `app.js`), "Hold to see 2026", and the crossing where traffic stops for pedestrians. Progress comes from `setGoalProgress`. |
-| `src/city/busMotoLane.js` | Signature Goal 1 in 3D: separate bus and motorbike lanes: kerbs, bollards, island-stop raised zebras, "BAS SAHAJA" / "MOTOSIKAL" road text and the slow-side line. `street.js` (road, islands, motorbike lane ribbon) and `tunnel.js` (the z -96 underpass) sit beside it. Driven by `laneFactor` in `scene.js`, which also runs the motorbikes, cyclists, Bike & Ride hubs, the raised crossing and the jejantas makeover. |
+| `src/city/busMotoLane.js` | Signature Goal 1 in 3D: separate bus and motorbike lanes: kerbs, the 1.2 m planted green noise wall between the car and bus lanes, bollards, island-stop raised zebras, "BAS SAHAJA" / "MOTOSIKAL" road text and the slow-side line. `street.js` (road, islands with their railings, hedge-on-a-wall buffer, motorbike lane ribbon) and `tunnel.js` (the z -96 underpass) sit beside it. Driven by `laneFactor` in `scene.js`, which also runs the motorbikes, cyclists, Bike & Ride hubs, the raised crossing and the jejantas makeover. |
 | `src/city/community.js` | The pocket park with a RapidKL-blue basketball court and the KL Sentral-style transit hub (vaulted glass roof, sign, bus-bay canopy) that grow in with the transformation, in the gaps between shophouse rows. |
 | `src/city/skyline.js` | The real-KL city as six flat-shaded meshes with window-grid facades, plus the Bukit Nanas hill and canopy. |
 | `src/camera/path.js` | The scroll camera: one forward glide that climbs over KL, with the gaze easing onto each landmark. A pure function of scroll. |

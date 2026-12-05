@@ -890,6 +890,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   let sharedPlaza = null;
 
   // ── Story scenes: bus stops, footbridge walkers, jalan-jalan, L-plates ─────────────────────────────────
+  const SHELTER_X = X.islandIn + 2.2;   // the shelter stands at the back of the island; the waiting area in front of it is 1.5 m behind the railing
+  const WAIT_X = X.islandIn + 1.65;
   const STOP_SPOTS = [];   // every stop on both sides (z from STOPS in layout.js)
   [-1, 1].forEach((sd) => STOPS.forEach((sz) => STOP_SPOTS.push([sd * X.islandC, sz])));
   const stopPoles = [];       // { grp } the 2026 "pole and a puddle"
@@ -939,14 +941,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   STOP_SPOTS.forEach(([sx, sz]) => {
     const side = sx > 0 ? 1 : -1;
     const grp = new THREE.Group();
-    grp.position.set(side * (X.walkIn + 0.9), 0.26, sz);
+    grp.position.set(side * (X.walkIn + 0.18), 0.26, sz);   // 2026: right on the edge of the lane, no barrier
     const pole = new THREE.Mesh(poleGeo, poleMat);
     pole.castShadow = true;
     const plate = new THREE.Mesh(plateGeo, plateMat);
     plate.position.set(-side * 0.04, 2.25, 0);
     const puddle = new THREE.Mesh(puddleGeo, puddleMat);
     puddle.scale.set(2.3, 1, 1.25);
-    puddle.position.set(-side * 0.9, 0.012, 1.3);
+    puddle.position.set(-side * 0.35, 0.012, 1.3);
     puddle.renderOrder = 2;
     grp.add(pole, plate, puddle);
     grp.visible = false;
@@ -954,7 +956,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     stopPoles.push(grp);
     // arrival board: a post beside the shelter with an amber LED panel facing the road
     const bg = new THREE.Group();
-    bg.position.set(side * (X.islandC + 0.75), 0.26, sz + 5.0);
+    bg.position.set(side * (X.islandOut - 0.45), 0.26, sz + 5.0);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.5, 0.1), boardPostMat);
     post.position.y = 1.25;
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), boardMat);
@@ -1072,12 +1074,17 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       // waiting at the right-hand stop
       [['Ped_Worker', STOPS[0] - 1.6], ['Ped_Student', STOPS[0], ], ['Ped_Grandmother', STOPS[0] + 1.6]].forEach(([n, z]) => {
         const o = clonePed(pedScene, n);
-        if (o) { o.rotation.y = -Math.PI / 2; storyPeds.push({ obj: o, kind: 'wait', x: X.islandC - 0.75, z, base: 1 }); }
+        if (o) { o.rotation.y = -Math.PI / 2; storyPeds.push({ obj: o, kind: 'wait', x: WAIT_X, z, base: 1 }); }
+      });
+      // 2026: two people at the pole, on the very edge of the kerb with the traffic about half a metre away
+      [['Ped_Worker', STOPS[0] + 0.9, 0.05], ['Ped_Grandmother', STOPS[0] - 0.7, 0.2]].forEach(([n, z, dx]) => {
+        const o = clonePed(pedScene, n);
+        if (o) { o.rotation.y = -Math.PI / 2; storyPeds.push({ obj: o, kind: 'edge', dx, z }); }
       });
       // students boarding at the left-hand stop
       [['Ped_Student', STOPS[2] + 1.2, 0], ['Ped_Child', STOPS[2], 0.12], ['Ped_Student', STOPS[2] - 1.2, 0.24]].forEach(([n, z, lag]) => {
         const o = clonePed(pedScene, n);
-        if (o) { o.rotation.y = -Math.PI / 2; storyPeds.push({ obj: o, kind: 'board', x: X.islandC - 0.75, z, lag }); }
+        if (o) { o.rotation.y = -Math.PI / 2; storyPeds.push({ obj: o, kind: 'board', x: WAIT_X, z, lag }); }
       });
       // the zebra at the island stops: one pedestrian per side at the first two stops, crossing island <-> kaki lima
       [['Ped_Parent_Stroller', STOPS[0], -1, 0], ['Ped_Worker', STOPS[0], 1, 9], ['Ped_Grandmother', STOPS[1], -1, 4], ['Ped_Student', STOPS[1], 1, 13]].forEach(([n, z, side, off]) => {
@@ -1142,7 +1149,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         o.scale.setScalar(0.001);
         o.visible = false;
         world.add(o);
-        jalanCyclists.push({ obj: o, dir, speed: 4.2 + (i % 3) * 0.6 });
+        jalanCyclists.push({ obj: o, dir, speed: 4.8 });   // one speed per heading: nobody catches up with the rider ahead
       }
     }
   }
@@ -1473,7 +1480,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
 
     if (shelterScene) {
-      STOP_SPOTS.map(([sx, sz]) => [sx > 0 ? X.islandC : -X.islandC, 0.27, sz, sx < 0 ? Math.PI / 2 : -Math.PI / 2]).forEach(([sx, sy, sz, rotY]) => {
+      STOP_SPOTS.map(([sx, sz]) => [sx > 0 ? SHELTER_X : -SHELTER_X, 0.27, sz, sx < 0 ? Math.PI / 2 : -Math.PI / 2]).forEach(([sx, sy, sz, rotY]) => {
         const sh = makeProxy(rotY);
         sh.position.set(sx, sy, sz);
         sh.scale.setScalar(0.001);
@@ -1535,7 +1542,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (hubScene) {
       // Bike & Ride hubs under the LRT viaduct (piers every 24 m: -44, -68, -92, -116), centred between piers.
       // Nudged to x 17.0 so the 9.27 m footprint stays clear of the shophouse row starting at x 22.
-      [-64, 88].forEach((hz) => {   // between the viaduct piers (every 24 m), clear of the cross streets and the stops
+      [64, 88].forEach((hz) => {   // between the viaduct piers (every 24 m), clear of the cross streets, the stops and the walkway under the line (z -34..-152)
         const hub = makeProxy();
         hub.position.set(VIADUCT_X, 0.0, hz);   // directly under the viaduct, beyond the verge
         hub.scale.setScalar(0.001);
@@ -1834,6 +1841,19 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const line = ZEBRA_STOPS[i] + (dir < 0 ? 3.2 : -3.2);
       const rem = dir < 0 ? (z - 1.0) - line : line - (z + 1.0);
       if (rem >= -0.3 && rem < 16) return Math.min(adv * Math.max(0.15, rem / 12), Math.max(0, rem));
+    }
+    return adv;
+  }
+  /** Limits a rider's advance (metres) so it stays 0.6 m behind the rider ahead in its half of the track (queueing at a zebra, nobody overlaps). */
+  function keepBikeGap(v, lane, adv) {
+    const d = v.userData.dir;
+    for (let i = 0; i < lane.length; i++) {
+      const o = lane[i];
+      if (o === v || !o.visible) continue;
+      const ahead = (o.position.z - v.position.z) * d;
+      if (ahead <= 0 || ahead > 40) continue;
+      const gap = ahead - 1.8 - 0.6;                     // a bicycle with its rider is about 1.8 m long
+      if (gap < adv) adv = gap > 0 ? gap : 0;
     }
     return adv;
   }
@@ -2390,7 +2410,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         cy.position.x = cy.userData.side * bikeCentre(cz) + cy.userData.dir * BIKE_OFF + cy.userData.ox;   // the two-way bike track, swinging out round each island
         cy.position.y = 0.14;
         const cStep = 5.5 * dt * speedMult * (inStopZone(cz) ? 0.7 : 1);
-        if (cl) crossAdvance(cy, cy.userData.dir, yieldZebra(cy.userData.dir, cz, cStep, cy.userData.side), cl, stopMode, instant);
+        if (cl) crossAdvance(cy, cy.userData.dir, keepBikeGap(cy, cl, yieldZebra(cy.userData.dir, cz, cStep, cy.userData.side)), cl, stopMode, instant);
         else cy.position.z += cy.userData.dir * cStep;
         if (cy.position.z > 58) cy.position.z -= CYCLE_PERIOD;
         if (cy.position.z < -245) cy.position.z += CYCLE_PERIOD;
@@ -2582,13 +2602,16 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     // 2026 "pole and a puddle" -> 2036 shelter + live arrival board (stops stage)
     // (the first stop tells the story in the stops stage; every other island stop is simply there once the lane exists)
     const laneG = smoothstep(0.5, 0.9, laneFactor);
+    const stopsStageOn = goalT[6] > 0.005 && goalT[6] < 0.995;
     const poleK0 = 1 - smoothstep(0.15, 0.5, stopsFactor);
     for (let pi = 0; pi < stopPoles.length; pi++) {
       const g = stopPoles[pi];
       const poleK = pi % STOPS.length === 0 ? poleK0 : poleK0 * (1 - laneG);
       g.visible = poleK > 0.02;
-      if (g.visible) { g.scale.y = Math.max(0.001, poleK); puddleMat.opacity = 0.94 * poleK; }
+      if (g.visible) { g.scale.y = Math.max(0.001, poleK); puddleMat.opacity = 0.94 * poleK; g.position.x = (pi < STOPS.length ? -1 : 1) * (is36 ? X.islandIn + 0.32 : X.walkIn + 0.18); }   // on the very edge of the traffic
     }
+    street.stopRails0.visible = is36 && stopsFactor > 0.04;
+    street.stopRails0.scale.y = Math.max(0.001, smoothstep(0.35, 0.8, stopsFactor));
     const boardK0 = smoothstep(0.35, 0.8, stopsFactor);
     for (let bi = 0; bi < arrivalBoards.length; bi++) {
       const b = arrivalBoards[bi];
@@ -2600,7 +2623,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     for (let bi = 0; bi < stopBuses.length; bi++) {
       const sb = stopBuses[bi];
       const f = bi === 0 ? stopsFactor : jalanFactor;
-      const k = smoothstep(0.5, 0.8, f);
+      const k = bi === 0 && stopsStageOn ? 1 : smoothstep(0.5, 0.8, f);   // the stops stage always has its bus at the kerb: in 2026 it passes a hand's width from the people at the pole
       sb.obj.visible = k > 0.02;
       if (!sb.obj.visible) continue;
       sb.cyc = reducedMotion ? 10 : (sb.cyc + dt) % BUS_CYCLE;
@@ -2631,7 +2654,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     for (let pi = 0; pi < storyPeds.length; pi++) {
       const p = storyPeds[pi];
       const o = p.obj;
-      if (p.kind === 'wait') {
+      if (p.kind === 'edge') {
+        o.visible = poleK0 > 0.02 && (!is36 || stopsStageOn);
+        if (o.visible) { o.scale.setScalar(Math.max(0.001, poleK0)); o.position.set(is36 ? X.islandIn + 0.2 + p.dx : X.walkIn + p.dx, 0.26, p.z); }
+      } else if (p.kind === 'wait') {
         o.visible = waitK > 0.02;
         if (o.visible) { o.scale.setScalar(Math.max(0.001, waitK)); o.position.set(p.x, 0.26, p.z); }
       } else if (p.kind === 'board') {

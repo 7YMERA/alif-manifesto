@@ -105,8 +105,9 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
   // 2036: the shared promenade. Every band follows the same S as the motorbike lane round each island (stopAt), so the whole
   // 7.5 m swings out together: planted buffer, two-way bike track, tactile strip, walking zone.
   const plain = [];                                                                                   // every plain-coloured piece: ONE vertex-coloured draw
+  const rails0 = [];                                                                                  // the railings of the first stop (its own draw: they appear in the stops stage)
   const add = (color) => (geo) => plain.push({ geo, color });
-  const KERB = 0xc9c6bf, SOIL = 0x2a1c10, BIKE = 0x053a1a, STRIP = 0x8d7f6e;                          // BIKE: green-tinted asphalt, not the amber lane, not the cobalt bus lane
+  const RAIL = 0x0047ab, POST = 0x3a3d42, KERB = 0xc9c6bf, SOIL = 0xcfc9bb, BIKE = 0x053a1a, STRIP = 0x8d7f6e;                          // BIKE: green-tinted asphalt, not the amber lane, not the cobalt bus lane
   const shift = X.stopShift;
   const gapZ = STOPS.map((z) => [z, 2.1]);                                                           // the buffer opens for the island crossing
   const allRuns = zRuns(Z_TOP, Z_BOT36);
@@ -115,8 +116,8 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
   const walkSink = (geo) => { const m = new THREE.Mesh(geo, sidewalkMat); m.receiveShadow = true; g36.add(m); };
   [-1, 1].forEach((sd) => {
     addWalk(g26, sd, X.walkIn, X.walkIn + CROSS.walk, Z_TOP, Z_BOT);                      // 2026: one plain kaki lima
-    raised(add(KERB), CROSS.kerb3, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 / 2)(z), 0.26, 'in', sd);
-    raised(add(SOIL), CROSS.buffer, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 + CROSS.buffer / 2)(z), 0.22, 'out', sd);
+    raised(add(KERB), CROSS.kerb3, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 / 2)(z), 0.46, 'in', sd);
+    raised(add(SOIL), CROSS.buffer, bufRuns, (z) => sd * cx(X.motoOuter + CROSS.kerb3 + CROSS.buffer / 2)(z), 0.46, 'out', sd);   // a low stone wall; the hedge stands on it (promenade.js)
     raised(add(BIKE), CROSS.bikeTrack, allRuns, (z) => sd * cx(X.bikeC)(z), 0.14, 'none', sd);
     raised(add(STRIP), CROSS.strip, allRuns, (z) => sd * cx(X.bikeOut + CROSS.strip / 2)(z), 0.2, 'none', sd);
     raised(walkSink, CROSS.walk, allRuns, (z) => sd * cx(X.walkC)(z), 0.26, 'out', sd);
@@ -133,6 +134,18 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
       isl.receiveShadow = true;
       sidewalkMeshes.push(isl);
       g36.add(isl);
+      // waist-high railings on the island: along the bay side (open for 9 m at the bus doors) and the motorbike side (open at the zebra).
+      // The waiting area is set back 1.5 m behind the first one (scene.js puts the shelter and the waiting people there).
+      const railBox = (x, za, zb, y0, y1, color) => {
+        const g = new THREE.BoxGeometry(0.07, y1 - y0, za - zb);
+        g.translate(sd * x, (y0 + y1) / 2 + 0.27, (za + zb) / 2);
+        (sz === STOPS[0] ? rails0 : plain).push({ geo: g, color });   // the first stop's railings grow in with its shelter (scene.js)
+      };
+      const railRun = (x, za, zb) => {
+        railBox(x, za, zb, 0.98, 1.06, RAIL);
+        for (let z = za; z >= zb - 0.01; z -= (za - zb) / Math.max(1, Math.round((za - zb) / 2.8))) railBox(x, z + 0.04, z - 0.04, 0, 1.05, POST);
+      };
+      [[X.islandIn + 0.14, 4.5], [X.islandOut - 0.14, 2.8]].forEach(([rx, open]) => { railRun(rx, sz + H - 0.2, sz + open); railRun(rx, sz - open, sz - H + 0.2); });
       const bh = CROSS.bayLength / 2, bt = CROSS.bayTaper;
       const g = new THREE.BufferGeometry();
       const v = [[X.bayIn, sz + bh + bt], [X.bayOut, sz + bh], [X.bayOut, sz - bh], [X.bayIn, sz - bh - bt]];
@@ -164,6 +177,8 @@ export function buildStreet({ roads, world, roadMat, sidewalkMat, sidewalkMeshes
   const plainMesh = bakePlain(plain);
   mergeStaticGroup(g36); mergeStaticGroup(g26);
   g36.add(plainMesh, res.paint);
+  const stopRails0 = bakePlain(rails0);
+  g36.add(stopRails0);
   mergeStaticGroup(roads);                                  // carriageway, motorbike-lane strips and the cross streets: one draw call
-  return { g36, g26, zones };
+  return { g36, g26, zones, stopRails0 };
 }

@@ -1,4 +1,4 @@
-import { mergeStaticGroup } from './mergeStatic.js';
+import { mergeStaticGroup, bakePlain } from './mergeStatic.js';
 import * as THREE from 'three';
 import { CROSS, X, STOPS, BIKE_OFF, TUNNEL_Z0, TUNNEL_Z1, stopZones, motoCentre, bikeCentre } from './layout.js';
 
@@ -91,11 +91,9 @@ export function createBusMotoLane() {
   [[-X.kerbC, CROSS.kerb, 0.32, segs], [X.kerbC, CROSS.kerb, 0.32, segs], [0, CROSS.median, 0.32, segs],
    [-X.kerb2C, CROSS.kerb2, 0.16, segs2], [X.kerb2C, CROSS.kerb2, 0.16, segs2]].forEach(([x, w, h, list]) => addKerb(x, w, h, list));
 
-  // reflector posts on the car-lane kerb, short bollards on the low kerb between the bus and motorbike lanes
-  const postPos = [], bolPos = [];
-  segs.forEach(([a, b]) => { for (let z = Math.floor(a / 6) * 6; z >= b + 0.5; z -= 6) { if (z > a - 0.5) continue; postPos.push(-X.kerbC, z, X.kerbC, z); } });
+  // short bollards on the low kerb between the bus and motorbike lanes (the car-lane kerb carries the noise wall instead of posts)
+  const bolPos = [];
   segs2.forEach(([a, b]) => { for (let z = Math.floor(a / 5) * 5; z >= b + 0.5; z -= 5) { if (z > a - 0.5) continue; bolPos.push(-X.kerb2C, z, X.kerb2C, z); } });
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x0047ab, roughness: 0.5, emissive: 0x0a2a66, emissiveIntensity: 0.5 });
   const bolMat = new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.5, emissive: 0x555248, emissiveIntensity: 0.3 });
   const mkPosts = (list, w, hh, y0, mat) => {
     const geo = new THREE.BoxGeometry(w, hh, w); geo.translate(0, y0 + hh / 2, 0);
@@ -105,9 +103,45 @@ export function createBusMotoLane() {
     im.instanceMatrix.needsUpdate = true;
     kerbs.add(im);
   };
-  mkPosts(postPos, 0.12, 0.62, 0.32, postMat);
   mkPosts(bolPos, 0.1, 0.5, 0.16, bolMat);
   mergeStaticGroup(kerbs);                                  // the ~30 kerb boxes become one draw call
+
+
+  // ---- the green noise wall: a 1.2 m planter on the car-lane kerb (2036): concrete body with pilasters, dense shrubs and creepers spilling over.
+  // Segments stop at the cross streets. One vertex-coloured draw; it grows with the kerbs.
+  const wall = new THREE.Group();
+  group.add(wall);
+  {
+    const lin = (hex) => { const c = new THREE.Color(hex); c.convertSRGBToLinear(); return c.getHex(); };   // three 0.128 reads vertex colours as linear
+    const list = [];
+    const bx = (x0, x1, z0, z1, y0, y1, color) => {   // z0 > z1
+      const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z0 - z1);
+      g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      const ix = Array.from(g.index.array); ix.splice(18, 6); g.setIndex(ix);
+      list.push({ geo: g, color: lin(color) });
+    };
+    const greens = [0x2f8a47, 0x1f6e3a, 0x4a9d4f, 0x2a7d44, 0x5aa85a];
+    const half = CROSS.kerb / 2;
+    [-1, 1].forEach((sd) => segs.forEach(([a, b]) => {
+      const x0 = sd * X.kerbC - half + 0.08, x1 = sd * X.kerbC + half - 0.08;
+      bx(x0, x1, a, b, 0.2, 0.82, 0xc9c6bf);                                 // planter body
+      bx(x0 - 0.03, x1 + 0.03, a, b, 0.82, 0.9, 0xa8a49b);                   // coping
+      for (let z = a - 3; z > b + 0.4; z -= 6) bx(x0 - 0.05, x1 + 0.05, z + 0.12, z - 0.12, 0.2, 0.84, 0x9b978e);   // pilasters every 6 m
+      let k = 0;
+      for (let z = a - 1.2; z > b + 0.3; z -= 2.4, k++) {                    // shrubs: a lumpy hedge, 0.5 to 0.85 m high above the coping
+        const h = 0.5 + ((k * 37) % 7) * 0.05, w = 0.78 + ((k * 13) % 3) * 0.06;
+        bx(sd * X.kerbC - w / 2, sd * X.kerbC + w / 2, z + 1.25, z - 1.25, 0.88, 0.88 + h, greens[k % 5]);
+        if (k % 2 === 0) {
+          bx(sd * X.kerbC - 0.3, sd * X.kerbC + 0.3, z + 0.7, z - 0.7, 0.88 + h, 0.88 + h + 0.22, greens[(k + 2) % 5]);   // taller tuft
+          const e = (k % 4 ? 1 : -1);                                        // creepers hanging over one face, then the other
+          bx(sd * X.kerbC + e * (half - 0.02), sd * X.kerbC + e * (half + 0.08), z + 0.5, z - 0.5, 0.5, 0.95, greens[(k + 1) % 4]);
+        }
+      }
+    }));
+    const m = bakePlain(list, { roughness: 0.9 });
+    m.castShadow = false;
+    wall.add(m);
+  }
 
   // ---- road text and symbols ---------------------------------------------------------------
   const decalMats = {};
@@ -242,6 +276,7 @@ export function createBusMotoLane() {
   function setFactor(f) {
     group.visible = f > 0.003;
     kerbs.scale.y = Math.max(0.001, smooth(0, 0.6, f));
+    wall.scale.y = Math.max(0.001, smooth(0.15, 0.75, f));
     stopsG.scale.y = Math.max(0.001, smooth(0.1, 0.7, f));
     Object.keys(decalMats).forEach((k) => { decalMats[k].opacity = f; });
   }

@@ -2,6 +2,17 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-05 · Safe stops and noise (spec Part C), plus two known-issue fixes
+
+- layout.js `CROSS`: separator `kerb` 0.4 -> 1.2 (it now carries the wall), `busLane` 3.6 -> 3.3, `kerb2` 0.6 -> 0.4, `motoLane` 3.6 -> 3.3 (the total is unchanged), `island` 2.6 -> 3.2 (1.5 m setback). `stopShift` grew by 0.8 m, so the deck, viaduct, homes and shops derived from it moved out by 0.8 m; the hard-coded x ranges in underLine.js (24.3..34.8) and underDeck.js still hold.
+- Green noise wall (busMotoLane.js, `wall` group, one vertex-coloured draw, scales with `laneFactor`): a 1.2 m planter on each car-lane kerb with a concrete body, coping, pilasters every 3 m, a lumpy shrub row and creepers over the faces; segments stop at the cross streets. The blue reflector posts on that kerb were removed. Not present in 2026.
+- Promenade buffer (street.js, promenade.js): the kerb and buffer are now a 0.46 m low stone wall, with the hedge standing on it (0.65 m). Trees unchanged.
+- Island railings (street.js): waist-high rails on both island edges, 9 m open at the bus doors on the bay side, 5.6 m open at the zebra on the motorbike side. The first stop's railings are a separate draw (`street.stopRails0`) that grows in with its shelter. The shelter, the waiting people and the arrival board moved to `SHELTER_X` / `WAIT_X` (scene.js): 1.65 m behind the bay edge.
+- Stops stage 2026: the pole and a puddle now sit on the island's bay edge (or on the kaki lima edge in the true 2026 street), two people (`kind: 'edge'`) stand there, and the stage's bus is shown at the kerb for the whole stage, so the traffic is about 0.3 m from them.
+- Under the highway: ribbed absorptive panels (one draw) on the deck underside between the LED strips and on both fascias; a planted berm (crest 1.3 m, shrubs) along the boulevard side where nothing else stands, four stretches.
+- Pins: Goal 1 "Green noise wall" (4th, desktop only); stops "Set back, behind a barrier" (first) and "Was: one step from the traffic"; `#phase-1` copy sentence and a "Safe stops" milestone; README links docs/OWNER-STORIES.md.
+- Known issues fixed: Bike & Ride hub moved from z -64 (it stood across the walkway under the line) to z 64; bicycles keep a gap behind the rider ahead (`keepBikeGap`); the jalan-jalan riders had three different speeds in one lane and now share one per heading.
+
 ## 2026-12-05 · "Under the highway": the riverside park beneath the elevated deck (spec Part B)
 
 - New `city/underDeck.js` (`DK`, `createUnderDeck`) and, in layout.js, `RIVER` / `riverFrames()` / `riverOutline()` / `DECK_SITE`. The river comes from the west horizon at z -36, turns south at x -94 (clear of the Goal 3 site) and runs parallel to the deck into the fog; the terrain has a hole along `riverOutline()` (scene.js), filled by a swept channel (one vertex-coloured mesh per state) and one animated water strip (scrolling ripple texture; frozen under reduced motion). The z -96 and z -182 cross streets carry on over it on short bridges. clearance.js excludes the river corridor and `DECK_SITE` (x -80..-24, z -22..-152), so 40 background blocks west of the corridor are gone (160 -> 120).

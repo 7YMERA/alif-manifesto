@@ -432,10 +432,12 @@ export function initApp(ManifestoScene) {
       { label: 'No new mega-highways', at: [-30, 1.5, -92], tone: 'bad' }
     ],
     stops: [
+      { label: 'Set back, behind a barrier', at: [X.islandIn + 0.14, 1.1, 46], tone: 'ok' },
       { label: 'Shade & seats', at: [X.islandC, 3.0, 40], tone: 'ok' },
       { label: 'Live arrival times', at: [X.islandC + 0.8, 2.6, 45], tone: 'rail' },
       { label: 'Raised zebra to the island', at: [21.4, 0.3, 41], tone: 'ok' },
-      { label: 'Was: a pole and a puddle', at: [16.6, 0.4, 41.3], tone: 'bad' },
+      { label: 'Was: one step from the traffic', at: [X.islandIn + 0.2, 1.9, 40.9], tone: 'bad' },
+      { label: 'Was: a pole and a puddle', at: [X.islandIn + 1.1, 0.4, 41.6], tone: 'bad' },
       { label: 'Home streets: bike lanes, no motorbike lane', at: [RES.x, 1.2, 40], tone: 'ok' }
     ],
     deck: [
@@ -465,6 +467,7 @@ export function initApp(ManifestoScene) {
       { label: 'Bus lane: buses only', at: [X.busC, 0.5, -4], tone: 'rail' },
       { label: 'Motorbike lane: motorbikes only, 50 km/h', at: [motoCentre(-27), 0.3, -27], tone: 'rail' },
       { label: 'Bike track + wide sidewalk, behind the trees', at: [bikeCentre(-18), 0.5, -18], tone: 'ok' },
+      { label: 'Green noise wall', at: [X.kerbC, 1.5, -10], tone: 'ok' },
       { label: 'Island stop + raised zebra', at: [X.islandC, 2.6, 2], tone: 'ok' },
       { label: 'Motorbike tunnel: wide, lit, dry', at: [X.motoC, 0.4, -40], tone: 'ok' },
       { label: 'Homes right behind the stop', at: [HOME_X, 6, 2], tone: 'ok' }

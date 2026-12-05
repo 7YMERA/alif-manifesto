@@ -81,7 +81,7 @@ Same spec, Part B. New stage `#stage-underdeck`, after `#stage-highways` (before
   - a three-tier terraced bank (the lowest tier a paved promenade with seating steps), a flood-level post, clear blue water
 - Inspired by the DASH by the Klang River in Shah Alam.
 
-### 4. Safe stops + noise
+### 4. Safe stops + noise: DONE (Part C built on the branch, not merged)
 Same spec, Part C.
 - A 1.2 m green noise wall between the car and bus lanes.
 - A hedge on a low wall at the promenade.
@@ -90,6 +90,15 @@ Same spec, Part C.
 - Absorptive panels under the highway deck.
 - New pins and copy, including the Old Klang Road line.
 - Link docs/OWNER-STORIES.md from the README.
+- Built:
+  - `CROSS` in layout.js changed to fit the wall and the setback: separator `kerb` 1.2 m, bus lane 3.3 m, `kerb2` 0.4 m, motorbike lane 3.3 m (the total is unchanged), island 3.2 m. The stop shift grew by 0.8 m, so `DECK_X` / `VIADUCT_X` moved out by 0.8 m
+  - the green noise wall is in `busMotoLane.js` (one vertex-coloured draw, grows with `laneFactor`)
+  - the promenade buffer is a low stone wall with the hedge on top (`street.js`, `promenade.js`)
+  - island railings are in `street.js`: the first stop's railings are their own draw, `street.stopRails0`, and grow in with its shelter
+  - the shelter, the waiting people and the arrival board sit 1.5 m or more behind the railing
+  - in the stops stage the 2026 pole and two people stand on the island's bay edge with the bus beside them
+  - ribbed absorptive panels under the deck and on its fascias, and a planted berm along the boulevard side of the park (`underDeck.js`)
+  - pins and copy as specified; the README links OWNER-STORIES
 
 ### 5. Known issues to fix along the way
 - From step 3 (under the highway):
@@ -99,16 +108,16 @@ Same spec, Part C.
   - the pier murals sit under the vine modules, which cover them once the highways stage has greened the piers
   - the channel swaps 2026 to 2036 at deckFactor 0.5 (a pop), not a morph; people, riders and LED strips only show while the stage plays
   - the river's far ends run to x/z -1100 into the fog; the cross streets at z -96 and -182 cross it on plain slab bridges (no piers, no water-level detail)
-  - no wet/dry flood animation; the tiers and the post only show where each level would flood. Part C (absorptive panels on the deck underside, berm) is not started
+  - no wet/dry flood animation; the tiers and the post only show where each level would flood. Part C (absorptive panels, berm) is done
   - the bike track and river walk end at z -150 (the stop zone starts at z -151); the south end is not joined to anything
 - From step 2 (under the line):
   - the glass lift panes and LED strips are hidden once the stage has passed (draw-call budget at Goal 2), so the lift shaft then reads as an open frame
-  - the Bike & Ride hub at z -64 stands across the walkway (the pier planter at z -68 was dropped); the viaduct pier at z -92 stands in the raised crossing
+  - FIXED: the Bike & Ride hub moved from z -64 to z 64 (clear of the walkway). Still open: the viaduct pier at z -92 stands in the raised crossing
   - the 2026 state is light on clutter (three cars, fence, weeds); the pictograms on the bike track were dropped for the draw-call budget (dashes only)
   - the viaduct is now forced fully up from the under-line stage on; before that, `railLift` follows scroll progress (not checked whether earlier stages show it part-buried)
   - Goal 2 calls rose 4.2% (limit 5%), so there is little headroom left there
 - From step 1:
-  - bicycles can slightly overlap while queueing at the zebras; add spacing
+  - FIXED: riders in a half of the bike track now keep 0.6 m behind the one ahead (`keepBikeGap`), and the jalan-jalan riders share one speed per heading
   - the station-plaza bike track now duplicates the promenade track in that z range; merge them or drop one, but keep the `#stage-jalan` shot as it is
 - The motorbike tunnel reads as an open trench. It needs to look covered: the cross street visibly passes over it.
 - The car-park stage (Goal 3) is heavy, at about 585k triangles and ~307 draw calls. Trim it.
@@ -126,3 +135,9 @@ Same spec, Part C.
 - Check the live site on a phone. Lag has never been measured at real frame rate; headless Chromium runs at ~1.5 fps.
 - Create the Supabase project (personal account) and add the env vars to Vercel.
 - Decide about the old Neon wall posts.
+
+## From step 4 (safe stops + noise)
+- The noise wall's shrubs and creepers are plain boxes, so it reads as a blocky hedge from close up. A modelled planter would be nicer.
+- The berm under the highway only runs where no court, kiosk or wakaf stands (four short stretches); it is not a continuous screen.
+- The stops stage keeps its bus at the kerb for the whole stage, so in 2026 the people at the pole stand beside it; the street layout in that stage is already the 2036 one, only the shelter, railings and board are missing.
+- The railings leave a 9 m gap on the bay side (bus doors) and a 5.6 m gap at the zebra on the motorbike side.

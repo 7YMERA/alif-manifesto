@@ -34,24 +34,24 @@ export const MODEL_SCALE = 86 / 444.138;
 /**
  * The street cross-section: ONE source of truth (metres, per direction, measured outward from the boulevard axis).
  * Malaysia drives on the LEFT, so traffic heading away from the camera (-z) uses the -x side. From the median outward:
- *   median kerb | 2 car lanes | kerb | BUS lane (buses only) | low mountable kerb with bollards | MOTORBIKE lane (outermost,
+ *   median kerb | 2 car lanes | 1.2 m planted noise-wall strip | BUS lane (buses only) | low mountable kerb with bollards | MOTORBIKE lane (outermost,
  *   Federal Highway style, motorbikes only) | kerb + 1.0 m planted buffer | a 7.5 m shared PROMENADE in one surface:
  *   3.0 m two-way bike track, 0.3 m tactile paver strip, 4.2 m walking zone with trees and benches.
  * Bicycles never share space with motorbikes on the highway. In residential streets (RES, below) there is no motorbike lane at all.
- * At a stop the bus lane widens into a bay, a 2.6 m island carries the shelter, the motorbike lane and the whole promenade chicane
+ * At a stop the bus lane widens into a bay, a 3.2 m island (waiting area set back 1.5 m behind a railing) carries the shelter, the motorbike lane and the whole promenade chicane
  * round the island (bike track gives way at a zebra), and a raised zebra crosses both. Near the z -96 cross street the motorbike lane dips under it.
  */
 export const CROSS = {
   median: 1.0,                      // shared kerb, centred on x = 0
   carLane: 3.3, carLanes: 2,
-  kerb: 0.4,                        // between the car lanes and the bus lane
-  busLane: 3.6,                     // buses only
-  kerb2: 0.6,                       // low, mountable, with short bollards
-  motoLane: 3.6,                    // motorbikes only
+  kerb: 1.2,                        // between the car lanes and the bus lane: carries the 1.2 m planted green noise wall (2036)
+  busLane: 3.3,                     // buses only
+  kerb2: 0.4,                       // low, mountable, with short bollards
+  motoLane: 3.3,                    // motorbikes only
   kerb3: 0.5,                       // low kerb, then the planted buffer
   buffer: 1.0,
   bikeTrack: 3.0, strip: 0.3, walk: 4.2,   // the shared promenade (7.5 m): two-way bike track, tactile paver strip, walking zone
-  bay: 3.2, island: 2.6, islandGap: 0.6,
+  bay: 3.2, island: 3.2, islandGap: 0.6,   // island: 1.5 m setback behind a barrier + the shelter
   bayLength: 30, bayTaper: 5,       // straight part of the bay and its tapered ends
   islandLength: 24, chicane: 15,    // island platform length; length of each S-curve of the motorbike lane
   tunnelDepth: 3.5, tunnelRamp: 14, // underpass floor depth below the road and the ramp ratio (1:14)
