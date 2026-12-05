@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jalan Kita · Alif Najmi’s plan for 2026–2036</title>
-  <meta name="description" content="Muhammad Alif Najmi's interactive 3D Malaysian civic manifesto (2026–2036): three signature goals: own lanes for buses and motorbikes, a city built around every station, and empty car parks turned into places for people.">
+  <meta name="description" content="Muhammad Alif Najmi's interactive 3D Malaysian civic manifesto (2026–2036): three signature goals: own lanes for buses and motorbikes, a city built around every station, and empty car parks turned into places for people, all joined end to end.">
   <meta property="og:title" content="Jalan Kita · Selamat, bukan nasib">
-  <meta property="og:description" content="Three signature goals for 2036: own lanes for buses and motorbikes, a city around every station, and car parks turned into places for people. Explore it in 3D.">
+  <meta property="og:description" content="Three signature goals for 2036: own lanes for buses and motorbikes, a city around every station, and car parks turned into places for people, all joined end to end, door to door. Explore it in 3D.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_MY">
   <meta property="og:image" content="./assets/og-card.png">
@@ -16,7 +16,7 @@
   <meta name="theme-color" content="#0047ab">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Jalan Kita · Selamat, bukan nasib">
-  <meta name="twitter:description" content="Three signature goals for 2036: own lanes for buses and motorbikes, a city around every station, and car parks turned into places for people.">
+  <meta name="twitter:description" content="Three signature goals for 2036: own lanes for buses and motorbikes, a city around every station, and car parks turned into places for people, all joined end to end.">
   <meta name="twitter:image" content="./assets/og-card.png">
   <link rel="icon" type="image/png" href="./assets/icons/github-avatar.png">
 
@@ -37,6 +37,7 @@
     <div class="bus-intro-bottom">
       <p class="bus-intro-headline">18 km. 40 minutes. Every morning.</p>
       <p class="bus-intro-goals">Three fixes: <b>own lanes for buses &amp; motorbikes</b>, <b>a city around every station</b>, and <b>car parks turned into places for people</b>.</p>
+      <p class="bus-intro-join">All joined end to end: <b>walk, bike, bus and rail</b>.</p>
       <button class="bus-intro-pill" id="bus-intro-trigger" type="button">
         <span>Start the commute</span>
         <span aria-hidden="true">&rarr;</span>
@@ -230,6 +231,15 @@
             <span class="route-stop__code">★ Fix 5</span>
             <span class="route-stop__sep" aria-hidden="true">&middot;</span>
             <span class="route-stop__label">Shared spaces</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="route-stop" data-target="#stage-connect" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">E2E</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Door to door</span>
             <span class="route-stop__badge" aria-hidden="true">Now</span>
           </button>
         </li>
@@ -455,7 +465,7 @@
           <span class="signature-badge">★ Signature goal 1 of 3</span>
         </div>
         <h2 id="p1-title" data-split-reveal>Their own lanes: <mark class="hl">buses</mark>, and <mark class="hl">motorbikes</mark>.</h2>
-        <p>Buses get a lane of their own. Motorbikes keep the far-left lane, like on the Federal Highway, but wider, slower and with proper tunnels: wide, lit and dry. Bicycles no longer share with motorbikes. On the highway they get their own track inside a wide, tree-lined sidewalk. In residential streets the motorbike lane disappears: just protected bike lanes and a 30 km/h limit. The aim isn't more motorbikes. It's that nobody is <em>forced</em> to ride one. A green noise wall, quiet asphalt and noise cameras for illegal exhausts, so waiting for the bus isn't standing beside a roar.</p>
+        <p>Buses get a lane of their own. Motorbikes keep the far-left lane, like on the Federal Highway, but wider, slower and with proper tunnels: wide, lit and dry. Bicycles no longer share with motorbikes. On the highway they get their own track inside a wide, tree-lined sidewalk. In residential streets the motorbike lane disappears: just protected bike lanes and a 30 km/h limit. The aim isn't more motorbikes. It's that nobody is <em>forced</em> to ride one. A green noise wall, quiet asphalt and noise cameras for illegal exhausts, so waiting for the bus isn't standing beside a roar. The bus lane is the spine; feeder buses, bike lanes and covered walkways join every neighbourhood to it.</p>
 
         <ol class="milestone-list">
           <li>
@@ -717,6 +727,23 @@
         </ol>
       </section>
 
+      <!-- STAGE: end to end, door to door (the synthesis of the fixes) -->
+      <section class="goal-stage goal-stage--connect" id="stage-connect" aria-labelledby="sc-title" data-goal="connect">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">End to end</span>
+            <h2 id="sc-title" class="goal-stage__title">Door to door. <mark class="hl hl--green">No car</mark> needed.</h2>
+            <p class="goal-stage__sub">Not everything needs a train. Buses, bike lanes and footpaths, joined end to end, so every trip connects.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="connect" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__foot">Illustrative times</p>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
       <div class="rail-link rail-link--fan" aria-hidden="true"></div>
 
       <!-- ACTS 4 & 5 · 2036 ONE MORNING -->
@@ -730,8 +757,9 @@
         </div>
         <h2 id="p4-title" data-split-reveal>7:40 a.m., Section 13, <mark class="hl">2036</mark>.</h2>
         <p>
-          You walk to the stop under trees. The 750 slides past the traffic in its own lane, motorbikes in theirs, and
-          reaches Mid Valley in <strong>22 minutes</strong>. Or you take the Komuter: the station is now the middle of
+          You walk out of your door and cycle the protected lane to the Bike &amp; Ride, then park the bike. The 750 slides
+          past the traffic in its own lane, motorbikes in theirs, and you step off at the station's foot, walk the shaded
+          walkway and arrive: <strong>no car, no gaps</strong>. To Mid Valley it takes <strong>22 minutes</strong>. Or you take the Komuter: the station is now the middle of
           a neighbourhood, not the edge of a highway. On Saturday, your younger cousin takes the bus to the mall with friends and cycles home on a bike track. In the evening, the old hypermarket car park is a park: futsal under the lights and a pasar malam under the canopy. At the zebra, the cars actually stop, and your mother crosses without hurrying.
         </p>
 
@@ -747,9 +775,9 @@
             <p>Good bus stops, and homes and shops within a 10-minute walk of the platform.</p>
           </div>
           <div class="charter-card animate-on-scroll" data-spotlight data-pillar="2" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0047ab;">
-            <div class="charter-num">RAIL</div>
-            <h3>Trains often enough to stop checking</h3>
-            <p>Frequent LRT, MRT and Komuter, with ETS between towns.</p>
+            <div class="charter-num">PRINCIPLE</div>
+            <h3>End to end, door to door</h3>
+            <p>Not everything needs rail. Buses, bike lanes and footpaths, joined with no gaps.</p>
           </div>
           <div class="charter-card animate-on-scroll charter-card--signature" data-spotlight data-pillar="3" role="button" tabindex="0" aria-pressed="false" style="--card-accent: #0e7c59;">
             <div class="charter-num">★ SIGNATURE GOAL 3</div>
@@ -815,12 +843,24 @@
           <a class="btn" href="https://7ymera.github.io" target="_blank" rel="noopener">3D Portfolio</a>
           <a class="btn" href="https://www.linkedin.com/in/muhammad-alif-najmi-md-hisamudin" target="_blank" rel="noopener">LinkedIn</a>
         </div>
+        <div class="tour-end animate-on-scroll">
+          <p class="tour-end__line">See it all, one place at a time.</p>
+          <button type="button" class="tour-cta js-tour-open" data-site="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+            <span>Tour the plan</span>
+          </button>
+        </div>
         <p class="attrib">Building footprints and heights: &copy; OpenStreetMap contributors (ODbL). Landmark models and city data from the 7YMERA portfolio.</p>
       </section>
     </article>
 
     <!-- Full-Bleed 100vh Unobstructed 3D Kuala Lumpur Finale Showcase -->
-    <section class="city-showcase" id="city-showcase" aria-label="Full 3D Kuala Lumpur City Showcase"></section>
+    <section class="city-showcase" id="city-showcase" aria-label="Full 3D Kuala Lumpur City Showcase">
+      <button type="button" class="tour-cta tour-cta--big js-tour-open" data-site="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+        <span>Tour the plan</span>
+      </button>
+    </section>
   </main>
 
   <div class="share-toast" id="share-toast" role="status" aria-live="polite" hidden></div>

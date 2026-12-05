@@ -2,7 +2,7 @@
 
 Read this first if you're picking up the project. Then read docs/OWNER-STORIES.md (why), docs/HANDOFF.md (owner rules, architecture, Supabase) and the top of docs/CLAUDE-LOG.md (what was done last).
 
-*Last updated: 2026-12-05.*
+*Last updated: 2026-12-05 (steps 1 to 5 built on the branch).*
 
 ## Where things stand
 - **Live (`main`):** `5888913`, jalankita-my.vercel.app. It has:
@@ -100,7 +100,36 @@ Same spec, Part C.
   - ribbed absorptive panels under the deck and on its fascias, and a planted berm along the boulevard side of the park (`underDeck.js`)
   - pins and copy as specified; the README links OWNER-STORIES
 
-### 5. Known issues to fix along the way
+### 5. Showcase tour + end-to-end connectivity: DONE (built on the branch, not merged)
+Spec: `docs/specs/3-showcase-tour.md` (the older `3-free-fly.md` is dropped; the owner prefers the guided orbit).
+Also fixed first: the `#stage-stops` late pan to the residential street no longer puts a house wall in front of the lens (it starts at t 0.8, from high and well back, and the "Set back, behind a barrier" pin points at the island railing).
+- **Part 1, the tour:**
+  - Buttons: "Tour" in the top bar (also on `play.html`), a large "Tour the plan" button in `#city-showcase` and at the end of `#phase-4`. Deep link `?tour=<site id or number>`.
+  - Camera: `src/city/tourSites.js` (12 sites, positions from `layout.js`, a phone radius and height each) and the orbit in `scene.js` (`setTour`, `tourGo`, `getTourPhase`). It glides, then orbits (52 s per turn), and glides back to the scroll pose on exit. Reduced motion shows a still pose.
+  - UI: `src/tour.js` + the `.tour*` rules at the end of `styles.css`. Bottom bar of site cards, big Prev / Next (also the arrow keys), a 2026 | 2036 switch (also key B), "Hold to see 2026", Show connections, Auto-compare, Auto (next site after one orbit), Esc or the x to leave. Page scroll and Lenis are paused while it runs (`tour:start` / `tour:end` events).
+  - The site's own pins come from `src/pins.js` (moved out of `app.js`, shared by both).
+- **Part 2, end to end:**
+  - `src/city/connections.js`: the network overlay (bus cobalt, bike green, walk sand, rail white; a dark underlay; nodes with one dot per mode), grey fragments with red crosses in 2026, the feeder routes, the traveller's journey and the physical links.
+  - Stage `#stage-connect` ("Door to door. No car needed.", key `connect`, `connectFactor`, HUD chapter 2034 "End to end", route-drawer stop "Door to door"), after `#shared-spaces`. The camera follows eight poses blended by t.
+  - Copy: gate subline, Goal 1 sentence, the `#phase-4` morning vignette, the PRINCIPLE charter card (it replaced the RAIL card), meta / OG / share text.
+- **Links added so the network joins** (all 2036, one plain mesh, `connections.js`):
+  1. Green patch joining the connector street's bike lane (z 106.25..108.45) to the residential street's protected lane at x 54..59.
+  2. A raised crossing with zebra bars over the whole boulevard at the connector (z 106..112), so a cyclist from the home streets reaches the west promenade.
+  3. A short bike link from the west promenade track to a new Bike & Ride hub under the elevated highway (x -32.5, z 88; a third instanced hub).
+  4. A feeder street (asphalt, kerbs, dashed centre line) from the west promenade to the shared-spaces park & ride (z 58..66, x -60..-26).
+- **Feeder buses:** three, instanced with the other buses, on closed loops: A (+x lane, connector, residential street, z -12), B (the z -96 cross street to the station foot) and C (the park & ride street).
+- Verified with: `npm run check`, `node --check`, `npm run build`, screenshots in the scratchpad `tour/` folder. Perf table is in `docs/CLAUDE-LOG.md`.
+
+### 6. Known issues to fix along the way
+- From step 5 (tour + connectivity):
+  - Perf: the tour shows every fix at once (the 2036 look), so some sites go over the 300-call / 600k-triangle budget in the headless readout (see the table in the log). The wide `Door to door` orbit is the heaviest. Possible trims: fewer instanced part meshes per model, or a lower LOD for far trees.
+  - The feeder routes B and C are out-and-back loops that U-turn on the boulevard's lane; the feeder street to the park & ride is drawn from the promenade only (the bus lane itself has no junction cut). A real junction would need the bus lane and the motorbike lane to open up there.
+  - The journey's first bike leg crosses the boulevard on the new raised crossing at z 106..112; vehicles in the simulation ignore it (no stop for people there yet).
+  - The overlay's walk ribbons skip the footbridges (their deck height is not in `layout.js`).
+  - The 2026 hold in `#stage-connect` greys the network and shows the breaks; the street under it stays as the earlier stages left it. Only the added links and feeder buses go away.
+  - The RAIL charter card became the PRINCIPLE card (the rail line itself is still in the story and in the overlay). Ask the owner whether rail wants its own card back as a seventh.
+  - Phone `#stage-connect`: the camera is the desktop path pulled back by the usual portrait share, so the traveller can be small. Tune the per-pose phone pull if the owner finds it hard to follow.
+  - `Scene.project` allocates one small object per call (existing API, also used by the stage pins); the tour calls it once per pin per frame.
 - From step 3 (under the highway):
   - the old pocket park (community.js, court at x -50, z -79) is no longer added to the world; the new park replaces it. The file is unused now. Ask the owner whether to delete it or bring a pocket park back elsewhere
   - the two left shophouse rows at z -56 and -140 are no longer created (they stood on the site), in every stage
@@ -125,7 +154,7 @@ Same spec, Part C.
 - A short stretch of the near highway ramp's piers crosses the verge at z 165–203, outside the story.
 - Not done: the optional cleanup of unused files: `assets/city/{menara_kl,merdeka118,exchange106,kl_city}.json`, `terrain_color.jpg`, `terrain_ao.jpg`, `src/city/osmCity.js`, `src/city/skyline.js`. Ask the owner before deleting.
 
-### 6. Later (from earlier sessions, not started)
+### 7. Later (from earlier sessions, not started)
 - A new og-card social image: "Jalan Kita · Selamat, bukan nasib".
 - A print/PDF manifesto (`print.html` plus Playwright `page.pdf()`).
 - A "Latest from KakiLima" strip and the Supabase pledge counter. See HANDOFF sections 4–5. The owner creates the Supabase project on his personal account (Singapore region) and sets the Vercel env vars.

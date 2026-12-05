@@ -18,6 +18,8 @@ import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.
 import { createUnderLine, UL } from './city/underLine.js';
 import { createUnderDeck } from './city/underDeck.js';
 import { createSharedSpaces } from './city/sharedSpaces.js';
+import { createConnections, FEEDERS, JOURNEY, feederAt, pointOn, MODE_COL } from './city/connections.js';
+import { TOUR_SITES, TOUR_PERIOD } from './city/tourSites.js';
 import { createSurfaces } from './city/surfaces.js';
 import { mergeScene, bakeVertexColors } from './city/mergeModel.js';
 import { InstancedSet } from './city/instancedSet.js';
@@ -332,7 +334,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const underDeck = createUnderDeck({ surfaces });   // the river, and the land under the highway deck
   underDeck.group.name = 'underDeck'; underDeck.g36.name = 'ud36'; underDeck.g26.name = 'ud26';
   world.add(underDeck.group);
+  // groups the Showcase tour hides while it orbits a site far away from them (cheap distance toggles; the stage code sets `visible` again each frame)
+  const tourFar = [{ o: underLine.g36, x: 30, z: -93, r: 70, m: true }, { o: underLine.g26, x: 30, z: -93, r: 70, m: true }, { o: underDeck.g36, x: -52, z: -87, r: 70, m: true }, { o: underDeck.g26, x: -52, z: -87, r: 70, m: true }];
   street.g36.visible = false;
+  // End to end (spec 3, part 2): the network overlay (bus, bike, walk, rail ribbons joined at interchange nodes), the few links that were missing,
+  // the feeder buses and the traveller of the 'Door to door' stage.
+  const conn = createConnections();
+  conn.group.name = 'connections'; conn.links.name = 'connectLinks';
+  world.add(conn.group, conn.links);
   // Fix 2: separate bus and motorbike lanes (kerbs, posts, road text) and a raised at-grade crossing
   const busMotoLane = createBusMotoLane({ THREE });
   busMotoLane.group.name = 'busMotoLane';
@@ -871,6 +880,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const corridorBuses = [];
   const laneBikes = [];
   const bikeHubs = [];
+  const feederBuses = [];     // { obj, f, d } buses looping on the feeder routes (instanced with the other buses)
+  const journey = { walker: null, bike: null, bus: null, busF: 0, anchor: [0, 0, 0], tmp: [0, 0, 0] };   // the traveller of #stage-connect
   const cyclists = [];
   const CYCLE_PERIOD = 303;   // cyclists wrap over z 58 .. -245
   const LANE_PERIOD = 309;   // lane vehicles wrap over z 64 .. -245
@@ -1068,6 +1079,12 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     if (busScene) {
       makeStopBus(busScene, X.busRide, 1, STOPS[0]);     // stops stage: the first stop on the right (pulls into its bay)
       underBus.obj = makeProxy(Math.PI / 2); underBus.obj.position.set(UL.stopX + 0.6, 0.12, UL.stopZ + 3.6); underBus.obj.scale.setScalar(0.001); underBus.obj.visible = false; world.add(underBus.obj);   // feeder bus at the foot of the station
+      FEEDERS.forEach((f, i) => {   // feeder buses: slow loops on the branch routes (instanced with the other buses)
+        const b = makeProxy(0);
+        b.scale.setScalar(0.001); b.visible = false; world.add(b);
+        feederBuses.push({ obj: b, f, d: f.total * (0.15 + 0.4 * i) });
+      });
+      journey.bus = makeProxy(0); journey.bus.scale.setScalar(0.001); journey.bus.visible = false; world.add(journey.bus);
       makeStopBus(busScene, X.busRide, 1, STOPS[2]);   // jalan stage: students board at the right-hand stop beside the station-district bike track
     }
     if (pedScene) {
@@ -1114,6 +1131,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         const o = clonePed(pedScene, n);
         if (o) deckPeds.push({ obj: o, z, dir: i % 2 ? 1 : -1, x, y, walk: false });
       });
+      journey.walker = clonePed(pedScene, 'Ped_Student');   // the traveller on foot
       // footbridge: shopping on the stairs in 2026, a stroll on the lowered deck in 2036
       const climber = clonePed(pedScene, 'Ped_Grandmother');
       if (climber) storyPeds.push({ obj: climber, kind: 'climb' });
@@ -1123,6 +1141,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       });
     }
     if (cycleScene) {
+      journey.bike = makeProxy(0); journey.bike.userData.base = 1; journey.bike.userData.tint = 0xffb259;
+      journey.bike.scale.setScalar(0.001); journey.bike.visible = false; world.add(journey.bike);
       for (let i = 0; i < 4; i++) {   // the riverside bike track under the highway (keep left: -z riders on the -x half)
         const dir = i % 2 === 0 ? -1 : 1;
         const o = makeProxy(dir < 0 ? Math.PI : 0);
@@ -1550,6 +1570,14 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         world.add(hub);
         bikeHubs.push(hub);
       });
+      {   // the Bike & Ride under the elevated highway on the -x side: the start of the door-to-door trip
+        const hub = makeProxy();
+        hub.position.set(DECK_X, 0.0, 88);
+        hub.scale.setScalar(0.001);
+        hub.visible = false;
+        world.add(hub);
+        bikeHubs.push(hub);
+      }
       instSets.push(new InstancedSet({ template: prepGLB(hubScene, 20, 0), proxies: bikeHubs, parent: world, chunkSize: 0, cull: 12, lod: { dist: 36, cell: 0.3 } }));
     }
 
@@ -1644,11 +1672,11 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     buildStory({ busScene, pedScene, cycleScene, treeScene });
     if (busScene) {
       // the 6 corridor buses and the 2 stop buses are one instanced set (hero bus stays a real model: it carries the LED panel)
-      instSets.push(new InstancedSet({ template: prepGLB(busScene, 11.4, 0), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj), underBus.obj ? [underBus.obj] : []), parent: world, chunkSize: 0, cull: 8, lod: { dist: 30, cell: 0.22 } }));
+      instSets.push(new InstancedSet({ template: prepGLB(busScene, 11.4, 0), proxies: corridorBuses.concat(stopBuses.map((r) => r.obj), underBus.obj ? [underBus.obj] : [], feederBuses.map((r) => r.obj), journey.bus ? [journey.bus] : []), parent: world, chunkSize: 0, cull: 8, lod: { dist: 30, cell: 0.22 } }));
     }
     if (cycleScene) {
       // every rider (green lanes, jalan-jalan stage, the what-if promenade) is one instanced set
-      const riders = cyclists.concat(resCyclists.map((c) => c.obj), jalanCyclists.map((c) => c.obj), underCyclists.map((c) => c.obj), deckCyclists.map((c) => c.obj), promPeds.filter((p) => p.kind === 'ride').map((p) => p.obj));
+      const riders = cyclists.concat(resCyclists.map((c) => c.obj), jalanCyclists.map((c) => c.obj), underCyclists.map((c) => c.obj), deckCyclists.map((c) => c.obj), journey.bike ? [journey.bike] : [], promPeds.filter((p) => p.kind === 'ride').map((p) => p.obj));
       instSets.push(new InstancedSet({ template: getCycleTemplate(cycleScene), proxies: riders, parent: world, chunkSize: 0, cull: 2.4, lod: { dist: 18, cell: 0.07 }, tint: (p, part) => (part.mat.name === 'Rider_Clothes' ? p.userData.tint : null) }));
     }
     buildTrafficLists();
@@ -1666,6 +1694,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         registerSet: (cfg) => instSets.push(new InstancedSet(cfg))
       });
       world.add(stationDistrict.group);
+      tourFar.push({ o: stationDistrict.group, x: 66, z: -118, r: 85 });
     }
 
     // 3. Goal 3: the shared-spaces site
@@ -1680,6 +1709,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         pedScene, cycleScene, prep: prepGLB, phone: window.innerWidth <= 820
       });
       world.add(sharedSpaces.group, sharedSpaces.world);
+      tourFar.push({ o: sharedSpaces.group, x: -115, z: 38, r: 80 }, { o: sharedSpaces.world, x: -115, z: 38, r: 80 });
     }
   }));
 
@@ -1690,10 +1720,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // Camera path, gaze highlights and field of view live in src/camera/path.js (checked by tools/check-city.mjs).
 
   // ── Goal stages (full-screen 3D moments driven by src/app.js) ─────────────────────────────────────
-  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared', 'widen', 'highways', 'stops', 'bridges', 'jalan', 'skyline', 'under', 'deck'];
-  const goalT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];            // stage progress 0..1
-  const goalHold = [false, false, false, false, false, false, false, false, false, false, false, false];   // "Hold to see 2026"
-  const goalBlend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared', 'widen', 'highways', 'stops', 'bridges', 'jalan', 'skyline', 'under', 'deck', 'connect'];
+  const goalT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];            // stage progress 0..1
+  const goalHold = [false, false, false, false, false, false, false, false, false, false, false, false, false];   // "Hold to see 2026"
+  const goalBlend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   const GOAL_POS = [new THREE.Vector3(4, 9, 30), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -67), new THREE.Vector3(-14 - FRONT_SHIFT, 66, 46),
     new THREE.Vector3(32, 44, 92),                       // widen: the simulator camera takes over (see simBlend)
     new THREE.Vector3(-1.5, 6.6, -78),                    // highways: close 3/4 view of the elevated deck and piers
@@ -1702,7 +1732,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(26.5 + FRONT_SHIFT, 4.2, -92),                       // jalan: a bus at the island stop, the dedicated bike track behind the kaki lima
     new THREE.Vector3(-3.2, 4.6, -12),                   // skyline: slightly low 3/4 view along the corridor
     new THREE.Vector3(25.6, 4.6, -74),                  // under the line: on the bike track, looking along the colonnade
-    new THREE.Vector3(-125, 26, -60)];                   // under the highway: 3/4 aerial from the river side, looking back at the deck
+    new THREE.Vector3(-125, 26, -60),                   // under the highway: 3/4 aerial from the river side, looking back at the deck
+    new THREE.Vector3(84, 26, 120)];                    // door to door: replaced by the journey poses (CONNECT_KEYS)
   const GOAL_LOOK = [new THREE.Vector3(23, 0.3, -8), new THREE.Vector3(58 + FRONT_SHIFT, 5, -128), new THREE.Vector3(0, 0, -96), new THREE.Vector3(-114, 0, 36),
     new THREE.Vector3(-12, 20, -55),
     new THREE.Vector3(DECK_X, 6.2, -112),
@@ -1711,21 +1742,33 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(18.5 + FRONT_SHIFT, 1.2, -165),
     new THREE.Vector3(-19, 5.2, -82),
     new THREE.Vector3(34.0, 3.0, -112),
-    new THREE.Vector3(-40, -1, -108)];
-  const RES_END_POS = new THREE.Vector3(54, 5.5, 126);
-  const RES_END_LOOK = new THREE.Vector3(63, 0.6, 54);
+    new THREE.Vector3(-40, -1, -108),
+    new THREE.Vector3(56, 0, 90)];
+  const RES_END_POS = new THREE.Vector3(74, 26, 138);   // high and well back over the connector street: no house stands between the lens and the street
+  const RES_END_LOOK = new THREE.Vector3(40, 0, 50);   // between the residential street and the island stop, so both read
   const SKY_END_POS = new THREE.Vector3(-3.2, 2.8, -16);
   const SKY_END_LOOK = new THREE.Vector3(DECK_X - 4, 4.2, -70);
-  const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2, 0.2, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
+  const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2, 0.2, 0.2, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
   const tmpGoalLook = new THREE.Vector3();
   const tmpGoalDir = new THREE.Vector3();
+  // ── The Showcase tour: an orbiting camera round one highlighted site (src/city/tourSites.js, driven by src/tour.js) ──────────────
+  const tour = { on: false, i: 0, blend: 0, overlay: false, ang: 0, angStart: 0, angTarget: 0, settle: 0, cx: 0, cy: 0, cz: 0, r: 60, h: 30, phase: 0 };
+  const tmpTourPos = new THREE.Vector3();
+  const tmpTourLook = new THREE.Vector3();
+  const TAU = Math.PI * 2;
+  function tourApply(i) {   // the site's own stage details (people, details) play, every other stage rests
+    tour.i = i;
+    const k = TOUR_SITES[i].key;
+    for (let g = 0; g < goalT.length; g++) goalT[g] = k && GOAL_KEYS[g] === k ? 0.7 : 0;
+  }
   let crossFactor = 0;
   let stopsFactor = 0;
   let bridgeFactor = 0;
   let jalanFactor = 0;
   let underFactor = 0;
   let deckFactor = 0;
+  let connectFactor = 0;
   let eveningFactor = 0;
   let neverBuiltFactor = 0;
   let ghostWasOn = false;
@@ -2019,10 +2062,110 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // ?debug exposes a free camera for screenshots and the layout checks (see tools/check-city.mjs)
   let debugCam = null;
   if (new URLSearchParams(window.location.search).has('debug')) {
-    window.__stage = { scene, camera, renderer, setCam: (a) => { debugCam = a; } };
+    window.__stage = { scene, camera, renderer, setCam: (a) => { debugCam = a; }, tour };
     window.__lane = { corridorBuses, laneBikes, cyclists, zebraPeds, resCyclists, resMotos, resPeds, laneTrees, homes, zebraBusyAt, busBays, heroBus, STOPS,
       /** advance the simulation by n frames of 50 ms with rendering off (headless fps is far too low to watch motion live) */
       sim: (n) => { skipRender = true; for (let i = 0; i < n; i++) animate(lastTime + 50); skipRender = false; lastTime = performance.now(); } };   // lastTime is put back on the real clock   // for screenshot scripts: pose a bus in its bay
+  }
+
+  // ── End to end: the network overlay, the feeder buses and the traveller of #stage-connect ─────────────────────────────
+  const CONNECT_KEYS = [   // [stage t, camera x y z, look x y z]: calm, high 3/4 shots, blended by t (not a chase camera)
+    [0.00, 84, 26, 126, 54, 0, 96],
+    [0.14, 76, 24, 134, 40, 0, 106],
+    [0.30, 22, 30, 150, 0, 0, 104],
+    [0.44, 8, 32, 116, -24, 0, 80],
+    [0.58, 6, 22, 70, -14, 0, 38],
+    [0.70, 22, 38, 12, -9, 0, -36],
+    [0.82, 52, 28, -56, 12, 0, -96],
+    [1.00, 62, 24, -84, 34, 0, -116],
+  ];
+  const connAmt = { v: 0 };
+  let connectColour = 1;
+  function connectPose(t, outPos, outLook) {
+    let i = 0;
+    while (i < CONNECT_KEYS.length - 2 && t > CONNECT_KEYS[i + 1][0]) i++;
+    const a = CONNECT_KEYS[i], b = CONNECT_KEYS[i + 1];
+    const u = smoothstep(0, 1, clamp((t - a[0]) / (b[0] - a[0]), 0, 1));
+    outPos.set(lerp(a[1], b[1], u), lerp(a[2], b[2], u), lerp(a[3], b[3], u));
+    outLook.set(lerp(a[4], b[4], u), lerp(a[5], b[5], u), lerp(a[6], b[6], u));
+  }
+  const LEG_MODE = { walk: 'walk', bike: 'bike', bus: 'bus' };
+  function updateConnect(dt, speedMult, lockedIntro, damp) {
+    const tourNet = tour.on && (tour.overlay || TOUR_SITES[tour.i].net);
+    const stageOn = !lockedIntro && ((goalT[12] > 0.005 && goalT[12] < 0.995) || goalHold[12]);
+    const want = stageOn || tourNet ? 1 : 0;
+    connAmt.v = lerp(connAmt.v, want, reducedMotion ? 1 : 1 - Math.exp(-3 * Math.max(dt, 0.001)));
+    const is36 = connectFactor > 0.5;
+    const netKey = stageOn || tour.on ? connectFactor : Math.max(laneFactor, connectFactor);   // in the stage and the tour the 2026 / 2036 switch decides
+    conn.links.visible = netKey > 0.5;
+    // the traveller (only in the stage, or the tour's Door to door orbit)
+    const tt = goalT[12];
+    const on = (stageOn || (tour.on && TOUR_SITES[tour.i].net)) && tt > 0.005 && tt < 0.995;
+    const walker = journey.walker, bk = journey.bike, bus = journey.bus;
+    let focus = null;
+    if (!on) {
+      if (walker) walker.visible = false;
+      if (bk) bk.visible = false;
+      if (bus) bus.visible = false;
+      conn.you.visible = false;
+    } else {
+      let legI = 0;
+      for (let i = 0; i < JOURNEY.legs.length; i++) if (tt >= JOURNEY.legs[i].t0) legI = i;
+      let tEff = tt;
+      if (!is36) tEff = Math.min(tt, JOURNEY.legs[1].t0 + (JOURNEY.legs[1].t1 - JOURNEY.legs[1].t0) * (JOURNEY.legs[1].len[2] / JOURNEY.legs[1].total));   // 2026: the trip stops where the bike lane ends
+      if (!is36) legI = tEff >= JOURNEY.legs[1].t0 ? 1 : 0;
+      const lg = JOURNEY.legs[legI];
+      const f = clamp((tEff - lg.t0) / (lg.t1 - lg.t0), 0, 1);
+      const p = journey.tmp;
+      const busLeg = JOURNEY.legs[3];
+      const fArr = busLeg.len[3] / busLeg.total;
+      let showWalker = false, showBike = false, showBus = false, kind = lg.kind;
+      if (lg.kind === 'bus') {
+        showBus = true;
+        const ff = tEff < 0.62 ? fArr : fArr + (1 - fArr) * smoothstep(0, 1, clamp((tEff - 0.62) / 0.2, 0, 1));
+        pointOn(busLeg, ff, p);
+      } else {
+        if (lg.kind === 'bike' && is36) { showBike = true; pointOn(lg, f, p); } else { showWalker = true; pointOn(lg, f, p); }
+        if (is36 && tEff > 0.4 && tEff < 0.95) {   // the bus waits at the stop while the traveller walks over, and stays at the station foot after
+          showBus = true;
+          const ff = tEff < 0.57 ? fArr * smoothstep(0, 1, clamp((tEff - 0.4) / 0.15, 0, 1)) : (tEff < 0.82 ? 0 : 1);
+          journey.busF = ff;
+        }
+      }
+      if (showBus && lg.kind !== 'bus') { pointOn(busLeg, journey.busF, journey.anchor); }
+      const x = p[0], z = p[1], hd = p[2];
+      if (walker) { walker.visible = showWalker; if (showWalker) { walker.position.set(x, 0.24, z); walker.rotation.y = hd; walker.scale.setScalar(1); } }
+      if (bk) { bk.visible = showBike; if (showBike) { bk.position.set(x, 0.14, z); bk.rotation.y = hd; bk.scale.setScalar(1); } }
+      if (bus) {
+        bus.visible = showBus;
+        if (showBus) {
+          if (lg.kind === 'bus') bus.position.set(x, 0.12, z), bus.rotation.y = hd;
+          else bus.position.set(journey.anchor[0], 0.12, journey.anchor[1]), bus.rotation.y = journey.anchor[2];
+          bus.scale.setScalar(1);
+        }
+      }
+      conn.you.visible = true;
+      conn.you.position.set(x, 0.5, z);
+      const pulse = reducedMotion ? 1 : 1 + Math.sin(performance.now() * 0.005) * 0.12;
+      conn.ring.scale.setScalar((kind === 'bus' ? 3.2 : kind === 'bike' ? 1.5 : 1.1) * pulse);
+      const col = !is36 ? 0xe0202e : kind === 'bus' ? MODE_COL.bus : kind === 'bike' ? MODE_COL.bike : MODE_COL.walk;
+      conn.ringMat.color.setHex(col); conn.beaconMat.color.setHex(col);
+      journey.anchor[0] = x; journey.anchor[1] = 2.4; journey.anchor[2] = z;
+      focus = LEG_MODE[kind];
+    }
+    // feeder buses: slow loops on the branch routes
+    const fv = smoothstep(0.5, 0.9, netKey);
+    for (let i = 0; i < feederBuses.length; i++) {
+      const fb = feederBuses[i], o = fb.obj;
+      o.visible = fv > 0.04;
+      if (!o.visible) continue;
+      fb.d += fb.f.speed * dt * speedMult;
+      feederAt(fb.f, fb.d, journey.tmp);
+      o.position.set(journey.tmp[0], 0.12, journey.tmp[1]);
+      o.rotation.y = journey.tmp[2];
+      o.scale.setScalar(fv);
+    }
+    conn.update(connectFactor, connAmt.v, dt * speedMult, focus, reducedMotion);
   }
 
   // ── Under the line (underFactor): the 2026 gravel and fence give way to the covered street ───────────────────────
@@ -2121,9 +2264,32 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       if (i >= 0) goalHold[i] = !!on;
     },
     /** A moving world point for a pin ('lplate' = the L-plate car at the zebra). */
-    getAnchor(name) { return name === 'lplate' ? lAnchor : null; },
+    getAnchor(name) { return name === 'lplate' ? lAnchor : name === 'journey' ? journey.anchor : null; },
+    /** The Showcase tour. setTour(true, i) starts orbiting site i; tourGo(i) glides to another site; setTour(false) glides back to the scroll pose. */
+    setTour(on, i = 0) {
+      if (on) {
+        const site = TOUR_SITES[i];
+        if (!tour.on) {   // starting: the orbit begins at the site (the camera glides from the scroll pose through the blend)
+          tour.cx = site.at[0]; tour.cy = site.at[1]; tour.cz = site.at[2]; tour.r = site.r; tour.h = site.h;
+          tour.ang = site.a0;
+        }
+        tour.on = true;
+        tourApply(i);
+        tour.angTarget = site.a0 + TAU * Math.round((tour.ang - site.a0) / TAU);
+        tour.angStart = tour.angTarget; tour.settle = reducedMotion ? 0.001 : 2.4;
+        if (reducedMotion) tour.ang = tour.angTarget;
+      } else {
+        tour.on = false;
+        for (let g = 0; g < goalT.length; g++) goalT[g] = 0;   // the page's own scroll handler sets them again
+      }
+    },
+    tourGo(i) { if (tour.on) this.setTour(true, i); },
+    setTourOverlay(on) { tour.overlay = !!on; },
+    isReady() { return introState === 'active'; },
+    /** Orbits completed since the camera settled on the current site (a float; 1 = one full turn). */
+    getTourPhase() { return tour.settle > 0 ? 0 : Math.max(0, tour.phase); },
     getGoalFactor(key) {
-      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : key === 'skyline' ? neverBuiltFactor : key === 'stops' ? stopsFactor : key === 'bridges' ? bridgeFactor : key === 'jalan' ? jalanFactor : key === 'under' ? underFactor : key === 'deck' ? deckFactor : key === 'highways' ? greenFactor : 0;
+      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : key === 'skyline' ? neverBuiltFactor : key === 'stops' ? stopsFactor : key === 'bridges' ? bridgeFactor : key === 'jalan' ? jalanFactor : key === 'under' ? underFactor : key === 'deck' ? deckFactor : key === 'connect' ? connectFactor : key === 'highways' ? greenFactor : 0;
     },
     /** Screen position of a world point, for HUD labels pinned to things in the city. */
     project(x, y, z) {
@@ -2302,6 +2468,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const targetDeck = lockedIntro || goalHold[11] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.6, goalT[11]));
     deckFactor = lerp(deckFactor, targetDeck, damp);
     updateUnderDeck(dt, speedMult);
+    const targetConnect = lockedIntro || goalHold[12] ? 0 : (ratio !== null ? ratio : smoothstep(0.0, 0.1, goalT[12]));
+    connectFactor = lerp(connectFactor, targetConnect, damp);
+    updateConnect(dt, speedMult, lockedIntro, damp);
     // golden-hour evening: rises while the jalan-jalan stage plays and ramps back to day after it (no sim/slider evenings)
     const targetNever = (lockedIntro || ratio !== null || goalHold[9] || !(goalT[9] > 0.003 && goalT[9] < 0.997)) ? 0
       : smoothstep(0.35, 0.8, goalT[9]) * (1 - smoothstep(0.97, 1.0, goalT[9]));
@@ -2790,18 +2959,19 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     // goal stages: a calm glide from the path into each goal's own shot and back out
     const goalRate = reducedMotion ? 1 : 1 - Math.exp(-2.2 * wallDt);
     for (let gi = 0; gi < GOAL_KEYS.length; gi++) {
-      const want = !lockedIntro && !simOn && goalT[gi] > 0.04 && goalT[gi] < 0.96 ? 1 : 0;
+      const want = !lockedIntro && !simOn && !tour.on && goalT[gi] > 0.04 && goalT[gi] < 0.96 ? 1 : 0;
       goalBlend[gi] = lerp(goalBlend[gi], want, goalRate);
       if (goalBlend[gi] > 0.002) {
         tmpGoalPos.copy(GOAL_POS[gi]);
         tmpGoalLook.copy(GOAL_LOOK[gi]);
+        if (gi === 12) connectPose(goalT[12], tmpGoalPos, tmpGoalLook);   // door to door: pre-defined poses blended by t
         if (camera.aspect < 0.85) {   // portrait: pull back a quarter along the view and lift so it frames
           tmpGoalDir.subVectors(tmpGoalLook, tmpGoalPos);
           tmpGoalPos.addScaledVector(tmpGoalDir, -GOAL_PULL[gi]);
           tmpGoalPos.y += 4;
         }
         if (gi === 6) {   // the stops camera ends on the residential street behind the homes (late in the stage): same subject first, then a calm pan
-          const pan = smoothstep(0.62, 0.92, goalT[6]);
+          const pan = smoothstep(0.8, 0.97, goalT[6]);
           tmpGoalPos.lerp(RES_END_POS, pan);
           tmpGoalLook.lerp(RES_END_LOOK, pan);
         }
@@ -2813,6 +2983,29 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         tmpPos.lerp(tmpGoalPos, k);
         tmpLook.lerp(tmpGoalLook, k);
       }
+    }
+
+    // the Showcase tour: glide to the site's orbit (centre, radius and height together), then orbit it; leaving glides back to the scroll pose
+    tour.blend = lerp(tour.blend, tour.on && !lockedIntro ? 1 : 0, reducedMotion ? 1 : 1 - Math.exp(-2.2 * wallDt));
+    if (tour.blend > 0.002 || tour.on) {
+      const site = TOUR_SITES[tour.i], ph = camera.aspect < 0.85;
+      const rate = reducedMotion ? 1 : 1 - Math.exp(-1.7 * wallDt);
+      tour.cx = lerp(tour.cx, site.at[0], rate); tour.cy = lerp(tour.cy, site.at[1], rate); tour.cz = lerp(tour.cz, site.at[2], rate);
+      tour.r = lerp(tour.r, ph ? site.rP : site.r, rate); tour.h = lerp(tour.h, ph ? site.hP : site.h, rate);
+      if (tour.settle > 0) {
+        tour.settle = Math.max(0, tour.settle - wallDt);
+        tour.ang = lerp(tour.ang, tour.angTarget, rate);
+        if (tour.settle === 0) tour.ang = tour.angTarget;
+      } else if (!reducedMotion && tour.on) {
+        tour.ang += (TAU / TOUR_PERIOD) * wallDt;
+      }
+      tour.phase = reducedMotion ? 0 : (tour.ang - tour.angStart) / TAU;
+      if (tour.on && site.net) goalT[12] = reducedMotion ? 0.7 : 0.04 + 0.93 * (tour.phase - Math.floor(tour.phase));
+      tmpTourPos.set(tour.cx + Math.sin(tour.ang) * tour.r, tour.h, tour.cz + Math.cos(tour.ang) * tour.r);
+      tmpTourLook.set(tour.cx, tour.cy, tour.cz);
+      const tk = smoothstep(0, 1, tour.blend);
+      tmpPos.lerp(tmpTourPos, tk);
+      tmpLook.lerp(tmpTourLook, tk);
     }
 
     if (introState === 'waiting') {
@@ -2881,6 +3074,18 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       if (debugCam[6]) { camera.fov = debugCam[6]; camera.updateProjectionMatrix(); }
     }
 
+    // the Showcase tour hides the stage details that sit far outside this site's orbit, and gives them back when it moves on or ends
+    // (groups the stage code manages set `visible` themselves every frame; the others only get back what the tour took)
+    {
+      const cull = tour.on && TOUR_SITES[tour.i].r < 130;
+      const reach = tour.r + 60;
+      for (let ti = 0; ti < tourFar.length; ti++) {
+        const f = tourFar[ti];
+        const far = cull && Math.hypot(tour.cx - f.x, tour.cz - f.z) - f.r > reach;
+        if (far && f.o.visible) { f.o.visible = false; f.hid = true; }
+        else if (!far && f.hid) { if (!f.m) f.o.visible = true; f.hid = false; }
+      }
+    }
     const frameMs = wallDt * 1000;
     if (skipRender) return;
     camera.updateMatrixWorld();

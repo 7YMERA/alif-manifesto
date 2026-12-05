@@ -4,7 +4,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ManifestoAudio } from './audio.js';
 import { WIDEN_STEPS } from './scenarioCopy.js';
-import { DECK_X, VIADUCT_X, HOME_X, SHOP_X, X, RES, FRONT_SHIFT, motoCentre, bikeCentre } from './city/layout.js';
+import { GOAL_PINS } from './pins.js';
+import { initTour } from './tour.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -36,6 +37,7 @@ export function initApp(ManifestoScene) {
 
   // ── Lenis Smooth Scroll + GSAP ScrollTrigger sync ──────────────────────
   let lenis = null;
+  let tourOn = false;   // the Showcase tour owns the page: no scrolling, no stage updates
   let lenisRaf = 0;
 
   const stopLenisRaf = () => {
@@ -76,7 +78,7 @@ export function initApp(ManifestoScene) {
         if (typeof queueUpdate === 'function') queueUpdate();
       });
     }
-    if (document.body.classList.contains('is-gated')) {
+    if (document.body.classList.contains('is-gated') || tourOn) {
       lenis.stop();
       stopLenisRaf();
     } else if (!document.hidden) {
@@ -213,6 +215,7 @@ export function initApp(ManifestoScene) {
     { id: 'stage-jalan',         year: '2032', stage: 'Jalan-jalan without a car', line: 'green', stop: 'stage-jalan' },
     { id: 'goal-shared',         year: '2033', stage: '★ Goal 3 · Shared spaces', line: 'green', stop: 'shared-spaces' },
     { id: 'shared-spaces',       year: '2033', stage: '★ Shared spaces',      line: 'green' },
+    { id: 'stage-connect',       year: '2034', stage: 'End to end · Door to door', line: 'green', stop: 'stage-connect' },
     { id: 'phase-4',             year: '2036', stage: '2036 · One morning',   line: 'blue' },
     { id: 'city-showcase',       year: '2036', stage: '2036 · Shared KL',     line: 'gold' }
   ].map((c) => ({ ...c, el: document.getElementById(c.id) }));
@@ -420,79 +423,6 @@ export function initApp(ManifestoScene) {
   window.scrollTo(0, 0);
 
   // ── Goal stages: full-screen 3D moments with pins and "Hold to see 2026" ─────────────────────────
-  const GOAL_PINS = {
-    skyline: [
-      { label: 'Sky & sunlight back', at: [DECK_X, 9, -80], tone: 'ok' },
-      { label: 'Shops facing a living street', at: [-(SHOP_X - 5), 3.5, -62], tone: 'ok' },
-      { label: 'Room for trees, stalls & people', at: [DECK_X, 1.2, -50], tone: 'ok' }
-    ],
-    highways: [
-      { label: 'Still busy: cars & trucks on top', at: [DECK_X, 9.2, -100], tone: 'rail' },
-      { label: 'Vines & flowers on every pier', at: [DECK_X, 3.4, -108], tone: 'ok' },
-      { label: 'No new mega-highways', at: [-30, 1.5, -92], tone: 'bad' }
-    ],
-    stops: [
-      { label: 'Set back, behind a barrier', at: [X.islandIn + 0.14, 1.1, 46], tone: 'ok' },
-      { label: 'Shade & seats', at: [X.islandC, 3.0, 40], tone: 'ok' },
-      { label: 'Live arrival times', at: [X.islandC + 0.8, 2.6, 45], tone: 'rail' },
-      { label: 'Raised zebra to the island', at: [21.4, 0.3, 41], tone: 'ok' },
-      { label: 'Was: one step from the traffic', at: [X.islandIn + 0.2, 1.9, 40.9], tone: 'bad' },
-      { label: 'Was: a pole and a puddle', at: [X.islandIn + 1.1, 0.4, 41.6], tone: 'bad' },
-      { label: 'Home streets: bike lanes, no motorbike lane', at: [RES.x, 1.2, 40], tone: 'ok' }
-    ],
-    deck: [
-      { label: 'Courts in the shade of the highway', at: [-31, 2.4, -61], tone: 'ok' },
-      { label: 'Riverside walk & bike track', at: [-72, 0.6, -120], tone: 'ok' },
-      { label: 'Terraced banks + wetland hold the flood', at: [-85.5, -1.4, -80], tone: 'rail' },
-      { label: 'Was: gravel & parked cars', at: [-37.5, 1.3, -110], tone: 'bad' },
-      { label: 'Rain gardens, permeable paving', at: [-38.6, 0.5, -36], tone: 'ok' }
-    ],
-    under: [
-      { label: 'Shaded walkway under the line', at: [29.8, 2.2, -72], tone: 'ok' },
-      { label: 'Bike track, joined to the network', at: [26.5, 0.5, -52], tone: 'ok' },
-      { label: 'Lift down, bus stop steps away', at: [33.4, 3.6, -108], tone: 'rail' },
-      { label: 'Was: fences and parked cars', at: [24.7, 1.3, -128], tone: 'bad' }
-    ],
-    bridges: [
-      { label: 'Low, with a lift', at: [16, 6, -60], tone: 'ok' },
-      { label: 'Joined to the kaki lima', at: [17.5, 0.6, -64], tone: 'ok' },
-      { label: 'Clean & maintained', at: [0, 6.6, -60], tone: 'rail' }
-    ],
-    jalan: [
-      { label: 'Buses every evening & weekend', at: [13.6, 3.2, -178], tone: 'rail' },
-      { label: 'Bike tracks in the neighbourhood, the bus for far', at: [22.8 + FRONT_SHIFT, 1.4, -128], tone: 'ok' },
-      { label: 'No lift from a parent needed', at: [15.6, 2.2, -180], tone: 'ok' }
-    ],
-    lane: [
-      { label: 'Bus lane: buses only', at: [X.busC, 0.5, -4], tone: 'rail' },
-      { label: 'Motorbike lane: motorbikes only, 50 km/h', at: [motoCentre(-27), 0.3, -27], tone: 'rail' },
-      { label: 'Bike track + wide sidewalk, behind the trees', at: [bikeCentre(-18), 0.5, -18], tone: 'ok' },
-      { label: 'Green noise wall', at: [X.kerbC, 1.5, -10], tone: 'ok' },
-      { label: 'Island stop + raised zebra', at: [X.islandC, 2.6, 2], tone: 'ok' },
-      { label: 'Motorbike tunnel: wide, lit, dry', at: [X.motoC, 0.4, -40], tone: 'ok' },
-      { label: 'Homes right behind the stop', at: [HOME_X, 6, 2], tone: 'ok' }
-    ],
-    station: [
-      { label: 'Grand station', at: [40 + FRONT_SHIFT, 10, -128], tone: 'rail' },
-      { label: 'Plaza, was a car park', at: [31 + FRONT_SHIFT, 1, -128], tone: 'ok' },
-      { label: 'Bus interchange, step-free', at: [38 + FRONT_SHIFT, 4, -62], tone: 'rail' },
-      { label: 'Homes & shops, 10-minute walk', at: [72 + FRONT_SHIFT, 32, -62], tone: 'ok' },
-      { label: 'Komuter every few minutes', at: [74.2 + FRONT_SHIFT, 5, -128], tone: 'rail' }
-    ],
-    shared: [
-      { label: 'Was an empty car park', at: [-105, 0.4, 10], tone: 'bad' },
-      { label: 'Parking stacked into one building', at: [-88, 19.5, 62], tone: 'rail' },
-      { label: 'Shops, food & a bus stop underneath', at: [-68, 1.5, 62], tone: 'ok' },
-      { label: 'Futsal, playground, wakaf', at: [-83, 1, 8], tone: 'ok' },
-      { label: 'Pasar malam plaza', at: [-158, 3.5, 62], tone: 'ok' }
-    ],
-    crossing: [
-      { label: 'Raised zebra at street level', at: [0, 0.3, -96], tone: 'ok' },
-      { label: 'Cars wait. Every time.', at: [5.45, 1.3, -106], tone: 'bad' },
-      { label: 'Taught in driving school: pedestrians first', at: [5.45, 1.4, -106], anchor: 'lplate', tone: 'ok' },
-      { label: 'Long green for seniors & kids', at: [-17, 2.6, -90], tone: 'ok' }
-    ]
-  };
   const phoneQuery = window.matchMedia('(max-width: 720px)');
   const goalStages = Array.from(document.querySelectorAll('.goal-stage')).map((el) => {
     const key = el.dataset.goal;
@@ -503,7 +433,7 @@ export function initApp(ManifestoScene) {
       d.innerHTML = `<i class="sim-tag__line"></i><div class="sim-tag__box"><b></b></div>`;
       d.querySelector('b').textContent = pn.label;
       if (pinsEl) pinsEl.appendChild(d);
-      return { el: d, at: pn.at, anchor: pn.anchor || null, shown: false, flip: false, bw: 160, bh: 34 };
+      return { el: d, at: pn.at, anchor: pn.anchor || null, when: pn.when || null, win: pn.win || null, shown: false, flip: false, bw: 160, bh: 34 };
     });
     return { el, key, top: 0, h: 1, t: 0, active: false, held: false, pins, headEls: Array.from(el.querySelectorAll('.signature-badge, .eyebrow, .goal-stage__title, .goal-stage__sub')), hx0: 0, hy0: 0, hx1: 0, hy1: 0, bx0: 0, by0: 0, bx1: 0, by1: 0 };
   });
@@ -608,12 +538,13 @@ export function initApp(ManifestoScene) {
       any = true;
       const factor = ManifestoScene && ManifestoScene.getGoalFactor ? ManifestoScene.getGoalFactor(g.key) : 0;
       const live = factor > 0.6 && !g.held && g.t > 0.05 && g.t < 0.97;
+      const old = (g.held || factor < 0.35) && g.t > 0.05 && g.t < 0.97;   // 'Today' pins: the 2026 breaks of the door-to-door trip
       const max = phone ? 3 : g.pins.length;
       let nShown = 0;
       for (let j = 0; j < g.pins.length; j++) {
         const p = g.pins[j];
         let show = false;
-        if (live && nShown < max && ManifestoScene && ManifestoScene.project) {
+        if ((p.when === 'old' ? old : live) && (!p.win || (g.t >= p.win[0] && g.t <= p.win[1])) && nShown < max && ManifestoScene && ManifestoScene.project) {
           const at = p.anchor && ManifestoScene.getAnchor ? (ManifestoScene.getAnchor(p.anchor) || p.at) : p.at;
           const q = ManifestoScene.project(at[0], at[1], at[2]);
           show = q.ok && q.x > 28 && q.x < w - 28 && q.y > 104 && q.y < h - (phone ? 210 : 150);
@@ -668,6 +599,7 @@ export function initApp(ManifestoScene) {
   });
 
   function updateScroll() {
+    if (tourOn) return;
     const gated = document.body.classList.contains('is-gated');
     if (gated) {
       if (ManifestoScene) {
@@ -745,6 +677,20 @@ export function initApp(ManifestoScene) {
   measureStages();
   updateScroll();
   syncLenis();
+
+  // ── The Showcase tour (src/tour.js): the page stops scrolling while it runs, then resumes where it was ──────────────
+  window.addEventListener('tour:start', () => {
+    tourOn = true;
+    closeRouteDrawer({ restoreFocus: false });
+    stopTimelapse();
+    syncLenis();
+  });
+  window.addEventListener('tour:end', () => {
+    tourOn = false;
+    syncLenis();
+    updateScroll();
+  });
+  if (ManifestoScene) initTour(ManifestoScene, { reduced: () => reducedQuery.matches });
 
   // ── Witness Pledge Stamp ───────────────────────────────────────────────
   const pledgeBtn = document.getElementById('pledge-btn');
