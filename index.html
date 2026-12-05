@@ -144,6 +144,15 @@
           </button>
         </li>
         <li>
+          <button type="button" class="route-stop" data-target="#stage-underdeck" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">Deck</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Under the highway</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
           <button type="button" class="route-stop" data-target="#stage-skyline" data-line="green">
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">What if</span>
@@ -370,6 +379,22 @@
         </div>
       </section>
 
+      <!-- STAGE: under the highway -->
+      <section class="goal-stage goal-stage--short" id="stage-underdeck" aria-labelledby="sd-title" data-goal="deck">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">Under the highway</span>
+            <h2 id="sd-title" class="goal-stage__title">The land under the highway, <mark class="hl hl--green">given back</mark>.</h2>
+            <p class="goal-stage__sub">Today it's gravel and parked cars. It could be the best park in the neighbourhood, and it can hold the flood.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="deck" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
 
       <!-- FIX 1 · KEEP & GREEN HIGHWAYS -->
       <section class="blog-section blog-section--right animate-on-scroll" data-spotlight id="highways-reimagined" aria-labelledby="highways-title">
@@ -382,6 +407,13 @@
           What's built stays busy, with cars and trucks on top. No new urban mega-highways. The grey concrete gets
           wrapped in tropical vines, trees and flowers that cool the street and soften the noise.
         </p>
+        <ol class="milestone-list">
+          <li>
+            <span class="milestone-code">Under the deck</span>
+            <strong>Give the land back</strong>
+            <span>Like the gravel car parks under the DASH by the Klang River in Shah Alam: courts, a riverside park and a bike track, with terraced banks and wetlands that hold the flood.</span>
+          </li>
+        </ol>
       </section>
 
       <!-- STAGE: skyline (a what-if, never a demolition) -->

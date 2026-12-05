@@ -75,12 +75,12 @@ This is for a Claude project that works on two repos in parallel. Read this file
 - **Story (scroll order, every scenario is a full-screen stage + detail card where one exists):**
   - Gate → `#opening` → `#frustration` (750 audit).
   - `#stage-widen` "Why another lane won't fix it": the five simulator scenarios played BY SCROLL (`setSimScenario`), with a "Play the congestion game" button.
-  - `#stage-highways` (greens the highway) + `#highways-reimagined` card, then `#stage-skyline` (what-if: flyovers ghost away, a lively street grows; never a demolition).
+  - `#stage-highways` (greens the highway), `#stage-underdeck` (the riverside park under the elevated highway, key `deck`, `deckFactor`), `#highways-reimagined` card, then `#stage-skyline` (what-if: flyovers ghost away, a lively street grows; never a demolition).
   - `#goal-1` + `#phase-1` (lane), `#stage-stops` (pole and a puddle to shelter + live board), `#stage-underline` (the covered street under the LRT, key `under`, `underFactor`), `#goal-2` + `#phase-2` (station), `#stage-bridges` (footbridge makeover), `#goal-3` + `#phase-3` (crossing, L-plate car), `#stage-jalan` (evening, bikes and buses), `#goal-shared` + `#shared-spaces`.
   - `#phase-4` (7:40 a.m. 2036 + charter + promise + pledge) → `#city-showcase`.
 - **The congestion game is its own page:** `play.html` + `src/play.js` (`createManifestoScene({ mode: 'play' })`, the simulator HUD, no scroll story). `index.html` no longer imports `simulator.js`. Linked from the top bar, the widen stage and the route drawer. Vite multi-page input in `vite.config.js`.
 - **Goal stages** (`src/app.js` → `ManifestoScene.setGoalProgress(key, t)`):
-  - Keys `lane` / `station` / `crossing` / `shared` / `highways` / `stops` / `bridges` / `jalan` / `skyline` / `under` / `widen` drive `laneFactor` / `stationFactor` / `crossFactor` / `sharedFactor` / `greenFactor` / `stopsFactor` / `bridgeFactor` / `jalanFactor` (+ `eveningFactor`) / `neverBuiltFactor` / the simulator override.
+  - Keys `lane` / `station` / `crossing` / `shared` / `highways` / `stops` / `bridges` / `jalan` / `skyline` / `under` / `deck` / `widen` drive `laneFactor` / `stationFactor` / `crossFactor` / `sharedFactor` / `greenFactor` / `stopsFactor` / `bridgeFactor` / `jalanFactor` (+ `eveningFactor`) / `neverBuiltFactor` / the simulator override.
   - Each stage has its own camera pose, pins (`ManifestoScene.project`), and a "Hold to see 2026" button (`setGoalHold`).
   - Precedence: Before/After ratio override, then the intro lock, then hold.
 - **3D modules:**

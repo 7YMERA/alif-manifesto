@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createGoldenHourPMREM } from './mirage/env.js';
 import { buildGroundRoads, buildHighwayRamps, applyHorizonFade, deckRibbonGeometry } from './city/roadMesh.js';
-import { BASIN, MODEL_SCALE, CROSS, X, STOPS, DECK_X, VIADUCT_X, SHOP_X, MOTO_OFF, BIKE_OFF, FRONT_SHIFT, RES, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, stopAt, inStopZone, stopZones, motoCentre, motoY, bikeCentre } from './city/layout.js';
+import { riverOutline, BASIN, MODEL_SCALE, CROSS, X, STOPS, DECK_X, VIADUCT_X, SHOP_X, MOTO_OFF, BIKE_OFF, FRONT_SHIFT, RES, TUNNEL_Z, TUNNEL_Z0, TUNNEL_Z1, stopAt, inStopZone, stopZones, motoCentre, motoY, bikeCentre } from './city/layout.js';
 import { buildStreet } from './city/street.js';
 import { buildTunnel } from './city/tunnel.js';
 import { buildBackdropMesh } from './city/backdrop.js';
@@ -11,12 +11,12 @@ import { clusterSimplify } from './city/simplify.js';
 import { promenadeTrees } from './city/promenade.js';
 import { residentialTrees } from './city/residential.js';
 import { cameraPose } from './camera/path.js';
-import { buildCommunity } from './city/community.js';
 import { orientAndSmooth } from './city/landmarkNormals.js';
 import { createPost } from './post.js';
 import { createBusMotoLane, createRaisedCrossings } from './city/busMotoLane.js';
 import { createStationDistrict, HIDDEN_SHOP_ROWS } from './city/stationDistrict.js';
 import { createUnderLine, UL } from './city/underLine.js';
+import { createUnderDeck } from './city/underDeck.js';
 import { createSharedSpaces } from './city/sharedSpaces.js';
 import { createSurfaces } from './city/surfaces.js';
 import { mergeScene, bakeVertexColors } from './city/mergeModel.js';
@@ -230,6 +230,12 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     h.moveTo(x0, -TUNNEL_Z0); h.lineTo(x0, -TUNNEL_Z1); h.lineTo(x1, -TUNNEL_Z1); h.lineTo(x1, -TUNNEL_Z0); h.closePath();
     groundShape.holes.push(h);
   });
+  {   // the river channel (src/city/underDeck.js fills it): outline from layout.js, shape y = -z
+    const h = new THREE.Path();
+    riverOutline().forEach(([x, z], i) => (i ? h.lineTo(x, -z) : h.moveTo(x, -z)));
+    h.closePath();
+    groundShape.holes.push(h);
+  }
   const groundGeo = new THREE.ShapeGeometry(groundShape);
   groundGeo.rotateX(-Math.PI / 2);                // shape y -> world -z
   const terrain = new THREE.Mesh(groundGeo, groundMat);
@@ -323,6 +329,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const underLine = createUnderLine({ surfaces });
   underLine.g36.name = 'ul36'; underLine.g26.name = 'ul26';
   world.add(underLine.g36, underLine.g26);
+  const underDeck = createUnderDeck({ surfaces });   // the river, and the land under the highway deck
+  underDeck.group.name = 'underDeck'; underDeck.g36.name = 'ud36'; underDeck.g26.name = 'ud26';
+  world.add(underDeck.group);
   street.g36.visible = false;
   // Fix 2: separate bus and motorbike lanes (kerbs, posts, road text) and a raised at-grade crossing
   const busMotoLane = createBusMotoLane({ THREE });
@@ -842,9 +851,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
 
   // Planned community spaces (pocket park with a basketball court; a KL Sentral-style hub) that grow in
   // with the transformation. They sit in the gaps between shophouse rows, beside the street.
-  const community = buildCommunity();
-  community.setGrowth(0);
-  world.add(community.group);
+  // (the old pocket park beside the deck is superseded by the under-the-highway park, src/city/underDeck.js)
 
   // =========================================================================
   // 6. Hero Blender .glb Assets (Vehicles, Viaduct Greenery, Shelters, Trees)
@@ -890,6 +897,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const stopBuses = [];       // { obj, x, dir, zStop, ped } buses that pull in and wait
   const underPeds = [];       // { obj, z, dir, x, wait } people under the LRT
   const underCyclists = [];   // { obj, dir, speed } riders on the under-the-line track
+  const deckPeds = [];        // { obj, z, dir, x, y, walk } people in the park under the highway
+  const deckCyclists = [];    // { obj, dir, speed } riders on the riverside track
   const underBus = { obj: null };   // the feeder bus at the station's foot
   const storyPeds = [];       // { obj, kind, ... } waiting, boarding and footbridge walkers
   const laneTrees = [];       // promenade and residential street trees (grow with laneFactor)
@@ -1089,6 +1098,15 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         const o = clonePed(pedScene, n);
         if (o) underPeds.push({ obj: o, z: UL.stopZ - 0.5, dir: 1, x, wait: true });
       });
+      // under the highway: walkers on the riverside path, two people at the wakaf, four on the courts
+      ['Ped_Student', 'Ped_Worker', 'Ped_Grandmother', 'Ped_Parent_Stroller', 'Ped_Child', 'Ped_Wheelchair'].forEach((n, i) => {
+        const o = clonePed(pedScene, n);
+        if (o) deckPeds.push({ obj: o, z: -36 - i * 19, dir: i % 2 ? 1 : -1, x: -74.6 - (i % 3) * 1.1, y: 0.22, walk: true });
+      });
+      [['Ped_Worker', -29.6, -39.5, 0.5], ['Ped_Grandmother', -31.6, -38.4, 0.5], ['Ped_Student', -30, -58, 0.1], ['Ped_Child', -33.5, -64, 0.1], ['Ped_Worker', -29, -114.5, 0.1], ['Ped_Student', -33.5, -112, 0.1]].forEach(([n, x, z, y], i) => {
+        const o = clonePed(pedScene, n);
+        if (o) deckPeds.push({ obj: o, z, dir: i % 2 ? 1 : -1, x, y, walk: false });
+      });
       // footbridge: shopping on the stairs in 2026, a stroll on the lowered deck in 2036
       const climber = clonePed(pedScene, 'Ped_Grandmother');
       if (climber) storyPeds.push({ obj: climber, kind: 'climb' });
@@ -1098,6 +1116,15 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       });
     }
     if (cycleScene) {
+      for (let i = 0; i < 4; i++) {   // the riverside bike track under the highway (keep left: -z riders on the -x half)
+        const dir = i % 2 === 0 ? -1 : 1;
+        const o = makeProxy(dir < 0 ? Math.PI : 0);
+        o.userData.base = 1; o.userData.tint = CYCLE_CLOTHES[(i + 2) % 4];
+        o.position.set(dir < 0 ? -72.8 : -71.2, 0.14, -34 - i * 28);
+        o.scale.setScalar(0.001); o.visible = false;
+        world.add(o);
+        deckCyclists.push({ obj: o, dir, speed: 3.4 + (i % 2) * 0.7 });
+      }
       for (let i = 0; i < 4; i++) {   // the under-the-line bike track (keep left: -z riders on the -x half)
         const dir = i % 2 === 0 ? -1 : 1;
         const o = makeProxy(dir < 0 ? Math.PI : 0);
@@ -1356,10 +1383,12 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const shopTpl = prepGLB(shoplotScene, 24.0, 0);
       // about half of the old rows: the ones that frame the opening, plus a few; the rest make way for homes at the stops
       [44, 16, -56, -140].forEach((sz) => {
-        const leftShop = makeProxy(0);
-        leftShop.position.set(-SHOP_X, 0.0, sz);
-        world.add(leftShop);
-        shopRowMeshes.push(leftShop);
+        if (sz !== -56 && sz !== -140) {   // the two rows beside the river park make way for it
+          const leftShop = makeProxy(0);
+          leftShop.position.set(-SHOP_X, 0.0, sz);
+          world.add(leftShop);
+          shopRowMeshes.push(leftShop);
+        }
 
         if (sz === -56) return;                              // the bus interchange stands here on the right
         const rightShop = makeProxy(Math.PI);
@@ -1612,7 +1641,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
     if (cycleScene) {
       // every rider (green lanes, jalan-jalan stage, the what-if promenade) is one instanced set
-      const riders = cyclists.concat(resCyclists.map((c) => c.obj), jalanCyclists.map((c) => c.obj), underCyclists.map((c) => c.obj), promPeds.filter((p) => p.kind === 'ride').map((p) => p.obj));
+      const riders = cyclists.concat(resCyclists.map((c) => c.obj), jalanCyclists.map((c) => c.obj), underCyclists.map((c) => c.obj), deckCyclists.map((c) => c.obj), promPeds.filter((p) => p.kind === 'ride').map((p) => p.obj));
       instSets.push(new InstancedSet({ template: getCycleTemplate(cycleScene), proxies: riders, parent: world, chunkSize: 0, cull: 2.4, lod: { dist: 18, cell: 0.07 }, tint: (p, part) => (part.mat.name === 'Rider_Clothes' ? p.userData.tint : null) }));
     }
     buildTrafficLists();
@@ -1654,10 +1683,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // Camera path, gaze highlights and field of view live in src/camera/path.js (checked by tools/check-city.mjs).
 
   // ── Goal stages (full-screen 3D moments driven by src/app.js) ─────────────────────────────────────
-  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared', 'widen', 'highways', 'stops', 'bridges', 'jalan', 'skyline', 'under'];
-  const goalT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];            // stage progress 0..1
-  const goalHold = [false, false, false, false, false, false, false, false, false, false, false];   // "Hold to see 2026"
-  const goalBlend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const GOAL_KEYS = ['lane', 'station', 'crossing', 'shared', 'widen', 'highways', 'stops', 'bridges', 'jalan', 'skyline', 'under', 'deck'];
+  const goalT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];            // stage progress 0..1
+  const goalHold = [false, false, false, false, false, false, false, false, false, false, false, false];   // "Hold to see 2026"
+  const goalBlend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   const GOAL_POS = [new THREE.Vector3(4, 9, 30), new THREE.Vector3(6, 24, -88), new THREE.Vector3(-3, 15.5, -67), new THREE.Vector3(-14 - FRONT_SHIFT, 66, 46),
     new THREE.Vector3(32, 44, 92),                       // widen: the simulator camera takes over (see simBlend)
     new THREE.Vector3(-1.5, 6.6, -78),                    // highways: close 3/4 view of the elevated deck and piers
@@ -1665,7 +1694,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(3, 8, -35),                         // bridges: 3/4 view of the z -60 footbridge
     new THREE.Vector3(26.5 + FRONT_SHIFT, 4.2, -92),                       // jalan: a bus at the island stop, the dedicated bike track behind the kaki lima
     new THREE.Vector3(-3.2, 4.6, -12),                   // skyline: slightly low 3/4 view along the corridor
-    new THREE.Vector3(25.6, 4.6, -74)];                  // under the line: on the bike track, looking along the colonnade
+    new THREE.Vector3(25.6, 4.6, -74),                  // under the line: on the bike track, looking along the colonnade
+    new THREE.Vector3(-125, 26, -60)];                   // under the highway: 3/4 aerial from the river side, looking back at the deck
   const GOAL_LOOK = [new THREE.Vector3(23, 0.3, -8), new THREE.Vector3(58 + FRONT_SHIFT, 5, -128), new THREE.Vector3(0, 0, -96), new THREE.Vector3(-114, 0, 36),
     new THREE.Vector3(-12, 20, -55),
     new THREE.Vector3(DECK_X, 6.2, -112),
@@ -1673,12 +1703,13 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(7, 3.8, -61),
     new THREE.Vector3(18.5 + FRONT_SHIFT, 1.2, -165),
     new THREE.Vector3(-19, 5.2, -82),
-    new THREE.Vector3(34.0, 3.0, -112)];
+    new THREE.Vector3(34.0, 3.0, -112),
+    new THREE.Vector3(-40, -1, -108)];
   const RES_END_POS = new THREE.Vector3(54, 5.5, 126);
   const RES_END_LOOK = new THREE.Vector3(63, 0.6, 54);
   const SKY_END_POS = new THREE.Vector3(-3.2, 2.8, -16);
   const SKY_END_LOOK = new THREE.Vector3(DECK_X - 4, 4.2, -70);
-  const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
+  const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2, 0.2, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
   const tmpGoalLook = new THREE.Vector3();
   const tmpGoalDir = new THREE.Vector3();
@@ -1687,6 +1718,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   let bridgeFactor = 0;
   let jalanFactor = 0;
   let underFactor = 0;
+  let deckFactor = 0;
   let eveningFactor = 0;
   let neverBuiltFactor = 0;
   let ghostWasOn = false;
@@ -2011,6 +2043,45 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     }
   }
 
+  // ── Under the highway (deckFactor): gravel and a concrete channel give way to the riverside park ───────────────────
+  function updateUnderDeck(dt, speedMult) {
+    const hide = 1 - smoothstep(0.02, 0.25, neverBuiltFactor);   // the what-if stage has its own promenade where the deck stood
+    const k36 = smoothstep(0.3, 0.8, deckFactor) * hide, k26 = (1 - smoothstep(0.15, 0.5, deckFactor)) * hide;
+    underDeck.g36.visible = k36 > 0.02;
+    if (underDeck.g36.visible) underDeck.g36.scale.y = Math.max(0.001, k36);
+    underDeck.g26.visible = k26 > 0.02;
+    if (underDeck.g26.visible) underDeck.g26.scale.y = Math.max(0.001, k26);
+    const terraced = deckFactor > 0.5;
+    underDeck.ch36.visible = terraced; underDeck.ch26.visible = !terraced;
+    underDeck.setWater(smoothstep(0.25, 0.75, deckFactor));
+    if (speedMult > 0) underDeck.flow(dt);
+    const inStage = goalT[11] > 0.03 && goalT[11] < 0.97;
+    underDeck.setFx(inStage || goalHold[11]);
+    const pk = smoothstep(0.55, 0.8, deckFactor) * (inStage ? 1 : 0) * hide;
+    for (let i = 0; i < deckPeds.length; i++) {
+      const p = deckPeds[i], o = p.obj;
+      o.visible = pk > 0.02;
+      if (!o.visible) continue;
+      if (p.walk) {
+        p.z += p.dir * 0.8 * dt * speedMult;
+        if (p.z > -32) p.z = -146;
+        if (p.z < -146) p.z = -32;
+        o.rotation.y = p.dir > 0 ? 0 : Math.PI;
+      }
+      o.position.set(p.x, p.y, p.z);
+      o.scale.setScalar(Math.max(0.001, pk));
+    }
+    for (let i = 0; i < deckCyclists.length; i++) {
+      const c = deckCyclists[i], o = c.obj;
+      o.visible = pk > 0.02;
+      if (!o.visible) continue;
+      o.position.z += c.dir * c.speed * dt * speedMult;
+      if (o.position.z < -148) o.position.z += 116;
+      if (o.position.z > -32) o.position.z -= 116;
+      o.scale.setScalar(Math.max(0.001, pk));
+    }
+  }
+
   const projTmp = new THREE.Vector3();
   const api = {
     setScrollProgress(p) {
@@ -2032,7 +2103,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     /** A moving world point for a pin ('lplate' = the L-plate car at the zebra). */
     getAnchor(name) { return name === 'lplate' ? lAnchor : null; },
     getGoalFactor(key) {
-      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : key === 'skyline' ? neverBuiltFactor : key === 'stops' ? stopsFactor : key === 'bridges' ? bridgeFactor : key === 'jalan' ? jalanFactor : key === 'under' ? underFactor : key === 'highways' ? greenFactor : 0;
+      return key === 'lane' ? laneFactor : key === 'station' ? stationFactor : key === 'crossing' ? crossFactor : key === 'shared' ? sharedFactor : key === 'skyline' ? neverBuiltFactor : key === 'stops' ? stopsFactor : key === 'bridges' ? bridgeFactor : key === 'jalan' ? jalanFactor : key === 'under' ? underFactor : key === 'deck' ? deckFactor : key === 'highways' ? greenFactor : 0;
     },
     /** Screen position of a world point, for HUD labels pinned to things in the city. */
     project(x, y, z) {
@@ -2208,6 +2279,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const targetUnder = lockedIntro || goalHold[10] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.6, goalT[10]));
     underFactor = lerp(underFactor, targetUnder, damp);
     updateUnderLine(dt, speedMult);
+    const targetDeck = lockedIntro || goalHold[11] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.6, goalT[11]));
+    deckFactor = lerp(deckFactor, targetDeck, damp);
+    updateUnderDeck(dt, speedMult);
     // golden-hour evening: rises while the jalan-jalan stage plays and ramps back to day after it (no sim/slider evenings)
     const targetNever = (lockedIntro || ratio !== null || goalHold[9] || !(goalT[9] > 0.003 && goalT[9] < 0.997)) ? 0
       : smoothstep(0.35, 0.8, goalT[9]) * (1 - smoothstep(0.97, 1.0, goalT[9]));
@@ -2339,8 +2413,6 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       tr.visible = treeGrowth > 0.02 && !(bridgeStage && tr.position.z < -16 && tr.position.z > -64);
       if (tr.visible) tr.scale.setScalar(Math.max(0.001, treeGrowth));
     });
-
-    community.setGrowth(smoothstep(0.32, 0.70, morphFactor));
 
     if (sharedPlaza) {
       const plazaGrowth = smoothstep(0.32, 0.70, morphFactor);

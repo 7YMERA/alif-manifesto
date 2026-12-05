@@ -175,3 +175,41 @@ RES.bikeC = RES.car + RES.kerb + RES.bike / 2;                       // 4.4: cen
 RES.walkC = RES.car + RES.kerb + RES.bike + RES.kerb2 + RES.walk / 2;
 RES.homeW = RES.x - RES.half - 0.9 - 3.8;                            // x of the homes' row on the boulevard side
 RES.homeE = RES.x + RES.half + 0.9 + 3.8;                            // and on the far side
+
+/**
+ * The river beside the elevated highway ("Under the highway", spec 2 part B). It comes in from the west horizon, turns south
+ * (clear of the Goal 3 site) and runs parallel to the deck, out into the fog. The channel is cut through the ground (scene.js
+ * holes the terrain with `riverOutline`), crossed by the cross streets on short bridges. `half` is the channel's half width at ground level.
+ */
+export const RIVER = { x: -94, zBend: -36, r: 16, half: 14, waterHalf: 8.2, level: -2.8, floor: -3.4, xEnd: -1100, zEnd: -1100 };
+/** The park under and beside the deck, between the boulevard verge and the river bank (an exclusion zone for background blocks). */
+export const DECK_SITE = { x0: -80, x1: -24, z0: -22, z1: -152 };
+let _riverFrames = null;
+/** Centreline samples with unit normals: [{ x, z, nx, nz, d }] (d = distance along the river). The normal points to +x on the south leg. */
+export function riverFrames() {
+  if (_riverFrames) return _riverFrames;
+  const R = RIVER, pts = [];
+  for (let x = R.xEnd; x < R.x - R.r - 1; x += 45) pts.push([x, R.zBend]);
+  const cx = R.x - R.r, cz = R.zBend - R.r;
+  for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 - (i / 10) * Math.PI / 2; pts.push([cx + R.r * Math.cos(a), cz + R.r * Math.sin(a)]); }
+  for (let z = cz - 12; z > -200; z -= 12) pts.push([R.x, z]);
+  for (let z = -200; z > R.zEnd - 1; z -= 50) pts.push([R.x, z]);
+  const seg = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], L = Math.hypot(dx, dz) || 1;
+    seg.push([-dz / L, dx / L]);
+  }
+  let d = 0;
+  _riverFrames = pts.map((p, i) => {
+    const a = seg[Math.max(0, i - 1)], b = seg[Math.min(seg.length - 1, i)];
+    let nx = a[0] + b[0], nz = a[1] + b[1]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+    if (i) d += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+    return { x: p[0], z: p[1], nx, nz, d };
+  });
+  return _riverFrames;
+}
+/** The channel's outline at ground level, [[x, z], ...] (one side forward, the other back): the hole cut in the terrain. */
+export function riverOutline(half = RIVER.half) {
+  const f = riverFrames();
+  return f.map((p) => [p.x + p.nx * half, p.z + p.nz * half]).concat(f.slice().reverse().map((p) => [p.x - p.nx * half, p.z - p.nz * half]));
+}

@@ -2,7 +2,7 @@
 
 Read this first if you're picking up the project. Then read docs/OWNER-STORIES.md (why), docs/HANDOFF.md (owner rules, architecture, Supabase) and the top of docs/CLAUDE-LOG.md (what was done last).
 
-*Last updated: 2026-12-04.*
+*Last updated: 2026-12-05.*
 
 ## Where things stand
 - **Live (`main`):** `5888913`, jalankita-my.vercel.app. It has:
@@ -71,14 +71,14 @@ New stage `#stage-underline`, after `#stage-stops`.
 - Inspired by LRT Hang Tuah.
 - Built: `src/city/underLine.js`, `#stage-underline`. The feeder bus stop sits on the z -96 cross street at the station's foot (the island stops were not moved: the tunnel occupies z -41..-151).
 
-### 3. "Under the highway": a riverside park beneath the elevated highway
-Same spec, Part B. New stage `#stage-underdeck`, after `#stage-highways`.
-- Add a river beside the deck.
-- 2026: gravel, parked cars, a concrete channel.
+### 3. "Under the highway": a riverside park beneath the elevated highway: DONE (Part B built on the branch, not merged)
+Same spec, Part B. New stage `#stage-underdeck`, after `#stage-highways` (before the `#highways-reimagined` card).
+- Built: `src/city/underDeck.js`, `RIVER` / `DECK_SITE` in `layout.js`, a river hole cut in the terrain (scene.js), `#stage-underdeck` (key `deck`, `deckFactor`).
+- 2026: gravel, 12 parked cars, puddles, litter, a chain-link fence, a stained concrete channel with brown-grey water.
 - 2036:
-  - courts under the deck
-  - a riverside walk and bike track
-  - terraced planted banks, a wetland, rain gardens and permeable paving (flood mitigation)
+  - futsal court and a basketball half-court under the deck, permeable paving, rain gardens, wakaf, kiosks, playground, wetland pond
+  - riverside walk and bike track joined to the promenade at the north end
+  - a three-tier terraced bank (the lowest tier a paved promenade with seating steps), a flood-level post, clear blue water
 - Inspired by the DASH by the Klang River in Shah Alam.
 
 ### 4. Safe stops + noise
@@ -92,6 +92,15 @@ Same spec, Part C.
 - Link docs/OWNER-STORIES.md from the README.
 
 ### 5. Known issues to fix along the way
+- From step 3 (under the highway):
+  - the old pocket park (community.js, court at x -50, z -79) is no longer added to the world; the new park replaces it. The file is unused now. Ask the owner whether to delete it or bring a pocket park back elsewhere
+  - the two left shophouse rows at z -56 and -140 are no longer created (they stood on the site), in every stage
+  - the river and its exclusion zone removed 40 background blocks west of the corridor (160 -> 120); the far left skyline is sparser
+  - the pier murals sit under the vine modules, which cover them once the highways stage has greened the piers
+  - the channel swaps 2026 to 2036 at deckFactor 0.5 (a pop), not a morph; people, riders and LED strips only show while the stage plays
+  - the river's far ends run to x/z -1100 into the fog; the cross streets at z -96 and -182 cross it on plain slab bridges (no piers, no water-level detail)
+  - no wet/dry flood animation; the tiers and the post only show where each level would flood. Part C (absorptive panels on the deck underside, berm) is not started
+  - the bike track and river walk end at z -150 (the stop zone starts at z -151); the south end is not joined to anything
 - From step 2 (under the line):
   - the glass lift panes and LED strips are hidden once the stage has passed (draw-call budget at Goal 2), so the lift shaft then reads as an open frame
   - the Bike & Ride hub at z -64 stands across the walkway (the pier planter at z -68 was dropped); the viaduct pier at z -92 stands in the raised crossing

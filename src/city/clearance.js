@@ -3,9 +3,11 @@
  * Roads, elevated ramps, landmark plots and the built-up corridor all count as obstacles.
  */
 import { clearanceFromRoads, ROADS } from './network.js';
-import { LANDMARKS, CORRIDOR, STATION_DISTRICT, SHARED_DISTRICT, RES } from './layout.js';
+import { LANDMARKS, CORRIDOR, STATION_DISTRICT, SHARED_DISTRICT, RES, RIVER, DECK_SITE, riverFrames } from './layout.js';
 
 const RAMP_PATHS = ROADS.filter((r) => r.kind === 'elevated').map((r) => r.h.map((p) => [p[0], p[2]]));
+
+const RIVER_PTS = riverFrames().map((p) => [p.x, p.z]);
 
 function distToPolyline(x, z, pts) {
   let best = Infinity;
@@ -36,6 +38,12 @@ export function freeSpace(x, z) {
     const x0 = RES.homeW - 5, x1 = RES.homeE + 5, z0 = RES.zN + 8, z1 = RES.zS - 8;
     const rdx = Math.max(x0 - x, x - x1, 0), rdz = Math.max(z1 - z, z - z0, 0);
     free = Math.min(free, x > x0 && x < x1 && z < z0 && z > z1 ? -1 : Math.hypot(rdx, rdz));
+  }
+  // the river (a polyline of its centreline) and the park between it and the highway deck
+  free = Math.min(free, distToPolyline(x, z, RIVER_PTS) - RIVER.half - 2);
+  {
+    const D2 = DECK_SITE, ddx = Math.max(D2.x0 - x, x - D2.x1, 0), ddz = Math.max(D2.z1 - z, z - D2.z0, 0);
+    free = Math.min(free, x > D2.x0 && x < D2.x1 && z < D2.z0 && z > D2.z1 ? -1 : Math.hypot(ddx, ddz));
   }
   const S = SHARED_DISTRICT;
   const sx = Math.max(S.x0 - x, x - S.x1, 0), sz = Math.max(S.z1 - z, z - S.z0, 0);

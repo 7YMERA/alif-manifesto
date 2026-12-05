@@ -198,6 +198,7 @@ export function initApp(ManifestoScene) {
     { id: 'frustration',         year: '2026', stage: 'RapidKL 750 · 40 min', line: 'red' },
     { id: 'stage-widen',         year: '2026', stage: 'Why widening fails',   line: 'red' },
     { id: 'stage-highways',      year: '2027', stage: 'Fix 1 · Green highways', line: 'green', stop: 'highways-reimagined' },
+    { id: 'stage-underdeck',     year: '2027', stage: 'Under the highway',    line: 'green', stop: 'stage-underdeck' },
     { id: 'highways-reimagined', year: '2027', stage: 'Fix 1 · Highways',     line: 'green' },
     { id: 'stage-skyline',       year: '2027', stage: 'What if: no flyovers', line: 'green' },
     { id: 'goal-1',              year: '2027', stage: '★ Goal 1 · Own lanes for buses and motorbikes', line: 'blue', stop: 'phase-1' },
@@ -436,6 +437,13 @@ export function initApp(ManifestoScene) {
       { label: 'Raised zebra to the island', at: [21.4, 0.3, 41], tone: 'ok' },
       { label: 'Was: a pole and a puddle', at: [16.6, 0.4, 41.3], tone: 'bad' },
       { label: 'Home streets: bike lanes, no motorbike lane', at: [RES.x, 1.2, 40], tone: 'ok' }
+    ],
+    deck: [
+      { label: 'Courts in the shade of the highway', at: [-31, 2.4, -61], tone: 'ok' },
+      { label: 'Riverside walk & bike track', at: [-72, 0.6, -120], tone: 'ok' },
+      { label: 'Terraced banks + wetland hold the flood', at: [-85.5, -1.4, -80], tone: 'rail' },
+      { label: 'Was: gravel & parked cars', at: [-37.5, 1.3, -110], tone: 'bad' },
+      { label: 'Rain gardens, permeable paving', at: [-38.6, 0.5, -36], tone: 'ok' }
     ],
     under: [
       { label: 'Shaded walkway under the line', at: [29.8, 2.2, -72], tone: 'ok' },
