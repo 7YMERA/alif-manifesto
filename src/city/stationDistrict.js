@@ -138,24 +138,7 @@ export function createStationDistrict({ oldScene, grandScene, todScene, intercha
     b.castShadow = true;
     plaza.add(b);
   }
-  // dedicated bike track: green, 3.2 m two-way, kerbed on both sides, dashed centre line
-  {
-    const tw = BIKE_TRACK.x1 - BIKE_TRACK.x0, tl = BIKE_TRACK.z0 - BIKE_TRACK.z1, tcx = (BIKE_TRACK.x0 + BIKE_TRACK.x1) / 2, tcz = (BIKE_TRACK.z0 + BIKE_TRACK.z1) / 2;
-    const trackMat = new THREE.MeshStandardMaterial({ color: 0x3d8a58, roughness: 0.85 });
-    const track = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.08, tl), trackMat);
-    track.position.set(tcx, 0.04, tcz);
-    track.receiveShadow = true;
-    plaza.add(track);
-    const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd6cbb8, roughness: 0.85 });
-    [BIKE_TRACK.x0 - 0.1, BIKE_TRACK.x1 + 0.1].forEach((kx) => {
-      const k = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, tl), kerbMat);
-      k.position.set(kx, 0.08, tcz);
-      plaza.add(k);
-    });
-    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, tl), new THREE.MeshBasicMaterial({ color: 0xe8e4da }));
-    mid.position.set(tcx, 0.09, tcz);
-    plaza.add(mid);
-  }
+  // (the dedicated bike track that used to run here is now the 'Under the line' track, src/city/underLine.js)
   plaza.visible = false;
   group.add(plaza);
 

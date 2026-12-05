@@ -203,6 +203,7 @@ export function initApp(ManifestoScene) {
     { id: 'goal-1',              year: '2027', stage: '★ Goal 1 · Own lanes for buses and motorbikes', line: 'blue', stop: 'phase-1' },
     { id: 'phase-1',             year: '2027', stage: '★ Own lanes for buses and motorbikes', line: 'blue' },
     { id: 'stage-stops',         year: '2028', stage: 'Bus stops you’d wait at', line: 'blue', stop: 'stage-stops' },
+    { id: 'stage-underline',     year: '2029', stage: 'Under the line',       line: 'green', stop: 'stage-underline' },
     { id: 'goal-2',              year: '2029', stage: '★ Goal 2 · Station cities', line: 'red', stop: 'phase-2' },
     { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
     { id: 'stage-bridges',       year: '2030', stage: 'Footbridges you’d use', line: 'green', stop: 'stage-bridges' },
@@ -435,6 +436,12 @@ export function initApp(ManifestoScene) {
       { label: 'Raised zebra to the island', at: [21.4, 0.3, 41], tone: 'ok' },
       { label: 'Was: a pole and a puddle', at: [16.6, 0.4, 41.3], tone: 'bad' },
       { label: 'Home streets: bike lanes, no motorbike lane', at: [RES.x, 1.2, 40], tone: 'ok' }
+    ],
+    under: [
+      { label: 'Shaded walkway under the line', at: [29.8, 2.2, -72], tone: 'ok' },
+      { label: 'Bike track, joined to the network', at: [26.5, 0.5, -52], tone: 'ok' },
+      { label: 'Lift down, bus stop steps away', at: [33.4, 3.6, -108], tone: 'rail' },
+      { label: 'Was: fences and parked cars', at: [24.7, 1.3, -128], tone: 'bad' }
     ],
     bridges: [
       { label: 'Low, with a lift', at: [16, 6, -60], tone: 'ok' },

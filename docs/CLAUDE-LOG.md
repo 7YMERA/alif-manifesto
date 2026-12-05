@@ -2,6 +2,14 @@
 
 > Read this first alongside `7YMERA/skills/project-skills/alif-manifesto/SKILL.md`. Update it in the same commit as any change. Keep under ~200 lines.
 
+## 2026-12-05 · "Under the line": the covered street beneath the LRT (spec Part A)
+
+- New `city/underLine.js` (`UL` constants, `createUnderLine`): z -34..-152 centred on the existing station canopy at z -102, x 24.3..34.8 between the promenade and the Goal 2 plaza. 2036 (`g36`): 3.0 m bike track (promenade green, dashed line) joined to the promenade track by green links at both ends and either side of the z -96 cross street, a paved walkway (paving texture) with the pier colonnade wrapped in planters and vines, hanging planters, benches, cobalt wayfinding totems, kiosks, a concourse with a glass lift shaft and an escalator from the platform beam, warm LED strips under the beam, a raised crossing over the cross street, and a feeder bus stop (shelter, sign, a bus, raised zebra) at the station's foot. 2026 (`g26`): gravel, chain-link fence, weeds, parked cars, a plain staircase.
+- Deviation: the lane stops can't sit at z -102 (the motorbike tunnel is there), so instead of moving an island stop a feeder stop sits on the cross street at the foot of the station; the island stops stay put.
+- Stage: `#stage-underline` after `#stage-stops` (key `under`, `underFactor` = smoothstep(0.12, 0.6), ratio override first, hold, own pose, 4 pins, HUD chapter 2029, route-drawer stop); milestone item added to `#phase-1`. g26 shrinks and g36 grows with scale.y; people (6 walkers, 2 waiting, 4 cyclists) and the bus show only while the stage plays; the viaduct is forced fully up whenever the stage has been reached (`railLift`).
+- Removed the Goal 2 plaza's own bike track (it duplicated this one); the jalan stage cyclists now ride the under-line track.
+- Perf vs HEAD (1440, calls / tris): open 180->182 / 350k->351k, goal 1 227->229, stops 246->248, goal 2 165->172 (+4.2%), jalan 237->235, shared 190, finale 133->135; the new stage 184 calls / 222k tris. LED and glass meshes are hidden outside the stage to stay inside the 5% budget at goal 2.
+
 ## 2026-12-04 · Bicycles leave the motorbike lane: highway promenade, residential bike-lane street
 
 - layout.js: motorbike lane 3.6 m (motorbikes only), 0.3 m kerb + 1.0 m planted buffer, ~7.5 m promenade (3.0 m two-way bike track, 0.3 m strip, 4.2 m walk); frontage, DECK_X/VIADUCT_X and everything derived moved out (FRONT_SHIFT). `RES` holds the residential cross-section; `bikeCentre` follows the stop chicanes.

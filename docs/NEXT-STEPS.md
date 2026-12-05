@@ -63,12 +63,13 @@ Spec: `docs/specs/1-promenade-residential.md`.
 - A new residential street has protected bike lanes, 30 km/h, and no motorbike lane.
 - **Owner change after the spec was written:** keep the `#stage-jalan` camera as it is (the green bike track by the STESEN arches; the owner likes it). Show the residential street from `#stage-stops` or Goal 1 instead, with the pin "Home streets: bike lanes, no motorbike lane".
 
-### 2. "Under the line": a covered street beneath the LRT
+### 2. "Under the line": a covered street beneath the LRT: DONE (Part A built on the branch, not merged)
 Spec: `docs/specs/2-under-line-under-highway-noise.md`, Part A.
 New stage `#stage-underline`, after `#stage-stops`.
 - 2026: fences, gravel, parked cars.
 - 2036: a shaded walkway, a bike track joined to the network, lifts down from the station, the bus stop at the station's foot, kiosks and LED strips.
 - Inspired by LRT Hang Tuah.
+- Built: `src/city/underLine.js`, `#stage-underline`. The feeder bus stop sits on the z -96 cross street at the station's foot (the island stops were not moved: the tunnel occupies z -41..-151).
 
 ### 3. "Under the highway": a riverside park beneath the elevated highway
 Same spec, Part B. New stage `#stage-underdeck`, after `#stage-highways`.
@@ -91,6 +92,12 @@ Same spec, Part C.
 - Link docs/OWNER-STORIES.md from the README.
 
 ### 5. Known issues to fix along the way
+- From step 2 (under the line):
+  - the glass lift panes and LED strips are hidden once the stage has passed (draw-call budget at Goal 2), so the lift shaft then reads as an open frame
+  - the Bike & Ride hub at z -64 stands across the walkway (the pier planter at z -68 was dropped); the viaduct pier at z -92 stands in the raised crossing
+  - the 2026 state is light on clutter (three cars, fence, weeds); the pictograms on the bike track were dropped for the draw-call budget (dashes only)
+  - the viaduct is now forced fully up from the under-line stage on; before that, `railLift` follows scroll progress (not checked whether earlier stages show it part-buried)
+  - Goal 2 calls rose 4.2% (limit 5%), so there is little headroom left there
 - From step 1:
   - bicycles can slightly overlap while queueing at the zebras; add spacing
   - the station-plaza bike track now duplicates the promenade track in that z range; merge them or drop one, but keep the `#stage-jalan` shot as it is

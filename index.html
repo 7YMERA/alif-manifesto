@@ -171,6 +171,15 @@
           </button>
         </li>
         <li>
+          <button type="button" class="route-stop" data-target="#stage-underline" data-line="green">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">Line</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Under the line</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
           <button type="button" class="route-stop" data-target="#phase-2" data-line="red">
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">★ Fix 3</span>
@@ -437,6 +446,11 @@
             <strong>Park your bike, take the bus</strong>
             <span>Covered, secure bicycle parking at every major stop, Dutch style, with repair stands, lockers and a separate motorbike bay. Ride the short bit on a bike track, bus the long bit.</span>
           </li>
+          <li>
+            <span class="milestone-code">Under the line</span>
+            <strong>Use the space under the LRT</strong>
+            <span>Like the covered walk under LRT Hang Tuah: a shaded path, a bike track and the bus stop right at the station's foot.</span>
+          </li>
           <li class="milestone-next" aria-hidden="true">Next &rarr; Fix 3 · Station cities</li>
         </ol>
       </section>
@@ -453,6 +467,22 @@
           </div>
           <div class="goal-pins" aria-hidden="true"></div>
           <button type="button" class="goal-hold" data-goal="stops" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
+      <!-- STAGE: under the line -->
+      <section class="goal-stage goal-stage--short" id="stage-underline" aria-labelledby="su-title" data-goal="under">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--green">Under the line</span>
+            <h2 id="su-title" class="goal-stage__title">Under the LRT: a <mark class="hl hl--green">street</mark>, not a car park.</h2>
+            <p class="goal-stage__sub">Walk, cycle and catch the bus, all in the shade of the line.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="under" aria-pressed="false">
             <span class="goal-hold__label">Hold to see 2026</span>
           </button>
           <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
