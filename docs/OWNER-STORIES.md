@@ -4,6 +4,14 @@ These are first-hand experiences from the owner. Every design choice on the site
 
 ---
 
+## End to end: not everything needs rail
+*Drives: the Door-to-door stage, the network overlay, the Showcase tour, feeder buses.*
+
+> "Put a very, very high emphasis on end-to-end connectivity using buses and walk paths, bicycle lanes as well. Not everything needs to be by rail; there can always be other options."
+
+- Every trip should work door to door with no car: walk, bike and bus, with rail where it fits.
+- The bus lane is the spine. Feeder buses, protected bike lanes and covered walkways join every neighbourhood to it, with no gaps or dead ends.
+
 ## Waiting for the bus beside Old Klang Road
 *Drives: noise walls, protected bus stops, the separate bus lane.*
 
