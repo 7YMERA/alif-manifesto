@@ -197,7 +197,7 @@ export function initApp(ManifestoScene) {
   // ── Kinetic Year & Transit Line HUD + Klang Valley Route Drawer ────────
   const HUD_CHAPTERS = [
     { id: 'opening',             year: '2026', stage: 'Shah Alam gridlock',   line: 'red' },
-    { id: 'frustration',         year: '2026', stage: 'RapidKL 750 · 40 min', line: 'red' },
+    { id: 'frustration',         year: '2026', stage: 'RapidKL bus · 40 min', line: 'red' },
     { id: 'stage-widen',         year: '2026', stage: 'Why widening fails',   line: 'red' },
     { id: 'stage-highways',      year: '2027', stage: 'Fix 1 · Green highways', line: 'green', stop: 'highways-reimagined' },
     { id: 'stage-underdeck',     year: '2027', stage: 'Under the highway',    line: 'green', stop: 'stage-underdeck' },
@@ -944,7 +944,7 @@ export function initApp(ManifestoScene) {
       );
     });
 
-    // 4. Rolling stat tickers (RapidKL 750 40 min -> 22 min)
+    // 4. Rolling stat tickers (RapidKL bus 40 min -> 22 min)
     document.querySelectorAll('[data-count-to]').forEach((el) => {
       const target = Number(el.dataset.countTo || 0);
       const suffix = el.dataset.suffix || '';

@@ -551,6 +551,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   const rbQ = new THREE.Matrix4(), rbLocal = new THREE.Matrix4();
   const rbPier = new THREE.CylinderGeometry(0.7, 0.85, 1, 8);
   rbPier.translate(0, 0.5, 0);
+  const rbBeam = new THREE.BoxGeometry(1, 1, 1);
+  const PIER_MEDIAN_MAX = X.walkOut + 2;      // any deck above the boulevard (road and promenade) hangs off a median pier
+  const PIER_EDGE_X = PIER_MEDIAN_MAX;         // (no edge piers: the owner wants them down the middle)
 
   function helixPoints(cx, cz, R, turns, dir, drift, y0, y1, a0 = 0) {
     const pts = [];
@@ -583,20 +586,33 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     deck.receiveShadow = true;
     deck.frustumCulled = false;
 
-    // Piers, one every PIER_STEP along the road.
+    // Piers, one every PIER_STEP along the road. None stands in a traffic lane or on the promenade: above the boulevard
+    // the pier sits in the median and a crossbeam (hammerhead) carries the deck out to it; out over the shop rows it goes straight down.
     const pierCount = Math.max(2, Math.floor(len / PIER_STEP));
     const piers = new THREE.InstancedMesh(rbPier, concreteMat, pierCount);
+    const beams = new THREE.InstancedMesh(rbBeam, concreteMat, pierCount);
     for (let k = 0; k < pierCount; k++) {
       curve.getPointAt((k + 0.5) / pierCount, rbA);
       const h = Math.max(0.5, rbA.y - RIBBON_T);
-      jamTmp.position.set(rbA.x, 0, rbA.z);
+      const ax = Math.abs(rbA.x), sx = rbA.x < 0 ? -1 : 1;
+      const px = ax < PIER_MEDIAN_MAX ? 0 : ax < PIER_EDGE_X ? sx * PIER_EDGE_X : rbA.x;
+      jamTmp.position.set(px, 0, rbA.z);
       jamTmp.rotation.set(0, 0, 0);
       jamTmp.scale.set(1, h, 1);
       jamTmp.updateMatrix();
       piers.setMatrixAt(k, jamTmp.matrix);
+      const reach = Math.abs(rbA.x - px);
+      jamTmp.position.set((rbA.x + px) / 2, h - 0.7, rbA.z);
+      jamTmp.scale.set(reach > 0.4 ? reach + 2.6 : 0.001, 1.4, 1.8);   // runs past the pier and under the deck's far edge
+      jamTmp.updateMatrix();
+      beams.setMatrixAt(k, jamTmp.matrix);
     }
     jamTmp.scale.set(1, 1, 1);
     piers.instanceMatrix.needsUpdate = true;
+    beams.instanceMatrix.needsUpdate = true;
+    beams.castShadow = true;
+    beams.frustumCulled = false;
+    beams.count = 0;
     piers.castShadow = true;
     piers.frustumCulled = false;
     piers.count = 0;
@@ -641,7 +657,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     jamTmp.quaternion.identity();
 
     const group = new THREE.Group();
-    group.add(deck, piers, body, cabin, tail);
+    group.add(deck, piers, beams, body, cabin, tail);
     return {
       group,
       // grown: 0..1 of the road built; filled: 0..1 of its cars present
@@ -650,6 +666,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
         geo.setDrawRange(0, segs * 24);
         deck.visible = segs > 0;
         piers.count = Math.floor(pierCount * clamp(grown, 0, 1));
+        beams.count = piers.count;
         const c = Math.floor(n * clamp(grown, 0, 1) * clamp(filled, 0, 1));
         body.count = cabin.count = tail.count = c;
         body.visible = cabin.visible = tail.visible = c > 0;
@@ -934,9 +951,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const g = c.getContext('2d');
     g.fillStyle = '#120a02'; g.fillRect(0, 0, 256, 128);
     g.fillStyle = '#ffb21a'; g.textBaseline = 'middle';
-    g.font = '800 70px "JetBrains Mono", monospace'; g.textAlign = 'left';
-    g.fillText('750', 14, 52);
-    g.font = '800 46px "JetBrains Mono", monospace';
+    g.font = '800 46px "JetBrains Mono", monospace'; g.textAlign = 'left';
+    g.fillText('BUS', 14, 52);
     g.fillText('2 MIN', 120, 52);
     g.font = '600 24px "JetBrains Mono", monospace';
     g.fillText('KL SENTRAL', 16, 104);
@@ -1286,7 +1302,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const busModel = prepGLB(busScene, 11.8, 0, true);
       heroBus.add(busModel);
 
-      // The rear destination sign: amber LED dot matrix, "750 / KL SENTRAL" (the model's panel is blank)
+      // The rear destination sign: amber LED dot matrix, "RapidKL / KL SENTRAL" (the model's panel is blank)
       heroBus.updateMatrixWorld(true);
       // find the rear panel's real face (the bounding box includes bumpers that stick out past it)
       const probe = new THREE.Raycaster(new THREE.Vector3(-X.busC, 2.3, 80), new THREE.Vector3(0, 0, -1));
@@ -1298,8 +1314,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       const lg = led.getContext('2d');
       lg.fillStyle = '#120a02'; lg.fillRect(0, 0, 640, 256);
       lg.fillStyle = '#ffb21a'; lg.textBaseline = 'middle';
-      lg.font = '800 150px "JetBrains Mono", monospace'; lg.textAlign = 'left';
-      lg.fillText('750', 24, 128);
+      lg.font = '800 70px "JetBrains Mono", monospace'; lg.textAlign = 'left';
+      lg.fillText('RapidKL', 18, 128);
       lg.font = '700 48px "JetBrains Mono", monospace'; lg.textAlign = 'left';
       lg.fillText('KL', 372, 92); lg.fillText('SENTRAL', 372, 150);
       lg.fillStyle = 'rgba(8,4,0,0.62)';                       // LED grid
@@ -1730,7 +1746,7 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(1.5, 5.4, 63),                      // stops: low 3/4 view of the first island stop (z 40)
     new THREE.Vector3(3, 8, -35),                         // bridges: 3/4 view of the z -60 footbridge
     new THREE.Vector3(26.5 + FRONT_SHIFT, 4.2, -92),                       // jalan: a bus at the island stop, the dedicated bike track behind the kaki lima
-    new THREE.Vector3(-3.2, 4.6, -12),                   // skyline: slightly low 3/4 view along the corridor
+    new THREE.Vector3(-15, 6.4, -4),                     // skyline: slightly low 3/4 view along the corridor, off the median so its pier row recedes mid-frame
     new THREE.Vector3(25.6, 4.6, -74),                  // under the line: on the bike track, looking along the colonnade
     new THREE.Vector3(-125, 26, -60),                   // under the highway: 3/4 aerial from the river side, looking back at the deck
     new THREE.Vector3(84, 26, 120)];                    // door to door: replaced by the journey poses (CONNECT_KEYS)
@@ -1740,13 +1756,13 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     new THREE.Vector3(16, 1.2, 38),
     new THREE.Vector3(7, 3.8, -61),
     new THREE.Vector3(18.5 + FRONT_SHIFT, 1.2, -165),
-    new THREE.Vector3(-19, 5.2, -82),
+    new THREE.Vector3(-4, 9, -82),
     new THREE.Vector3(34.0, 3.0, -112),
     new THREE.Vector3(-40, -1, -108),
     new THREE.Vector3(56, 0, 90)];
   const RES_END_POS = new THREE.Vector3(74, 26, 138);   // high and well back over the connector street: no house stands between the lens and the street
   const RES_END_LOOK = new THREE.Vector3(40, 0, 50);   // between the residential street and the island stop, so both read
-  const SKY_END_POS = new THREE.Vector3(-3.2, 2.8, -16);
+  const SKY_END_POS = new THREE.Vector3(-12, 2.8, -16);
   const SKY_END_LOOK = new THREE.Vector3(DECK_X - 4, 4.2, -70);
   const GOAL_PULL = [0.25, 0.25, 0, 0.25, 0, 0.2, 0.25, 0.25, 0.25, 0.2, 0.2, 0.2, 0.2];   // portrait: share of the view length to pull back (the crossing shot sits just past the footbridge)
   const tmpGoalPos = new THREE.Vector3();
@@ -2323,6 +2339,8 @@ export function createManifestoScene({ mode = 'story' } = {}) {
   // =========================================================================
 
   let morphFactor = 0;
+  let railFlow = 0;
+  let stopsPan = 0;   // eased pan from the bus stop to the residential street (#stage-stops)   // the 'mass rail instead' step: the jam eases without revealing the 2036 plan
   let greenFactor = 0;
   let prettyFactor = 0;
   let laneFactor = 0;
@@ -2359,14 +2377,17 @@ export function createManifestoScene({ mode = 'story' } = {}) {
     const lockedIntro = introState !== 'active';
     const simOn = simKey !== null && !lockedIntro;
     const simRail = simOn && simKey === 'rail';
-    const ratio = simOn ? (simRail ? 1 : 0) : compareRatio;
+    // On the story page the 'mass rail instead' step only clears the jam (traffic flows, shops stay alive, a lighter sky);
+    // the 2036 lanes, stations and parks wait for their own chapters. play.html's sandbox still shows the full 2036 city.
+    const railTease = simRail && !playMode;
+    const ratio = simOn ? (simRail ? (railTease ? null : 1) : 0) : compareRatio;
     // Pacing against the page: the jam and the stuck bus run to ~30%; the street then transforms;
     // the highway only turns green once its own chapter (47-52%) arrives.
     const targetGreen = lockedIntro || goalHold[5] ? 0 : (ratio !== null ? ratio : smoothstep(0.12, 0.60, goalT[5]));   // the #stage-highways stage greens the highway
     const targetMorph = lockedIntro ? 0 : (ratio !== null ? ratio : smoothstep(0.30, 0.80, s));
     // stage-local lift for the 'what if' stage: sky, fog and light lean toward the 2036 look, then return to normal
     const skyPretty = (lockedIntro || ratio !== null || goalHold[9]) ? 0 : 0.85 * smoothstep(0.1, 0.6, goalT[9]) * (1 - smoothstep(0.97, 1.0, goalT[9]));
-    const targetPretty = lockedIntro ? 0 : (ratio !== null ? ratio : Math.max(smoothstep(0.30, 0.82, s), skyPretty));
+    const targetPretty = lockedIntro ? 0 : (ratio !== null ? ratio : Math.max(smoothstep(0.30, 0.82, s), skyPretty, railTease ? 0.45 : 0));
 
     // Induced-demand stack: each bypass rises, opens, then floods with traffic.
     const jamMode = simOn && !simRail;
@@ -2609,9 +2630,10 @@ export function createManifestoScene({ mode = 'story' } = {}) {
       if (sharedPlaza.visible) sharedPlaza.scale.setScalar(Math.max(0.001, plazaGrowth));
     }
 
-    const trafficFlow = smoothstep(0.20, 0.65, morphFactor);
+    railFlow = lerp(railFlow, railTease ? 1 : 0, damp);
+    const trafficFlow = Math.max(smoothstep(0.20, 0.65, morphFactor), railFlow);
     // outer car lanes crawl while the walled lane flows; they free up once the street has transformed
-    const crawl = ratio !== null ? lerp(0.12, 1, ratio) : lerp(0.12, 1, smoothstep(0.55, 0.75, s));
+    const crawl = Math.max(ratio !== null ? lerp(0.12, 1, ratio) : lerp(0.12, 1, smoothstep(0.55, 0.75, s)), lerp(0.12, 1, railFlow));
     const laneVanish = 1 - smoothstep(0.1, 0.5, laneFactor);
     for (let ci = 0; ci < jamCars.length; ci++) {
       const car = jamCars[ci];
@@ -2971,7 +2993,9 @@ export function createManifestoScene({ mode = 'story' } = {}) {
           tmpGoalPos.y += 4;
         }
         if (gi === 6) {   // the stops camera ends on the residential street behind the homes (late in the stage): same subject first, then a calm pan
-          const pan = smoothstep(0.8, 0.97, goalT[6]);
+          // a long scroll window, then a slow drone-like follow, so the pan never snaps to the scroll
+          stopsPan = lerp(stopsPan, smoothstep(0.62, 0.94, goalT[6]), reducedMotion ? 1 : 1 - Math.exp(-0.9 * wallDt));
+          const pan = smoothstep(0, 1, stopsPan);
           tmpGoalPos.lerp(RES_END_POS, pan);
           tmpGoalLook.lerp(RES_END_LOOK, pan);
         }

@@ -49,6 +49,8 @@ After: courts, seats, bike lanes, walk paths, parks, a riverside, flood mitigati
 ## The 750: stuck in the same jam as the cars
 *Drives: the whole site, the opening, `#frustration`, Goal 1.*
 
+**Site rule (owner, Dec 2026):** on the site, keep buses general ("the bus", "RapidKL bus"). Everyone takes buses and everyone gets stuck, so don't name route 750 in the UI, the copy or the bus signs. The measured 18 km / 40 min audit stays, as "my RapidKL bus".
+
 - The owner timed RapidKL 750 from Section 13, Shah Alam to Mid Valley: **18 km in 40 minutes**, every morning.
 - The bus isn't the problem. It shares a lane with cars, so it crawls with them.
 - In the owner's words: *"You can add a bus every second, but if it still shares congestion with cars, what's the point?"*

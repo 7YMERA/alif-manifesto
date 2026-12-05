@@ -9,7 +9,7 @@ import { STATION_AT } from './stationDistrict.js';
  * `a0` is the start angle (radians; 0 = camera on the +z side), chosen so the first view is open and away from walls.
  */
 export const TOUR_SITES = [
-  { id: 'lane', name: 'The 750 corridor', short: 'Separate lanes', year: 2027, key: 'lane', at: [8, 1, -22], r: 64, h: 40, rP: 84, hP: 52, a0: 0.3,
+  { id: 'lane', name: 'The bus corridor', short: 'Separate lanes', year: 2027, key: 'lane', at: [8, 1, -22], r: 64, h: 40, rP: 84, hP: 52, a0: 0.3,
     caption: 'Buses, motorbikes and bikes each get their own lane, behind a green noise wall.' },
   { id: 'stops', name: 'Island bus stop', short: 'Stops you’d wait at', year: 2028, key: 'stops', at: [X.islandC, 1.2, STOPS[0]], r: 38, h: 24, rP: 52, hP: 34, a0: 5.2,
     caption: 'Set back behind a barrier, with shade, seats, live times and a raised zebra.' },

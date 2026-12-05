@@ -2035,6 +2035,9 @@ body.play-page .jam-sim__sticky { position: relative; top: 0; }
 /* ── Story stages: shorter scenes, the widening walkthrough, route drawer play link ─────────── */
 .goal-stage--short { height: 170vh; }
 @media (max-width: 720px) { .goal-stage--short { height: 160vh; } }
+/* the stops stage ends with a slow pan to the residential street: give it room to scroll */
+#stage-stops { height: 240vh; }
+@media (max-width: 720px) { #stage-stops { height: 220vh; } }
 .goal-stage__caption {
   margin: 12px 0 0;
   max-width: 44ch;

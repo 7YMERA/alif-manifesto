@@ -5,7 +5,7 @@
  * Bypass 3 on top of that -> mass rail instead.
  *
  * All metric values are an illustrative model, not measurements. The only measured
- * figure on the page is the RapidKL 750 audit (18 km, 40 min).
+ * figure on the page is the RapidKL bus audit (18 km, 40 min).
  */
 
 import { ManifestoAudio } from './audio.js';
@@ -25,7 +25,7 @@ const SCENARIOS = {
       { label: 'Shophouses', state: 'Open', tone: 'ok', at: [-SHOP_X, 7, -40] },
     ],
     metrics: { pph: 1800, journey: 40, noise: 82, shops: 70 },
-    insight: `<mark class="hl hl--red">Cars cause congestion. Not people.</mark> Each car is one or two people taking up a whole lane. Bypass 1 is full, the ground roads crawl, and the RapidKL 750 bus is stuck in the same jam: <mark class="hl hl--blue">18 km in 40 minutes</mark>.`,
+    insight: `<mark class="hl hl--red">Cars cause congestion. Not people.</mark> Each car is one or two people taking up a whole lane. Bypass 1 is full, the ground roads crawl, and the RapidKL bus is stuck in the same jam: <mark class="hl hl--blue">18 km in 40 minutes</mark>.`,
   },
   widen: {
     status: 'Widen the road: shophouses demolished',
