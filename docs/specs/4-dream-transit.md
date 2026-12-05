@@ -77,6 +77,16 @@ The owner says: "Bring back the Merdeka 118, TRX and KL Tower to be in sight, bu
 - Perf: each tower should cost one merged draw call at most, with a cheap far LOD if needed. Phones may use simpler materials.
 - Shots: `transit/skyline_opening_1440.png`, `transit/skyline_finale_1440.png`.
 
+## Fix F: the LRT viaduct ends in mid-air (an old bug)
+The owner sent a crop. The elevated LRT viaduct (blue guideway deck on white piers, near the shophouses and the white ramp) **stops abruptly in the air**, and the trains **bunch up and overlap at the cut-off end**.
+- Find where the viaduct deck ends (`VIADUCT_X`, the rail group in scene.js, `railStatic`) and where the train loop wraps.
+- At each end, the line must **go somewhere believable**. Pick one:
+  - continue past the edge of the built city, out to the horizon or into the fog
+  - descend through a **portal** into a tunnel. This ties in with Part C; the dream-transit style is welcome here.
+- The trains must never overlap or stack: keep their spacing, wrap them out of sight (inside the tunnel or past the fog), and fade them in and out off-camera.
+- Check the nearby white ramp (the motorbike or bike ramp?) doesn't clash with the viaduct.
+- Shots: `transit/viaduct_end_{a,b}_1440.png` from the angle in the owner's crop (high, looking along the viaduct towards the shophouses).
+
 ---
 
 ## Part C: the "Dream transit" demo
