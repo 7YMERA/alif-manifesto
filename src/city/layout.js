@@ -12,8 +12,22 @@ export const RING = { cx: 18, cz: -295, r: 31, width: 14 };
 
 /** Landmarks and other things a building must never overlap. [id, x, z, clearance radius] */
 export const LANDMARKS = [
-  ['klcc', 80, -430, 48],   // the only landmark left (owner decision): seen on the right of the straight road from the finale
+  ['klcc', 80, -430, 48],   // the main landmark: seen on the right of the straight road from the finale
+  // background skyline (Fix E: in sight, never the highlight): far out, seen through the haze round KLCC
+  ['merdeka118', -95, -640, 40],
+  ['exchange106', 170, -560, 34],
+  ['menarakl', -190, -430, 46],      // Menara KL stands on a low hill (a mound in scene.js)
 ];
+
+/**
+ * "Dream transit" demo (Elizabeth-line style cutaway diorama), east of the station district on free land. The line runs along -z at x = `x`;
+ * the earth block is cut away on its west face (the camera side). `yFlat` (the station boxes) are the rail levels. `clear` is the exclusion
+ * rectangle for the background blocks: the plot plus the yard in front of the cut where the camera glides.
+ */
+export const TRANSIT_DEMO = { x: 236, zN: 104, zS: -246, halfW: 34, depth: 24, clear: { x0: 150, x1: 300, z0: 128, z1: -272 } };
+
+/** Residential crossing (Fix D): the "Cross the road and feel safe, not lucky" subject, on the residential street (30 km/h), not on the boulevard. */
+export const RES_CROSS = { z: 74, table: 3.4 };
 
 /** The built-up corridor where shop rows, the highway and the viaduct live. */
 export const CORRIDOR = { halfWidth: 42, zNear: 340, zFar: -250 };

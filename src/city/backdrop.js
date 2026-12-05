@@ -51,6 +51,19 @@ export function backdropBlocks() {
       }
     }
   }
+  // a fifth, outer band (its own random stream, so the blocks above keep their place): the plots now held back for the skyline towers and the transit demo thinned the nearer ones
+  const r2 = rng(20360301);
+  for (let z = 260; z > -740; z -= 34) {
+    for (const side of [-1, 1]) {
+      if (r2() < 0.12) continue;
+      const w = 16 + r2() * 12, d = 16 + r2() * 12;
+      const x = side * (234 + r2() * 16);
+      const zz = z + (r2() - 0.5) * 20;
+      if (freeSpace(x, zz) < Math.hypot(w, d) / 2 + CLEAR) continue;
+      const h = 14 + r2() * 24;
+      out.push({ x, z: zz, w: w * (h > 33 ? 0.8 : 1), d: d * (h > 33 ? 0.8 : 1), h: Math.min(45, h), color: PALETTE[Math.floor(r2() * (PALETTE.length - 1))] });
+    }
+  }
   return out;
 }
 

@@ -2,7 +2,7 @@
 
 Read this first if you're picking up the project. Then read docs/OWNER-STORIES.md (why), docs/HANDOFF.md (owner rules, architecture, Supabase) and the top of docs/CLAUDE-LOG.md (what was done last).
 
-*Last updated: 2026-12-05 (steps 1 to 5 built on the branch).*
+*Last updated: 2026-12-05 (steps 1 to 6 built on the branch).*
 
 ## Where things stand
 - **Live (`main`):** `5888913`, jalankita-my.vercel.app. It has:
@@ -120,7 +120,21 @@ Also fixed first: the `#stage-stops` late pan to the residential street no longe
 - **Feeder buses:** three, instanced with the other buses, on closed loops: A (+x lane, connector, residential street, z -12), B (the z -96 cross street to the station foot) and C (the park & ride street).
 - Verified with: `npm run check`, `node --check`, `npm run build`, screenshots in the scratchpad `tour/` folder. Perf table is in `docs/CLAUDE-LOG.md`.
 
-### 6. Known issues to fix along the way
+### 6. Dream transit + fixes A to F: DONE (built on the branch, not merged)
+Spec: `docs/specs/4-dream-transit.md`. Details in the top entry of `docs/CLAUDE-LOG.md`.
+- **A** every bus carries passengers (`city/busPassengers.js`, one extra draw). **B** the Goal 2 camera looks down on the grand station from the north-east. **C** feeder buses follow rounded 12 m paths with left turns only, through bus gates (`city/busTurns.js`); lane and bay buses yaw along their path. **D** no at-grade crossing on the boulevard: the safe-crossing stage is on the residential street (`city/resCrossing.js`), people cross the boulevard on footbridges (a third at z 80). **E** Merdeka 118, Exchange 106 and Menara KL are back as far background. **F** the LRT viaduct ramps were tilted the wrong way and the train popped in mid-air: fixed.
+- **Part C:** the Elizabeth-line style cutaway diorama (`city/dreamTransit.js`, `TRANSIT_DEMO` in layout.js), stage `#stage-transit` (key `transit`), a tour site, a 2026 "today" plot for the hold. Rail ribbons for it in the network overlay were not added.
+
+### 7. Known issues to fix along the way
+- From step 6 (dream transit + fixes):
+  - Over budget: `#stage-connect` at t 0.4 is 305 calls (limit 300); `#stage-stops` at 0.95 (274 / 592k) and `#stage-bridges` (288 / 594k) are within 2%. Goal 2 rose from 177 to 253 calls with the new camera (still under). The tour sites were not re-measured: orbits that see the whole street are likely still over.
+  - The feeder C bus (park & ride) was dropped: a 12 m turnaround does not fit on the link street. Give the park & ride its own loop road if it should have a bus again. Feeder B1 / B2 run out of town on the z -96 street to x 300 and fade there (no turnaround).
+  - The motorbike tunnel at z -96 is no longer under a cross street (the street stops at the promenade); it still works as an underpass but its reason is gone. `RAISED_CROSSINGS` and `createRaisedCrossings` in busMotoLane.js are unused.
+  - The new footbridge at z 80 is the same model as the other two (stairs and lift positions are approximate for the traveller's climb); the 2026 hold still shows it standing.
+  - The diorama's vertical scale is exaggerated (ramps 1:5), the escalator shaft is an overlay in front of the cut face, and the people are simple instanced figures, not the pedestrian models. The "Today" plot is deliberately plain.
+  - Dream transit has no rail ribbon in the network overlay and no phone-specific pose tuning (the portrait pull is the generic one).
+  - The 2026 hold of `#goal-3`: the waiting parent and child sit at the west kerb, which a tree hides from the stage camera.
+
 - From step 5 (tour + connectivity):
   - Perf: the tour shows every fix at once (the 2036 look), so some sites go over the 300-call / 600k-triangle budget in the headless readout (see the table in the log). The wide `Door to door` orbit is the heaviest. Possible trims: fewer instanced part meshes per model, or a lower LOD for far trees.
   - The feeder routes B and C are out-and-back loops that U-turn on the boulevard's lane; the feeder street to the park & ride is drawn from the promenade only (the bus lane itself has no junction cut). A real junction would need the bus lane and the motorbike lane to open up there.

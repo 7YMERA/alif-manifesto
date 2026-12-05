@@ -209,6 +209,7 @@ export function initApp(ManifestoScene) {
     { id: 'stage-underline',     year: '2029', stage: 'Under the line',       line: 'green', stop: 'stage-underline' },
     { id: 'goal-2',              year: '2029', stage: '★ Goal 2 · Station cities', line: 'red', stop: 'phase-2' },
     { id: 'phase-2',             year: '2029', stage: '★ Station cities',     line: 'red' },
+    { id: 'stage-transit',       year: '2032', stage: 'Dream transit',        line: 'blue', stop: 'stage-transit' },
     { id: 'stage-bridges',       year: '2030', stage: 'Footbridges you’d use', line: 'green', stop: 'stage-bridges' },
     { id: 'goal-3',              year: '2031', stage: 'Safe, not lucky',      line: 'green', stop: 'phase-3' },
     { id: 'phase-3',             year: '2031', stage: 'Fix 4 · Safe, not lucky', line: 'green' },

@@ -356,6 +356,7 @@ main { position: relative; z-index: 10; pointer-events: none; }
 }
 .eyebrow--red { color: var(--red-text); }
 .eyebrow--green { color: var(--green); }
+.eyebrow--blue { color: var(--blue); }
 
 .meta-tag {
   font-family: var(--f-mono);
@@ -1937,6 +1938,7 @@ mark.hl.hl--green.is-lit {
 }
 .goal-stage mark.hl--red { background: #fff; color: var(--red-text); }
 .goal-stage mark.hl--green { background: #fff; color: var(--green); }
+.goal-stage mark.hl--blue { background: #fff; color: var(--blue); }
 
 .goal-stage__year {
   position: absolute;
@@ -2034,6 +2036,8 @@ body.play-page .jam-sim__sticky { position: relative; top: 0; }
 
 /* ── Story stages: shorter scenes, the widening walkthrough, route drawer play link ─────────── */
 .goal-stage--short { height: 170vh; }
+.goal-stage--transit { height: 420vh; }
+@media (max-width: 720px) { .goal-stage--transit { height: 360vh; } }
 @media (max-width: 720px) { .goal-stage--short { height: 160vh; } }
 /* the stops stage ends with a slow pan to the residential street: give it room to scroll */
 #stage-stops { height: 240vh; }

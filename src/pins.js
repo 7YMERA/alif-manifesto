@@ -1,5 +1,6 @@
-import { DECK_X, SHOP_X, X, STOPS, RES, FRONT_SHIFT, HOME_X, motoCentre, bikeCentre } from './city/layout.js';
+import { DECK_X, SHOP_X, X, STOPS, RES, RES_CROSS, FRONT_SHIFT, HOME_X, motoCentre, bikeCentre } from './city/layout.js';
 import { JOURNEY } from './city/connections.js';
+import { DT } from './city/dreamTransit.js';
 
 /** Pins for the goal stages (and the Showcase tour): `at` is a world point [x, y, z]; `tone` is ok / rail / bad. Shared by src/app.js and src/tour.js. */
 export const GOAL_PINS = {
@@ -69,16 +70,31 @@ export const GOAL_PINS = {
     { label: 'Pasar malam plaza', at: [-158, 3.5, 62], tone: 'ok' }
   ],
   crossing: [
-    { label: 'Raised zebra at street level', at: [0, 0.3, -96], tone: 'ok' },
-    { label: 'Cars wait. Every time.', at: [5.45, 1.3, -106], tone: 'bad' },
-    { label: 'Taught in driving school: pedestrians first', at: [5.45, 1.4, -106], anchor: 'lplate', tone: 'ok' },
-    { label: 'Long green for seniors & kids', at: [-17, 2.6, -90], tone: 'ok' }
+    { label: 'Raised zebra at street level, 30 km/h', at: [RES.x, 0.5, RES_CROSS.z], tone: 'ok' },
+    { label: 'Cars wait. Every time.', at: [RES.x - 1.5, 1.6, RES_CROSS.z + 8.5], tone: 'ok' },
+    { label: 'Taught in driving school: pedestrians first', at: [RES.x - 1.5, 1.4, RES_CROSS.z + 8], anchor: 'lplate', tone: 'ok' },
+    { label: 'Kerb build-outs: a short, visible crossing', at: [RES.x + 6.4, 0.6, RES_CROSS.z - 4.4], tone: 'ok' },
+    { label: 'Near the school: slow street', at: [RES.x + RES.half - 0.9, 3.0, RES_CROSS.z - 12], tone: 'rail' },
+    { label: 'Today: fast cars, nowhere to cross', at: [RES.x + 1.5, 1.0, RES_CROSS.z - 14], when: 'old', tone: 'bad' },
+    { label: 'Today: a parent and child wait and hope', at: [RES.x - 7.0, 1.6, RES_CROSS.z], when: 'old', tone: 'bad' }
+  ],
+  // dream transit: the model's own frame (x from the cut face DT.cutX, y above DT.lift, z world); the 2026 pin points at the plot as it is today
+  transit: [
+    { label: 'Elevated only where it must', at: [DT.cutX + DT.trackX, DT.lift + 9.4, 62], tone: 'ok' },
+    { label: 'Portal: down into the ground', at: [DT.cutX + DT.trackX, DT.lift - 1.5, -24], tone: 'rail' },
+    { label: 'Open roof: daylight to the platforms', at: [DT.cutX + 9, DT.lift + 6.8, -84], tone: 'ok' },
+    { label: 'Ticket hall opens onto a square, with buses and bikes', at: [DT.cutX + DT.depth + 9, DT.lift + 4.2, -78], tone: 'ok' },
+    { label: 'Bored tunnels under the dense core', at: [DT.cutX + DT.trackX, DT.lift - 14, -150], tone: 'rail' },
+    { label: 'Platform screen doors', at: [DT.cutX + 4.35, DT.lift - 16.4, -208], tone: 'ok' },
+    { label: 'Step-free: lifts at every station', at: [DT.cutX - 4.4, DT.lift - 9, -213], tone: 'ok' },
+    { label: 'Today: stairs, no shade, no daylight', at: [DT.x - 40 + 47.4, 5.5, -122], when: 'old', tone: 'bad' },
+    { label: 'Today: a footbridge over a highway', at: [DT.x - 40 + 29, 6.4, 4.7], when: 'old', tone: 'bad' }
   ],
   // door to door: the traveller's legs (`anchor: 'journey'` follows the traveller; `win` is the stage-t window), and the breaks shown in 2026 (`when: 'old'`)
   connect: [
     ...JOURNEY.pins.map((p) => ({ label: p.label, at: [0, 0, 0], anchor: 'journey', win: p.t, tone: p.leg === 3 ? 'rail' : 'ok' })),
     { label: 'Today: you\u2019d drive', at: [0, 0, 0], anchor: 'journey', when: 'old', tone: 'bad' },
-    { label: 'The bike lane ends at the highway', at: [X.bikeOut + 1, 1.4, 107.4], when: 'old', tone: 'bad' },
+    { label: 'The bike lane ends at the highway', at: [X.bikeC + 1, 1.4, 100], when: 'old', tone: 'bad' },
     { label: 'A pole by fast traffic', at: [-X.islandC - 1.5, 1.6, STOPS[0] + 3], when: 'old', tone: 'bad' },
     { label: 'The walk is cut by a car park', at: [31.55, 1.6, -66], when: 'old', tone: 'bad' }
   ]

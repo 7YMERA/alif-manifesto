@@ -83,7 +83,7 @@ export function turnStats(poseFn, steps = 600) {
 }
 
 /** Real footprints and heights of the landmark models, in scene units (radius, top). */
-const LANDMARK_BODY = { klcc: [24, 95] };
+const LANDMARK_BODY = { klcc: [24, 95], merdeka118: [14, 140], exchange106: [14, 100], menarakl: [20, 100] };
 
 /** Does the camera ever pass through a building, a landmark, the highway deck or the ground? */
 export function collisions(obstacles = [], steps = 800) {

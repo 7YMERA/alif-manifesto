@@ -4,6 +4,15 @@ These are first-hand experiences from the owner. Every design choice on the site
 
 ---
 
+## Dream transit: build it like the Elizabeth line
+*Drives: the Dream transit stage and its tour site; bus fills, the Goal 2 camera, real bus turns, no crossroads on the highway, the KL skyline.*
+
+> "I also want to add a 'dream transit design' where future LRT will be built like the Elizabeth line in the UK: not fully underground, with open roofs at certain stations (while underground), fully underground, and also elevated (if needed). Study the UK's Elizabeth line and make a demo in there for me."
+
+- A mix of alignments, each used where it fits: **elevated** only where it must be, **portals** down into the ground, **daylit open-roof box stations** (a glass or timber-lattice canopy lets daylight down to the platforms), **bored tunnels** under the dense core, **deep stations** that feel big (vaulted, bright, platform screen doors).
+- Every station step-free, with a ticket hall that opens onto a public square with buses and bikes (the end-to-end principle).
+- Same session, smaller asks: buses should look lived in ("not too full, but not empty"); the Goal 2 station must not hide behind another station; buses should turn like buses ("so funny seeing them go 90 degrees"); no crossroads on a highway ("put it somewhere residential"); the LRT viaduct must not end in mid-air; bring back Merdeka 118, TRX and KL Tower "in sight, but not the highlight".
+
 ## End to end: not everything needs rail
 *Drives: the Door-to-door stage, the network overlay, the Showcase tour, feeder buses.*
 

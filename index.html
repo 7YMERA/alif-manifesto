@@ -199,6 +199,15 @@
           </button>
         </li>
         <li>
+          <button type="button" class="route-stop" data-target="#stage-transit" data-line="blue">
+            <span class="route-stop__dot" aria-hidden="true"></span>
+            <span class="route-stop__code">Transit</span>
+            <span class="route-stop__sep" aria-hidden="true">&middot;</span>
+            <span class="route-stop__label">Dream transit</span>
+            <span class="route-stop__badge" aria-hidden="true">Now</span>
+          </button>
+        </li>
+        <li>
           <button type="button" class="route-stop" data-target="#stage-bridges" data-line="green">
             <span class="route-stop__dot" aria-hidden="true"></span>
             <span class="route-stop__code">Bridges</span>
@@ -588,6 +597,25 @@
 
       <div class="rail-link" data-from="red" aria-hidden="true"></div>
 
+      <!-- STAGE: dream transit (Elizabeth-line style cutaway) -->
+      <section class="goal-stage goal-stage--transit" id="stage-transit" aria-labelledby="stt-title" data-goal="transit">
+        <div class="goal-stage__sticky">
+          <div class="goal-stage__head">
+            <span class="eyebrow eyebrow--blue">Dream transit</span>
+            <h2 id="stt-title" class="goal-stage__title">Build it like the <mark class="hl hl--blue">best</mark> lines.</h2>
+            <p class="goal-stage__sub">Underground where the city is dense, open to the sky where it can be, and up on a viaduct only where it must. Every station step-free, bright and joined to buses and bike lanes.</p>
+          </div>
+          <div class="goal-pins" aria-hidden="true"></div>
+          <button type="button" class="goal-hold" data-goal="transit" aria-pressed="false">
+            <span class="goal-hold__label">Hold to see 2026</span>
+          </button>
+          <p class="goal-stage__foot">Inspired by London&rsquo;s Elizabeth line</p>
+          <p class="goal-stage__year" aria-live="off"><b>2026</b> &rarr; <b>2036</b></p>
+        </div>
+      </section>
+
+      <div class="rail-link" data-from="blue" aria-hidden="true"></div>
+
       <!-- STAGE: bridges -->
       <section class="goal-stage goal-stage--short" id="stage-bridges" aria-labelledby="sb-title" data-goal="bridges">
         <div class="goal-stage__sticky">
@@ -610,7 +638,7 @@
           <div class="goal-stage__head">
             <span class="eyebrow eyebrow--green">Fix 4 &middot; Safe streets</span>
             <h2 id="g3-title" class="goal-stage__title">Cross the road and feel <mark class="hl hl--green">safe</mark>, not <mark class="hl hl--red">lucky</mark>.</h2>
-            <p class="goal-stage__sub">Drivers stop. Every time. Because driving school taught them to.</p>
+            <p class="goal-stage__sub">On the streets people live on: a raised zebra at 30 km/h, and drivers who stop. Every time. A highway is crossed on a low bridge with a lift, never at street level.</p>
           </div>
           <div class="goal-pins" aria-hidden="true"></div>
           <button type="button" class="goal-hold" data-goal="crossing" aria-pressed="false">
@@ -638,7 +666,7 @@
           <li>
             <span class="milestone-code">Crossings</span>
             <strong>Easy to cross, not exhausting</strong>
-            <span>Raised zebras, longer green lights and kerb ramps at street level. Where a jejantas makes sense, build it low, with a lift, joined to the kaki lima and kept clean, so nobody hauls their shopping up a tower of stairs.</span>
+            <span>On home streets (30 km/h): raised zebras, kerb build-outs and longer green lights. Across a highway: a low jejantas with a lift, joined to the kaki lima and kept clean, never a zebra over fast lanes, so nobody hauls their shopping up a tower of stairs.</span>
           </li>
           <li>
             <span class="milestone-code">Driving school</span>
