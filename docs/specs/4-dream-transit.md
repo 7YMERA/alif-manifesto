@@ -62,6 +62,21 @@ The owner says: "Maybe don't put the crossroads here. Put it somewhere residenti
 - Update the copy if it mentions the boulevard, and do Fix C's bus turns to match (no buses turning across the car lanes).
 - Screenshots: `transit/crossing_{0.3,0.7}_1440.png`, `transit/crossing_hold_1440.png`, `transit/boulevard_no_crossing_1440.png`.
 
+## Fix E: bring back the KL skyline (in sight, not the highlight)
+The owner says: "Bring back the Merdeka 118, TRX and KL Tower to be in sight, but not the highlight."
+- They were removed in commit `3f57a02` ("Lighter city: KLCC only"). The models are still in `assets/city/`:
+  - `merdeka118.json`
+  - `exchange106.json` (TRX)
+  - `menara_kl.json`
+- See `git show 3f57a02 -- src/scene.js` for the old `loadPortfolioModel` calls and their `LANDMARK_MATERIALS`.
+- Place them as **background skyline**, further out than before, so they read on the horizon (through the haze or fog) around KLCC, but never upstage the street or KLCC:
+  - Merdeka 118 on the left side of the road's far end
+  - Menara KL on a low hill to the left
+  - Exchange 106 on the right, behind KLCC's flank
+- Add them to `LANDMARKS` in layout.js (so nothing overlaps them) and keep `npm run check` passing.
+- Perf: each tower should cost one merged draw call at most, with a cheap far LOD if needed. Phones may use simpler materials.
+- Shots: `transit/skyline_opening_1440.png`, `transit/skyline_finale_1440.png`.
+
 ---
 
 ## Part C: the "Dream transit" demo
